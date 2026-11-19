@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.pytest_cache/
+build/
+database/*.db
+game/build/
+deployment/**/build/
+game/web/
+deployment/static/
