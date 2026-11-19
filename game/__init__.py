@@ -1,0 +1,1 @@
+"""CYBERGUARD Pygame CE client."""

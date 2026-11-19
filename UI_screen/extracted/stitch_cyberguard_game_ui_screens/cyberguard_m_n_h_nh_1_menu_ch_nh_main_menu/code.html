@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBERGUARD: DIGITAL DEFENSE - Menu Chính</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,700&family=JetBrains+Mono:wght@400;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background-color: #030712;
+      color: #E2E8F0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .game-viewport {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      background-color: #080F1E;
+      box-shadow: 0 0 50px rgba(0, 212, 255, 0.25), 0 0 0 2px rgba(0, 212, 255, 0.4);
+    }
+    /* CRT Scanline & Grid Effect */
+    .scanlines {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 4px, 6px 100%;
+      pointer-events: none;
+    }
+    .hud-grid {
+      background-image: 
+        radial-gradient(circle at center, rgba(0, 212, 255, 0.08) 0%, transparent 70%),
+        linear-gradient(to right, rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      pointer-events: none;
+    }
+    /* Sci-fi Chamfer Button Cut Corners */
+    .btn-tactical {
+      clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .btn-tactical::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #00D4FF;
+      box-shadow: 0 0 12px #00D4FF;
+      opacity: 0.7;
+      transition: all 0.2s ease;
+    }
+    .btn-tactical:hover {
+      background: linear-gradient(90deg, rgba(0, 212, 255, 0.3) 0%, rgba(29, 122, 252, 0.15) 100%) !important;
+      border-color: #00D4FF !important;
+      transform: translateX(8px);
+      box-shadow: 0 0 25px rgba(0, 212, 255, 0.4), inset 0 0 15px rgba(0, 212, 255, 0.2);
+    }
+    .btn-tactical:hover::before {
+      width: 7px;
+      opacity: 1;
+      box-shadow: 0 0 20px #00D4FF;
+    }
+    .btn-tactical:active {
+      transform: translateX(4px) scale(0.99);
+    }
+    .badge-hud {
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+    }
+    .corner-bracket {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: #00D4FF;
+      pointer-events: none;
+    }
+    .font-mono-hud {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-hud-header {
+      font-family: 'Rajdhani', sans-serif;
+      letter-spacing: 0.1em;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.8; filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.6)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 24px rgba(0, 212, 255, 0.95)); }
+    }
+    .animate-glow {
+      animation: pulseGlow 3s infinite ease-in-out;
+    }
+    @keyframes radarScan {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(1000%); }
+    }
+    .scan-beam {
+      animation: radarScan 6s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1280x720 Canvas Box -->
+  <div class="game-viewport flex flex-col justify-between select-none">
+    
+    <!-- Cinematic Background Room Layer -->
+    <div class="absolute inset-0 z-0">
+      <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbKmHLlnuW1cjK2m73x0fc7efxRO8koymmuLH9-dzTpXtYS03D9anrzmrEqLfWI8MBQMktxsC2OFapj8x8c1jWPWOh_AtwNzqnJrQxjDCpyrqlYZkhDV4hnVU38_9FHEFL1GRZ4TNL00bV9stLj7SdKYisZpggGrC_T10qzLNNBT8fnNMGWK2i2LOIvAx3Nv8cwCfBo5OWGCjZDaCRudDwbuMO-1FNHV39r56-mTM" alt="Trung tâm Chỉ huy Tác chiến" class="w-full h-full object-cover opacity-60 mix-blend-screen scale-105 filter contrast-125 brightness-90">
+      <div class="absolute inset-0 bg-gradient-to-r from-[#080F1E] via-[#080F1E]/85 to-[#080F1E]/40"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#080F1E] via-transparent to-[#080F1E]/80"></div>
+    </div>
+
+    <!-- HUD Grid and Scanlines Overlay -->
+    <div class="absolute inset-0 z-10 hud-grid"></div>
+    <div class="absolute inset-0 z-10 scanlines"></div>
+
+    <!-- Tactical Framing Overlay Border Corners -->
+    <div class="absolute top-2 left-2 w-8 h-8 border-t-2 border-l-2 border-[#00D4FF] z-20"></div>
+    <div class="absolute top-2 right-2 w-8 h-8 border-t-2 border-r-2 border-[#00D4FF] z-20"></div>
+    <div class="absolute bottom-2 left-2 w-8 h-8 border-b-2 border-l-2 border-[#00D4FF] z-20"></div>
+    <div class="absolute bottom-2 right-2 w-8 h-8 border-b-2 border-r-2 border-[#00D4FF] z-20"></div>
+
+    <!-- Top Tactical Decorative Header Bar -->
+    <div class="relative z-30 flex items-center justify-between px-7 pt-4">
+      <!-- Top Left Logo Section -->
+      <div class="flex items-center gap-3">
+        <div class="w-14 h-14 relative flex-shrink-0 animate-glow">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWx_97aBMV9sftdoZF2nBHyTgVP-icN-3Kj884tUGrtfpKs6gqeA57ZELMrz_uhH81tvx-RCBmlY8A7j1nGVrmTgyhSpAZXRwIGSB6ZuKaJQvfE6948qOX3M5sK_aR35a2VDSNNz7harN4FsQ5GzwJl2cwPEHPoZvyk0kLU228aMvLDqEpgnh2oJsINhnwluy0lRbXoo1pM-XnPmUol4LP7lC3FlqchBEMlM1nQb4" alt="CYBERGUARD Logo" class="w-full h-full object-contain filter drop-shadow-[0_0_10px_#00D4FF]">
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-white via-[#00D4FF] to-[#1D7AFC] font-hud-header uppercase">CYBERGUARD</span>
+            <span class="px-2 py-0.5 text-[9px] font-bold text-[#080F1E] bg-[#00D4FF] badge-hud font-mono-hud uppercase tracking-widest">DEFENSE OS</span>
+          </div>
+          <p class="text-[11px] font-semibold tracking-[0.25em] text-[#00D4FF]/80 uppercase">PHÒNG THỦ KHÔNG GIAN MẠNG</p>
+        </div>
+      </div>
+
+      <!-- Top Center Telemetry Status Ticker -->
+      <div class="flex items-center gap-6 px-4 py-1.5 rounded bg-[#0B1528]/80 border border-[#00D4FF]/30 backdrop-blur-md">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#00F59B] animate-ping"></span>
+          <span class="w-2 h-2 rounded-full bg-[#00F59B] -ml-4"></span>
+          <span class="text-[11px] font-mono-hud text-slate-300">TƯỜNG LỬA: <strong class="text-[#00F59B]">HOẠT ĐỘNG</strong></span>
+        </div>
+        <div class="h-3 w-px bg-slate-700"></div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-mono-hud text-slate-300">MỨC ĐE DỌA: <strong class="text-[#FFB703]">BẬC II (TRUNG BÌNH)</strong></span>
+        </div>
+        <div class="h-3 w-px bg-slate-700"></div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-mono-hud text-slate-300">MẠNG TỔ CHỨC: <strong class="text-[#00D4FF]">192.168.1.0/24</strong></span>
+        </div>
+      </div>
+
+      <!-- Top Right: Player Profile HUD Widget -->
+      <div class="flex items-center gap-3 bg-[#0B1528]/90 border border-[#00D4FF]/40 px-3.5 py-1.5 badge-hud shadow-[0_0_20px_rgba(0,212,255,0.15)] backdrop-blur-md">
+        <div class="relative">
+          <div class="w-10 h-10 rounded overflow-hidden border border-[#00D4FF] relative">
+            <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWkH0RafgL6n1fW9zBZknxKpL_v5KgBMCzwznXHfnYQzhIpjicH3-wBgflteS3GYsKkelr23V2Z7KCDLQXZJyIyAcUMq9mcNsYCnmEiU2do0Rk9UVGwoc4QGpZdYU20Yq_e4CJW5UG5apdSQXmtAGM_3dOEH-xwzqsfsGF293xP0RnVWmFavYVuHsCCRIMRYrJ4uhpoYORwGho6jCleVZuO3mzNbXZpVxqFnW1FyI" alt="Avatar" class="w-full h-full object-cover object-top">
+          </div>
+          <span class="absolute -bottom-1 -right-1 bg-[#00D4FF] text-[#080F1E] font-black text-[9px] px-1 font-mono-hud rounded-sm">CẤP 42</span>
+        </div>
+        <div class="text-left">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold text-white tracking-wide">ĐẶC VIÊN_KHOA</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[#00D4FF]"></span>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] text-slate-300 font-mono-hud">
+            <span class="text-[#00D4FF] font-semibold">TRƯỞNG NHÓM SOC</span>
+            <span>•</span>
+            <span class="text-[#FFB703]">HẠNG KIM CƯƠNG II</span>
+          </div>
+          <!-- EXP Bar Mini -->
+          <div class="w-32 bg-slate-800 h-1 rounded-full mt-1 overflow-hidden">
+            <div class="bg-gradient-to-r from-[#00D4FF] to-[#00F59B] h-full w-[78%]"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Center Area: Left Menu & Right Character Hero Art -->
+    <div class="relative z-30 flex-1 grid grid-cols-12 px-10 items-center">
+      
+      <!-- Left Column: Tactical Game Menu Buttons (Col 1-5) -->
+      <div class="col-span-5 flex flex-col justify-center space-y-2.5 max-w-[340px]">
+        <div class="mb-1 flex items-center gap-2">
+          <div class="w-2.5 h-2.5 bg-[#00D4FF] rotate-45"></div>
+          <span class="text-[11px] font-mono-hud tracking-[0.2em] text-[#00D4FF] uppercase font-bold">MENU ĐIỀU HÀNH TÁC CHIẾN</span>
+          <div class="flex-1 h-px bg-gradient-to-r from-[#00D4FF]/40 to-transparent"></div>
+        </div>
+
+        <!-- Button 1: TIẾP TỤC -->
+        <button class="btn-tactical group w-full bg-[#0C182F]/90 border border-[#00D4FF]/40 py-2.5 px-5 text-left flex items-center justify-between shadow-lg">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono-hud text-[#00D4FF] font-bold group-hover:text-white">01</span>
+            <div class="w-2 h-2 bg-[#00D4FF] opacity-60 group-hover:opacity-100 group-hover:scale-125 transition-transform"></div>
+            <span class="text-base font-extrabold tracking-wider text-white group-hover:text-[#00D4FF] uppercase">TIẾP TỤC</span>
+          </div>
+          <span class="text-[10px] font-mono-hud text-slate-400 group-hover:text-white bg-slate-900/60 px-2 py-0.5 rounded border border-slate-700/50">MÀN 3 / CHƯƠNG 2</span>
+        </button>
+
+        <!-- Button 2: CHƠI MỚI (Highlight Primary) -->
+        <button class="btn-tactical group w-full bg-gradient-to-r from-[#0E2448] to-[#0C1A33] border border-[#00D4FF] py-2.5 px-5 text-left flex items-center justify-between shadow-[0_0_15px_rgba(0,212,255,0.25)]">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono-hud text-[#00D4FF] font-bold">02</span>
+            <div class="w-2 h-2 bg-[#00F59B] animate-pulse"></div>
+            <span class="text-base font-extrabold tracking-wider text-white group-hover:text-[#00D4FF] uppercase">CHƠI MỚI</span>
+          </div>
+          <span class="text-[10px] font-bold text-[#080F1E] bg-[#00F59B] px-1.5 py-0.5 rounded text-center font-mono-hud">TÂN BINH</span>
+        </button>
+
+        <!-- Button 3: CHỌN CHIẾN DỊCH (Primary Interactive Action) -->
+        <button class="btn-tactical group w-full bg-[#0C182F]/90 border border-[#00D4FF]/40 py-2.5 px-5 text-left flex items-center justify-between shadow-lg hover:border-[#00D4FF]">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono-hud text-[#00D4FF] font-bold group-hover:text-white">03</span>
+            <div class="w-2 h-2 bg-[#00D4FF] opacity-60 group-hover:opacity-100"></div>
+            <span class="text-base font-extrabold tracking-wider text-white group-hover:text-[#00D4FF] uppercase">CHỌN CHIẾN DỊCH</span>
+          </div>
+          <span class="text-[10px] font-mono-hud text-[#00D4FF] group-hover:text-white">5 CHIẾN DỊCH »</span>
+        </button>
+
+        <!-- Button 4: BẢNG XẾP HẠNG -->
+        <button class="btn-tactical group w-full bg-[#0C182F]/90 border border-[#00D4FF]/40 py-2.5 px-5 text-left flex items-center justify-between shadow-lg">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono-hud text-[#00D4FF] font-bold group-hover:text-white">04</span>
+            <div class="w-2 h-2 bg-[#00D4FF] opacity-60 group-hover:opacity-100"></div>
+            <span class="text-base font-extrabold tracking-wider text-white group-hover:text-[#00D4FF] uppercase">BẢNG XẾP HẠNG</span>
+          </div>
+          <span class="text-[10px] font-mono-hud text-slate-400 group-hover:text-white">TOP 5% TOÀN CẦU</span>
+        </button>
+
+        <!-- Button 5: CÀI ĐẶT -->
+        <button class="btn-tactical group w-full bg-[#0C182F]/90 border border-[#00D4FF]/40 py-2.5 px-5 text-left flex items-center justify-between shadow-lg">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono-hud text-[#00D4FF] font-bold group-hover:text-white">05</span>
+            <div class="w-2 h-2 bg-[#00D4FF] opacity-60 group-hover:opacity-100"></div>
+            <span class="text-base font-extrabold tracking-wider text-white group-hover:text-[#00D4FF] uppercase">CÀI ĐẶT</span>
+          </div>
+          <span class="text-[10px] font-mono-hud text-slate-400 group-hover:text-white">ÂM THANH / ĐỒ HỌA</span>
+        </button>
+
+        <!-- Button 6: THOÁT -->
+        <button class="btn-tactical group w-full bg-[#180F1E]/90 border border-[#FF4069]/40 hover:border-[#FF4069] py-2.5 px-5 text-left flex items-center justify-between shadow-lg">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-mono-hud text-[#FF4069] font-bold group-hover:text-white">06</span>
+            <div class="w-2 h-2 bg-[#FF4069] opacity-60 group-hover:opacity-100"></div>
+            <span class="text-base font-extrabold tracking-wider text-slate-200 group-hover:text-[#FF4069] uppercase">THOÁT</span>
+          </div>
+          <span class="text-[10px] font-mono-hud text-[#FF4069]/80 group-hover:text-[#FF4069]">ĐĂNG XUẤT HỆ THỐNG</span>
+        </button>
+      </div>
+
+      <!-- Right Column: Interactive Character Operative & Tactical HUD Stats (Col 6-12) -->
+      <div class="col-span-7 h-full flex items-end justify-center relative">
+        
+        <!-- Cyber Tactical Rings & Reticles Behind Character -->
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div class="w-[380px] h-[380px] rounded-full border border-[#00D4FF]/20 border-dashed animate-spin" style="animation-duration: 40s;"></div>
+          <div class="w-[480px] h-[480px] rounded-full border border-[#1D7AFC]/15 absolute"></div>
+          <div class="w-[320px] h-[320px] rounded-full bg-radial from-[#00D4FF]/10 to-transparent blur-2xl absolute"></div>
+        </div>
+
+        <!-- Character Operative Illustration Art -->
+        <div class="relative z-10 max-h-[530px] flex items-end">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWkH0RafgL6n1fW9zBZknxKpL_v5KgBMCzwznXHfnYQzhIpjicH3-wBgflteS3GYsKkelr23V2Z7KCDLQXZJyIyAcUMq9mcNsYCnmEiU2do0Rk9UVGwoc4QGpZdYU20Yq_e4CJW5UG5apdSQXmtAGM_3dOEH-xwzqsfsGF293xP0RnVWmFavYVuHsCCRIMRYrJ4uhpoYORwGho6jCleVZuO3mzNbXZpVxqFnW1FyI" alt="Chuyên viên An ninh mạng Đặc nhiệm" class="h-[520px] object-contain drop-shadow-[0_15px_30px_rgba(0,212,255,0.35)] filter contrast-110">
+          
+          <!-- Tactical Holographic Tag next to Character -->
+          <div class="absolute left-[-20px] bottom-28 bg-[#080F1E]/90 border border-[#00D4FF]/60 p-2.5 badge-hud backdrop-blur-md shadow-lg max-w-[210px]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[9px] font-mono-hud text-[#00D4FF] font-bold">ĐẶC NHIỆM SOC-07</span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[#00F59B]"></span>
+            </div>
+            <p class="text-[11px] font-bold text-white leading-tight">CHUYÊN VIÊN PHÂN TÍCH HIỂM HỌA</p>
+            <p class="text-[9px] text-slate-300 mt-1 leading-snug">"Tất cả các gói tin đều để lại dấu vết. Hãy giữ an toàn tường lửa."</p>
+            <div class="mt-2 pt-1 border-t border-[#00D4FF]/20 flex justify-between text-[9px] font-mono-hud text-slate-400">
+              <span>ĐỘ TRỄ: 12ms</span>
+              <span class="text-[#00F59B]">DNS SECURE</span>
+            </div>
+          </div>
+
+          <!-- Secondary Tactical HUD Metric Card on right of Character -->
+          <div class="absolute right-0 top-16 bg-[#080F1E]/85 border border-[#1D7AFC]/50 p-2.5 badge-hud backdrop-blur-md shadow-lg">
+            <div class="text-[9px] font-mono-hud text-[#00D4FF] mb-0.5">CHỈ SỐ PHÒNG VỆ</div>
+            <div class="text-sm font-black text-white font-hud-header">99.98% AN TOÀN</div>
+            <div class="w-24 bg-slate-800 h-1 mt-1 rounded">
+              <div class="w-[94%] bg-[#00D4FF] h-full"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bottom Footer: System Telemetry Status & Game Version -->
+    <div class="relative z-30 px-7 py-2.5 bg-[#060B16]/95 border-t border-[#00D4FF]/30 flex items-center justify-between text-[11px] font-mono-hud text-slate-400">
+      <div class="flex items-center gap-5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#00D4FF] animate-pulse"></span>
+          <span>TRẠNG THÁI HỆ THỐNG: <span class="text-[#00D4FF] font-semibold">SẴN SÀNG TÁC CHIẾN</span></span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div>MÁY CHỦ: <span class="text-slate-200">VIỆT NAM - KHU VỰC ĐÔNG NAM Á (VN-SOC-01)</span></div>
+        <span class="text-slate-600">|</span>
+        <div>CHẾ ĐỘ MÃ HÓA: <span class="text-slate-200">AES-256-GCM / SHA-512</span></div>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <span class="text-slate-300">ĐỘ PHÂN GIẢI: <span class="text-[#00D4FF]">1280x720 (16:9)</span></span>
+        <span class="text-slate-600">|</span>
+        <span class="px-2 py-0.5 rounded bg-[#00D4FF]/10 text-[#00D4FF] border border-[#00D4FF]/40 font-bold">PHIÊN BẢN v1.4.2-STABLE</span>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

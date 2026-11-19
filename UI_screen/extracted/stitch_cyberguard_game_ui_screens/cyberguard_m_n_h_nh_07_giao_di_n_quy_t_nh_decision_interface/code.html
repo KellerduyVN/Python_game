@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280, height=720">
+<title>CYBERGUARD - Màn hình 07: Giao Diện Quyết Định (Decision Interface)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        cyber: {
+          bg: '#080F1E',
+          surface: '#0F1A2E',
+          card: '#15243D',
+          border: '#1E3557',
+          cyan: '#00D4FF',
+          blue: '#397BFF',
+          purple: '#8B5CF6',
+          warning: '#FFB547',
+          danger: '#FF4D67',
+          success: '#23D18B'
+        }
+      },
+      fontFamily: {
+        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+        display: ['"Space Grotesk"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace']
+      }
+    }
+  }
+}
+</script>
+<style>
+body {
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background-color: #080F1E;
+  user-select: none;
+}
+.scanline-bg {
+  background: linear-gradient(rgba(18, 16, 38, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+  background-size: 100% 3px, 6px 100%;
+}
+.hud-grid {
+  background-image: radial-gradient(rgba(0, 212, 255, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.tactical-chamfer {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+.choice-card:hover {
+  border-color: #00D4FF;
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.25);
+  transform: translateY(-2px);
+}
+</style>
+</head>
+<body class="relative text-slate-100 flex flex-col justify-between font-sans hud-grid scanline-bg border border-cyber-border">
+
+  <!-- TOP HEADER HUD -->
+  <header class="h-16 px-6 border-b border-cyber-border/80 bg-cyber-bg/90 backdrop-blur flex items-center justify-between z-20">
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded bg-cyber-surface border border-cyber-cyan/40">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyber-danger animate-pulse"></span>
+        <span class="font-mono text-xs uppercase tracking-wider text-cyber-danger font-bold">THỜI ĐIỂM QUYẾT ĐỊNH #CD01</span>
+      </div>
+      <div class="h-4 w-px bg-cyber-border"></div>
+      <h1 class="text-sm font-semibold tracking-wide text-slate-200">CHIẾN DỊCH 01 — CHIẾC EMAIL BÍ ẨN</h1>
+    </div>
+
+    <div class="flex items-center gap-6">
+      <div class="flex items-center gap-2 text-xs font-mono text-slate-400">
+        <span class="text-cyber-cyan">ĐỒNG HỒ CÂN NHẮC:</span>
+        <span class="px-2.5 py-0.5 rounded bg-cyber-card border border-cyber-border text-cyber-cyan font-bold">04:12</span>
+      </div>
+      <div class="flex items-center gap-2.5 px-3 py-1 rounded-lg bg-cyber-surface border border-cyber-border">
+        <img src="https://lh3.googleusercontent.com/aida/AEtjO1UEZAPZJClcAfySr9PH3BDUTW6dQ2uS2oNFkv5zANyTVaJcGULtgbystPRdijPOTjyi2MuQnPjVgyZEu-ZuCy_4v9pDt2Y-EKtj0G0XTBg8LJLCdisq5iEFLIUZxaYTi0Hk5eqbf95eMy6cYx-db4ReuKQgY9JqZH_7ylbRelbtzyL3xs7j561Veca3B7or5q35bW7sl0Oh5LhOXmlvfgozVfZYzliSNbvStRAPsyI" alt="Avatar" class="w-6 h-6 rounded-full object-cover ring-1 ring-cyber-cyan/50">
+        <span class="text-xs font-mono font-medium text-slate-200">ĐẶC VIÊN_KHOA</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyber-cyan/10 text-cyber-cyan border border-cyber-cyan/30">CẤP 42</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN INTERACTIVE CONTENT AREA -->
+  <main class="flex-1 px-8 py-5 flex gap-6 z-10 overflow-hidden items-stretch">
+
+    <!-- LEFT COLUMN: EVIDENCE DOSSIER / TÌNH HUỐNG KHẨN CẤP (40%) -->
+    <div class="w-[430px] flex flex-col gap-4">
+      <div class="p-5 rounded-xl bg-cyber-surface/90 border border-cyber-border flex-1 flex flex-col justify-between shadow-xl">
+        <div>
+          <div class="flex items-center justify-between pb-3 border-b border-cyber-border mb-4">
+            <span class="text-xs font-mono tracking-wider uppercase text-cyber-cyan flex items-center gap-2">
+              <svg class="w-4 h-4 text-cyber-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              HỒ SƠ BẰNG CHỨNG THU THẬP
+            </span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyber-warning/10 text-cyber-warning border border-cyber-warning/30">MỨC NGUY CƠ: CAO</span>
+          </div>
+
+          <!-- Bằng chứng 1: Người gửi khả nghi -->
+          <div class="space-y-3 font-mono text-xs">
+            <div class="p-3 rounded-lg bg-cyber-card border border-cyber-border">
+              <div class="text-[11px] text-slate-400 mb-1 flex items-center justify-between">
+                <span>ĐỊA CHỈ NGƯỜI GỬI:</span>
+                <span class="text-cyber-danger text-[10px]">TÊN MIỀN NGOẠI LAI</span>
+              </div>
+              <div class="text-cyber-danger font-semibold break-all">support@nexa-tech-security-verify.com</div>
+              <div class="text-[10px] text-slate-400 mt-1 italic font-sans">↳ Khác với tên miền chính thống nội bộ: @nexatech.vn</div>
+            </div>
+
+            <!-- Bằng chứng 2: Liên kết ẩn -->
+            <div class="p-3 rounded-lg bg-cyber-card border border-cyber-border">
+              <div class="text-[11px] text-slate-400 mb-1 flex items-center justify-between">
+                <span>ĐƯỜNG DẪN ẨN (URL ĐÍCH):</span>
+                <span class="text-cyber-danger text-[10px]">GIẢ MẠO CỔNG LOGIN</span>
+              </div>
+              <div class="text-cyber-warning font-semibold break-all text-[11px]">http://login.nexa-tech-security-verify.com/steal-credential.php</div>
+              <div class="text-[10px] text-slate-400 mt-1 font-sans">↳ Giao thức HTTP không bảo mật, nhắm tới thu thập thông tin danh tính.</div>
+            </div>
+
+            <!-- Bằng chứng 3: Yêu cầu khẩn cấp -->
+            <div class="p-3 rounded-lg bg-cyber-card border border-cyber-border">
+              <div class="text-[11px] text-slate-400 mb-1 flex items-center justify-between">
+                <span>CHIÊU THỨC TÂM LÝ:</span>
+                <span class="text-cyber-purple text-[10px]">THÚC ÉP THỜI GIAN</span>
+              </div>
+              <div class="text-slate-200 text-xs font-sans">Đe dọa khóa tài khoản vĩnh viễn trong 5 phút nếu không gửi mã xác thực OTP.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lưu ý chiến thuật -->
+        <div class="p-3 rounded-lg bg-cyber-cyan/5 border border-cyber-cyan/20 flex items-start gap-2.5">
+          <svg class="w-4 h-4 text-cyber-cyan shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <p class="text-xs text-slate-300 font-sans leading-relaxed">
+            Hành động của bạn sẽ quyết định mức độ an toàn của hơn 20 máy trạm khác đang nhận cùng bức thư này. Hãy cân nhắc kỹ trước khi lựa chọn!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: MENTOR DIALOGUE & 3 DECISION CHOICES (60%) -->
+    <div class="flex-1 flex flex-col justify-between gap-4">
+
+      <!-- MENTOR LINH INTERACTIVE DIALOGUE BOX -->
+      <div class="p-4 rounded-xl bg-cyber-surface/90 border border-cyber-border flex items-center gap-4 relative shadow-lg">
+        <div class="relative shrink-0">
+          <img src="https://lh3.googleusercontent.com/aida/AEtjO1UEZAPZJClcAfySr9PH3BDUTW6dQ2uS2oNFkv5zANyTVaJcGULtgbystPRdijPOTjyi2MuQnPjVgyZEu-ZuCy_4v9pDt2Y-EKtj0G0XTBg8LJLCdisq5iEFLIUZxaYTi0Hk5eqbf95eMy6cYx-db4ReuKQgY9JqZH_7ylbRelbtzyL3xs7j561Veca3B7or5q35bW7sl0Oh5LhOXmlvfgozVfZYzliSNbvStRAPsyI" alt="Linh Mentor" class="w-20 h-20 rounded-lg object-cover ring-2 ring-cyber-cyan">
+          <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-cyber-success border-2 border-cyber-surface"></span>
+        </div>
+        <div class="flex-1 pr-2">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-cyber-cyan font-display tracking-wide">LINH (27 TUỔI)</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-cyan/10 text-cyber-cyan border border-cyber-cyan/30">MENTOR SOC</span>
+            </div>
+            <span class="text-[10px] font-mono text-slate-400">TRẠNG THÁI: CHỜ PHẢN ỨNG TÁC CHIẾN</span>
+          </div>
+          <p class="text-xs leading-relaxed text-slate-200 italic font-sans">
+            "Khoa! Các manh mối đã quá rõ ràng. Email này đang tìm cách đánh cắp mã OTP của nhân viên để vượt qua hàng rào 2FA. Đội SOC cần quyết định xử lý ngay bây giờ — bạn sẽ chọn phương án nào để bảo vệ hệ thống?"
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 TACTICAL DECISION OPTIONS (CHỌN HÀNH ĐỘNG) -->
+      <div class="flex-1 flex flex-col gap-3 justify-center">
+
+        <!-- LỰA CHỌN 1: Nguy hiểm (Phổ biến của người dùng sơ suất) -->
+        <button class="choice-card text-left p-4 rounded-xl bg-cyber-surface border border-cyber-border transition-all duration-200 group flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-lg bg-cyber-card border border-cyber-border flex items-center justify-center font-mono font-bold text-slate-400 group-hover:text-cyber-cyan group-hover:border-cyber-cyan">
+              A
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-slate-100 group-hover:text-cyber-cyan flex items-center gap-2">
+                <span>Cung cấp mã OTP vào biểu mẫu để tránh bị khóa tài khoản</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-border text-slate-400">PHƯƠNG ÁN 01</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 font-sans">Nhập thông tin theo đường dẫn để duy trì quyền truy cập làm việc cho ca trực.</p>
+            </div>
+          </div>
+          <div class="text-slate-500 group-hover:text-cyber-cyan font-mono text-xs pl-4 shrink-0">
+            CHỌN [A] &rarr;
+          </div>
+        </button>
+
+        <!-- LỰA CHỌN 2: Bỏ qua thụ động -->
+        <button class="choice-card text-left p-4 rounded-xl bg-cyber-surface border border-cyber-border transition-all duration-200 group flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-lg bg-cyber-card border border-cyber-border flex items-center justify-center font-mono font-bold text-slate-400 group-hover:text-cyber-cyan group-hover:border-cyber-cyan">
+              B
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-slate-100 group-hover:text-cyber-cyan flex items-center gap-2">
+                <span>Xóa email và bỏ qua cảnh báo vì cho rằng đây chỉ là thư rác thông thường</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-border text-slate-400">PHƯƠNG ÁN 02</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5 font-sans">Không bấm vào link, xóa khỏi hòm thư cá nhân nhưng không thông báo cho ai.</p>
+            </div>
+          </div>
+          <div class="text-slate-500 group-hover:text-cyber-cyan font-mono text-xs pl-4 shrink-0">
+            CHỌN [B] &rarr;
+          </div>
+        </button>
+
+        <!-- LỰA CHỌN 3: Quyết định chuẩn chuyên viên SOC (Tối ưu) -->
+        <button class="choice-card text-left p-4 rounded-xl bg-cyber-surface border-2 border-cyber-cyan/60 bg-cyber-cyan/[0.03] transition-all duration-200 group flex items-center justify-between shadow-[0_0_15px_rgba(0,212,255,0.1)]">
+          <div class="flex items-center gap-4">
+            <div class="w-10 h-10 rounded-lg bg-cyber-cyan/20 border border-cyber-cyan flex items-center justify-center font-mono font-bold text-cyber-cyan">
+              C
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-cyber-cyan flex items-center gap-2">
+                <span>Báo cáo lừa đảo Phishing lên hệ thống SOC & kích hoạt cô lập tên miền độc hại</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-cyan/20 text-cyber-cyan font-bold border border-cyber-cyan/40">TÁC CHIẾN ĐẶC NHIỆM</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5 font-sans">Gửi mẫu thư vi phạm cho IT Security, gắn cờ cảnh báo toàn mạng NexaTech và thu hồi quyền truy cập tên miền giả mạo.</p>
+            </div>
+          </div>
+          <div class="text-cyber-cyan font-mono text-xs font-bold pl-4 shrink-0 flex items-center gap-1">
+            <span>XÁC NHẬN [C]</span>
+            <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+          </div>
+        </button>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM STATUS BAR / ACTION FOOTER -->
+  <footer class="h-10 px-6 border-t border-cyber-border/80 bg-cyber-bg/95 flex items-center justify-between text-xs font-mono text-slate-400 z-20">
+    <div class="flex items-center gap-6">
+      <span class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-cyber-cyan"></span>
+        HỆ THỐNG GHI NHẬN: CHỜ LỰA CHỌN PHÍM TẮT [A / B / C]
+      </span>
+      <span>|</span>
+      <span>ĐIỀU HƯỚNG: NHẤN [ESC] ĐỂ SOI LẠI HÒM THƯ</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="text-slate-400">PHÂN GIẢI: 1280x720</span>
+      <span>|</span>
+      <span class="text-cyber-cyan">CYBERGUARD v1.4.2-PYGAME</span>
+    </div>
+  </footer>
+
+</body>
+</html>

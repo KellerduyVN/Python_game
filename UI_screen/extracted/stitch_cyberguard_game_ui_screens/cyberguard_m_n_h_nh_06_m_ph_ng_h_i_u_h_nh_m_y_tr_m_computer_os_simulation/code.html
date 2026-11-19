@@ -1,0 +1,348 @@
+<!DOCTYPE html><html lang="vi"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280, height=720, initial-scale=1.0">
+<title>CYBERGUARD - Màn hình 06: Mô Phỏng Hệ Điều Hành Máy Trạm (Computer OS Simulation)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&amp;family=Space+Grotesk:wght@500;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    width: 1280px;
+    height: 720px;
+    background-color: #080F1E;
+    font-family: 'Be Vietnam Pro', sans-serif;
+    color: #F2F7FF;
+    overflow: hidden;
+    user-select: none;
+  }
+  .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+  .font-display { font-family: 'Space Grotesk', sans-serif; }
+  .scanline {
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.18) 50%);
+    background-size: 100% 4px;
+    pointer-events: none;
+  }
+  .desktop-wallpaper {
+    background: radial-gradient(circle at 70% 30%, #152238 0%, #0c1424 50%, #060b14 100%);
+  }
+  .window-card {
+    background: rgba(16, 27, 45, 0.94);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(0, 212, 255, 0.3);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(0, 212, 255, 0.1);
+  }
+  .glow-cyan-sm {
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.35);
+  }
+  .taskbar-btn-active {
+    background: rgba(0, 212, 255, 0.15);
+    border-bottom: 2px solid #00D4FF;
+  }
+</style>
+</head>
+<body class="relative w-[1280px] h-[720px] desktop-wallpaper flex flex-col justify-between box-border overflow-hidden">
+  <!-- Subtle Scanline overlay -->
+  <div class="absolute inset-0 scanline z-40 opacity-40"></div>
+
+  <!-- FLOATING HUD MISSION OBJECTIVE OVERLAY (Góc trên bên phải) -->
+  <div class="absolute top-4 right-5 z-30 w-[310px] bg-[#0c1626]/90 backdrop-blur-md border border-[#00D4FF]/40 rounded-xl p-3.5 shadow-2xl">
+    <div class="flex items-center justify-between mb-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-[#00D4FF] animate-pulse"></span>
+        <span class="text-xs font-bold text-white font-display">MỤC TIÊU ĐIỀU TRA #01</span>
+      </div>
+      <span class="text-[10px] font-mono-code text-[#23D18B] bg-[#23D18B]/15 px-2 py-0.5 rounded border border-[#23D18B]/30">TIẾN ĐỘ: 1/3</span>
+    </div>
+    <div class="text-xs text-[#A8B8CF] space-y-1.5">
+      <div class="flex items-center gap-2 text-[#23D18B]">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+        <span class="line-through text-gray-400">1. Đã mở hòm thư email nghi vấn</span>
+      </div>
+      <div class="flex items-center gap-2 text-[#00D4FF] font-semibold">
+        <svg class="w-3.5 h-3.5 shrink-0 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m0 14v1m8-8h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"></path></svg>
+        <span class="">2. Phân tích Header &amp; Đường link ẩn</span>
+      </div>
+      <div class="flex items-center gap-2 text-[#A8B8CF]">
+        <span class="w-3.5 h-3.5 rounded-full border border-gray-500 inline-block shrink-0"></span>
+        <span class="">3. Đưa ra quyết định xử lý sự cố</span>
+      </div>
+    </div>
+    <!-- Quick Mentor Tip -->
+    <div class="mt-2.5 pt-2 border-t border-[#00D4FF]/20 flex items-center gap-2">
+      <img src="https://lh3.googleusercontent.com/aida/AEtjO1UEZAPZJClcAfySr9PH3BDUTW6dQ2uS2oNFkv5zANyTVaJcGULtgbystPRdijPOTjyi2MuQnPjVgyZEu-ZuCy_4v9pDt2Y-EKtj0G0XTBg8LJLCdisq5iEFLIUZxaYTi0Hk5eqbf95eMy6cYx-db4ReuKQgY9JqZH_7ylbRelbtzyL3xs7j561Veca3B7or5q35bW7sl0Oh5LhOXmlvfgozVfZYzliSNbvStRAPsyI" alt="Linh" class="w-6 h-6 rounded-full border border-[#00D4FF] object-cover shrink-0">
+      <span class="text-[11px] text-[#00D4FF] italic truncate">Linh: "Rê chuột vào nút liên kết để soi URL thật!"</span>
+    </div>
+  </div>
+
+  <!-- DESKTOP WORKSPACE AREA (WITH DESKTOP ICONS & MAIN APPLICATION WINDOW) -->
+  <div class="relative flex-1 p-5 flex gap-5 overflow-hidden">
+    
+    <!-- LEFT SIDE: DESKTOP APP ICONS -->
+    <div class="w-[80px] flex flex-col gap-4 z-10 pt-2">
+      <!-- Icon 1: NexaMail (Active app) -->
+      <div class="flex flex-col items-center group cursor-pointer">
+        <div class="w-12 h-12 rounded-xl bg-[#00D4FF]/20 border border-[#00D4FF] flex items-center justify-center glow-cyan-sm group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-[#00D4FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+        </div>
+        <span class="text-[11px] text-white mt-1 text-center font-medium drop-shadow">NexaMail</span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[#00D4FF] mt-0.5"></span>
+      </div>
+
+      <!-- Icon 2: Security Center -->
+      <div class="flex flex-col items-center group cursor-pointer opacity-85 hover:opacity-100">
+        <div class="w-12 h-12 rounded-xl bg-[#17253A] border border-[#00D4FF]/30 flex items-center justify-center group-hover:border-[#00D4FF] group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-[#23D18B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+        </div>
+        <span class="text-[11px] text-[#A8B8CF] mt-1 text-center font-medium drop-shadow">SOC Shield</span>
+      </div>
+
+      <!-- Icon 3: Browser (Threat Intel) -->
+      <div class="flex flex-col items-center group cursor-pointer opacity-85 hover:opacity-100">
+        <div class="w-12 h-12 rounded-xl bg-[#17253A] border border-[#00D4FF]/30 flex items-center justify-center group-hover:border-[#00D4FF] group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-[#397BFF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg>
+        </div>
+        <span class="text-[11px] text-[#A8B8CF] mt-1 text-center font-medium drop-shadow">Trình duyệt</span>
+      </div>
+
+      <!-- Icon 4: Terminal / Logs -->
+      <div class="flex flex-col items-center group cursor-pointer opacity-85 hover:opacity-100">
+        <div class="w-12 h-12 rounded-xl bg-[#17253A] border border-[#00D4FF]/30 flex items-center justify-center group-hover:border-[#00D4FF] group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-[#FFB547]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        </div>
+        <span class="text-[11px] text-[#A8B8CF] mt-1 text-center font-medium drop-shadow">Terminal</span>
+      </div>
+
+      <!-- Icon 5: File Manager -->
+      <div class="flex flex-col items-center group cursor-pointer opacity-85 hover:opacity-100">
+        <div class="w-12 h-12 rounded-xl bg-[#17253A] border border-[#00D4FF]/30 flex items-center justify-center group-hover:border-[#00D4FF] group-hover:scale-105 transition">
+          <svg class="w-6 h-6 text-[#8B5CF6]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path></svg>
+        </div>
+        <span class="text-[11px] text-[#A8B8CF] mt-1 text-center font-medium drop-shadow">Tài liệu</span>
+      </div>
+    </div>
+
+    <!-- MAIN FOREGROUND WINDOW: NEXAMAIL FORENSIC INVESTIGATION WINDOW -->
+    <div class="flex-1 h-[610px] window-card rounded-2xl flex flex-col overflow-hidden z-20">
+      
+      <!-- WINDOW TITLEBAR -->
+      <div class="h-10 bg-[#0c1524] px-4 flex items-center justify-between border-b border-[#00D4FF]/25">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-[#FF4D67] inline-block cursor-pointer"></span>
+            <span class="w-3 h-3 rounded-full bg-[#FFB547] inline-block cursor-pointer"></span>
+            <span class="w-3 h-3 rounded-full bg-[#23D18B] inline-block cursor-pointer"></span>
+          </div>
+          <span class="text-xs text-[#00D4FF]/50">|</span>
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-[#00D4FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+            <span class="text-xs font-bold text-white font-display tracking-wider">NexaMail Client v3.2 — Điều Tra Hòm Thư [HỘP THƯ ĐẾN]</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-mono-code text-[#23D18B] px-2 py-0.5 rounded bg-[#23D18B]/10 border border-[#23D18B]/20">MÔI TRƯỜNG CÁCH LY SANDBOX</span>
+        </div>
+      </div>
+
+      <!-- WINDOW BODY (SIDEBAR + EMAIL DETAIL VIEW) -->
+      <div class="flex-1 flex overflow-hidden">
+        
+        <!-- EMAIL LIST SIDEBAR (30%) -->
+        <div class="w-[280px] bg-[#0c1524]/80 border-r border-[#00D4FF]/20 flex flex-col justify-between">
+          <div>
+            <!-- Folder header -->
+            <div class="p-3 border-b border-[#00D4FF]/10 flex items-center justify-between text-xs text-[#A8B8CF]">
+              <span class="font-bold text-white">HỘP THƯ ĐẾN (3)</span>
+              <span class="text-[#00D4FF] font-mono-code text-[11px]">ĐÃ ĐỒNG BỘ</span>
+            </div>
+
+            <!-- Email Items -->
+            <div class="divide-y divide-[#00D4FF]/10">
+              <!-- Item 1: PHISHING TARGET (ACTIVE) -->
+              <div class="p-3 bg-[#17253A] border-l-4 border-[#FF4D67] cursor-pointer">
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-bold text-[#FF4D67] flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-[#FF4D67]"></span> IT Support Helpdesk
+                  </span>
+                  <span class="text-[#A8B8CF] font-mono-code text-[10px]">10:42 AM</span>
+                </div>
+                <div class="text-xs font-semibold text-white truncate">[KHẨN CẤP] Xác minh tài khoản NexaTech...</div>
+                <div class="text-[11px] text-[#A8B8CF] truncate mt-0.5">Tài khoản của bạn có nguy cơ bị khóa trong 5 phút...</div>
+              </div>
+
+              <!-- Item 2: Benign Email -->
+              <div class="p-3 hover:bg-[#121e33] cursor-pointer opacity-75">
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-medium text-white">Phòng Nhân Sự NexaTech</span>
+                  <span class="text-[#A8B8CF] font-mono-code text-[10px]">09:15 AM</span>
+                </div>
+                <div class="text-xs font-normal text-gray-300 truncate">Thông báo lịch đào tạo An toàn thông tin Q2</div>
+                <div class="text-[11px] text-[#A8B8CF] truncate mt-0.5">Kính gửi toàn thể nhân viên công ty...</div>
+              </div>
+
+              <!-- Item 3: Benign Email -->
+              <div class="p-3 hover:bg-[#121e33] cursor-pointer opacity-75">
+                <div class="flex items-center justify-between text-[11px] mb-1">
+                  <span class="font-medium text-white">Quản Trị Mạng (SOC Alert)</span>
+                  <span class="text-[#A8B8CF] font-mono-code text-[10px]">Hôm qua</span>
+                </div>
+                <div class="text-xs font-normal text-gray-300 truncate">Báo cáo cập nhật bản vá định kỳ hệ thống</div>
+                <div class="text-[11px] text-[#A8B8CF] truncate mt-0.5">Bản vá bảo mật KB-9021 đã được triển khai...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Forensic Quick Tool -->
+          <div class="p-3 bg-[#080F1E] border-t border-[#00D4FF]/20 text-[11px] text-[#A8B8CF]">
+            <div class="font-semibold text-white mb-1">CÔNG CỤ PHÂN TÍCH NHANH:</div>
+            <div class="flex gap-2">
+              <span class="px-2 py-1 rounded bg-[#17253A] border border-[#00D4FF]/20 text-[#00D4FF] cursor-pointer hover:bg-[#20334f]">Check WHOIS</span>
+              <span class="px-2 py-1 rounded bg-[#17253A] border border-[#00D4FF]/20 text-[#00D4FF] cursor-pointer hover:bg-[#20334f]">DNS Lookup</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- MAIN EMAIL INSPECTION PANE (70%) -->
+        <div class="flex-1 bg-[#101B2D]/70 p-5 flex flex-col justify-between overflow-y-auto">
+          
+          <!-- EMAIL HEADER DETAILS (SUSPICIOUS INDICATORS HIGHLIGHTED) -->
+          <div>
+            <!-- Action Bar -->
+            <div class="flex items-center justify-between pb-3 border-b border-[#00D4FF]/20 mb-4">
+              <div class="flex items-center gap-2">
+                <button class="px-3 py-1.5 rounded-lg bg-[#FF4D67]/20 hover:bg-[#FF4D67]/30 text-[#FF4D67] border border-[#FF4D67]/40 text-xs font-bold flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                  BÁO CÁO PHISHING
+                </button>
+                <button class="px-3 py-1.5 rounded-lg bg-[#17253A] hover:bg-[#223552] text-[#A8B8CF] border border-[#00D4FF]/20 text-xs font-medium flex items-center gap-1.5 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                  SOI RAW HEADER
+                </button>
+                <button class="px-3 py-1.5 rounded-lg bg-[#17253A] hover:bg-[#223552] text-[#A8B8CF] border border-[#00D4FF]/20 text-xs font-medium transition">
+                  GỌI IT NỘI BỘ
+                </button>
+              </div>
+              <div class="text-xs text-[#FFB547] font-mono-code bg-[#FFB547]/10 px-2 py-1 rounded border border-[#FFB547]/20 flex items-center gap-1">
+                ⚠️ CẢNH BÁO: TÊN MIỀN KHÔNG KHỚP NEXATECH.VN
+              </div>
+            </div>
+
+            <!-- Headers Data Table -->
+            <div class="bg-[#080F1E]/80 rounded-xl p-3.5 border border-[#00D4FF]/20 space-y-2 text-xs font-mono-code mb-4">
+              <div class="flex items-center">
+                <span class="w-24 text-[#A8B8CF] shrink-0 font-medium">TIÊU ĐỀ:</span>
+                <span class="text-white font-bold text-sm text-[#FF4D67]">[KHẨN CẤP] Yêu cầu xác minh tài khoản NexaTech &amp; Mã OTP trong 5 phút</span>
+              </div>
+              <div class="flex items-center">
+                <span class="w-24 text-[#A8B8CF] shrink-0">NGƯỜI GỬI:</span>
+                <span class="text-white">IT Support Helpdesk &lt;<span class="text-[#FF4D67] font-bold bg-[#FF4D67]/15 px-1 rounded border border-[#FF4D67]/30">support@nexa-tech-security-verify.com</span>&gt;</span>
+              </div>
+              <div class="flex items-center">
+                <span class="w-24 text-[#A8B8CF] shrink-0">TÊN MIỀN CHUẨN:</span>
+                <span class="text-[#23D18B]">@nexatech.vn (Nội bộ chính thức)</span>
+              </div>
+              <div class="flex items-center">
+                <span class="w-24 text-[#A8B8CF] shrink-0">GỬI TỚI:</span>
+                <span class="text-white">khoa.soc@nexatech.vn, all-staff@nexatech.vn</span>
+              </div>
+              <div class="flex items-center">
+                <span class="w-24 text-[#A8B8CF] shrink-0">THỜI GIAN:</span>
+                <span class="text-[#A8B8CF]">Hôm nay, 10:42:15 GMT+7 (SPF: SOFTFAIL | DKIM: NONE)</span>
+              </div>
+            </div>
+
+            <!-- EMAIL BODY CONTENT -->
+            <div class="bg-[#080F1E]/50 rounded-xl p-5 border border-[#00D4FF]/10 text-sm leading-relaxed text-[#F2F7FF] space-y-3.5">
+              <p class="font-semibold text-white">Kính gửi nhân viên NexaTech,</p>
+              <p class="">
+                Hệ thống máy chủ trung tâm phát hiện phiên đăng nhập của bạn có dấu hiệu bất thường từ địa chỉ IP lạ. Nhằm đảm bảo an toàn cho dữ liệu công ty, toàn bộ tài khoản chưa xác thực sẽ bị <strong class="text-[#FF4D67]">KHÓA VĨNH VIỄN SAU 5 PHÚT</strong>.
+              </p>
+              <p class="">
+                Vui lòng nhấp vào liên kết bảo mật bên dưới để hoàn tất xác minh danh tính và cung cấp mã OTP được gửi về điện thoại:
+              </p>
+
+              <!-- SUSPICIOUS PHISHING LINK BUTTON (INTERACTIVE SUSPECT CLUE) -->
+              <div class="py-2">
+                <a href="#investigate" class="inline-block px-5 py-2.5 rounded-lg bg-[#FF4D67] hover:bg-[#ff3350] text-white font-bold text-sm tracking-wide shadow-lg transition group relative">
+                  <span class="">&gt;&gt; XÁC MINH TÀI KHOẢN VÀ NHẬP OTP NGAY &lt;&lt;</span>
+                  
+                  <!-- HOVER FORENSIC TOOLTIP SHOWING REAL FAKE URL -->
+                  <div class="absolute left-0 bottom-full mb-2 w-[420px] bg-[#0c1322] border border-[#00D4FF] text-white p-2.5 rounded-lg text-xs font-mono-code shadow-2xl z-50">
+                    <div class="text-[10px] text-[#A8B8CF] uppercase">Đích đến thực tế (True Destination URL):</div>
+                    <div class="text-[#FF4D67] font-bold break-all">http://login.nexa-tech-security-verify.com/steal-credential.php?user=khoa</div>
+                    <div class="text-[10px] text-[#FFB547] mt-1">⚠️ Cảnh báo: Tên miền giả mạo máy chủ xác thực!</div>
+                  </div>
+                </a>
+              </div>
+
+              <p class="text-xs text-[#A8B8CF]">
+                Trân trọng,<br>
+                <span class="text-white font-medium">Trung tâm Hỗ trợ Kỹ thuật NexaTech IT</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- BOTTOM ACTION STRIP (PROCEED TO DECISION SCREEN 07) -->
+          <div class="mt-4 pt-3 border-t border-[#00D4FF]/20 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-mono-code text-[#A8B8CF]">
+              <span class="text-[#00D4FF]">● PHÂN TÍCH:</span> Phát hiện 3 chỉ dấu lừa đảo (Tên miền giả, Giục giã tâm lý, Link độc hại)
+            </div>
+            <button class="py-2.5 px-6 rounded-xl bg-gradient-to-r from-[#00D4FF] to-[#397BFF] hover:from-[#38dfff] hover:to-[#508cff] text-[#080F1E] font-extrabold text-sm font-display flex items-center gap-2 glow-cyan-sm transition transform active:scale-95">
+              <span class="">ĐƯA RA QUYẾT ĐỊNH XỬ LÝ (MÀN 07)</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM OS TASKBAR -->
+  <div class="relative z-30 h-11 bg-[#09111e] border-t border-[#00D4FF]/25 px-4 flex items-center justify-between text-xs">
+    
+    <!-- LEFT: START MENU & QUICK LAUNCH -->
+    <div class="flex items-center gap-2">
+      <!-- Start Button with CyberGuard Shield Emblem -->
+      <button class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#00D4FF]/20 to-[#397BFF]/20 border border-[#00D4FF]/50 text-white font-bold font-display hover:bg-[#00D4FF]/30 transition">
+        <svg class="w-4 h-4 text-[#00D4FF]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1.944A11.954 11.954 0 012.166 5C2.056 5.649 2 6.319 2 7c0 5.225 3.34 9.67 8 11.317C14.66 16.67 18 12.225 18 7c0-.682-.057-1.35-.166-2.001A11.954 11.954 0 0110 1.944zM11 14a1 1 0 11-2 0 1 1 0 012 0zm0-7a1 1 0 10-2 0v3a1 1 0 102 0V7z" clip-rule="evenodd"></path></svg>
+        <span class="text-xs">NEXATECH OS</span>
+      </button>
+
+      <!-- Taskbar Running Apps -->
+      <div class="h-5 w-px bg-gray-700 mx-1"></div>
+      
+      <div class="flex items-center gap-1.5">
+        <button class="taskbar-btn-active px-3 py-1.5 rounded text-xs font-semibold text-white flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-[#00D4FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+          <span class="">NexaMail [Điều tra]</span>
+        </button>
+
+        <button class="px-2.5 py-1.5 rounded text-xs text-[#A8B8CF] hover:text-white hover:bg-[#17253A] flex items-center gap-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-[#23D18B]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+          <span class="">SOC Shield</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT: SYSTEM TRAY, NETWORK & CLOCK -->
+    <div class="flex items-center gap-4 font-mono-code text-[#A8B8CF]">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-[#23D18B]"></span>
+        <span class="text-[11px] text-[#23D18B]">SECURE NET: 10.0.4.15</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs text-white">
+        <svg class="w-4 h-4 text-[#00D4FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+        <span class="">100%</span>
+      </div>
+      <div class="flex items-center gap-2 pl-3 border-l border-gray-700 text-white font-medium text-xs">
+        <span class="">10:45 AM</span>
+        <span class="text-[10px] text-[#A8B8CF]">25/04/2025</span>
+      </div>
+    </div>
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280, height=720">
+<title>CYBERGUARD - Màn hình 09: Bảng Tổng Kết Điểm Số & Chiến Tích (Mission Results)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        cyber: {
+          bg: '#080F1E',
+          surface: '#0F1A2E',
+          card: '#15243D',
+          border: '#1E3557',
+          cyan: '#00D4FF',
+          blue: '#397BFF',
+          purple: '#8B5CF6',
+          warning: '#FFB547',
+          danger: '#FF4D67',
+          success: '#23D18B',
+          gold: '#FFD700'
+        }
+      },
+      fontFamily: {
+        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+        display: ['"Space Grotesk"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace']
+      }
+    }
+  }
+}
+</script>
+<style>
+body {
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background-color: #080F1E;
+  user-select: none;
+}
+.scanline-bg {
+  background: linear-gradient(rgba(18, 16, 38, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+  background-size: 100% 3px, 6px 100%;
+}
+.hud-grid {
+  background-image: radial-gradient(rgba(0, 212, 255, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.glow-rank-s {
+  text-shadow: 0 0 25px rgba(0, 212, 255, 0.8), 0 0 50px rgba(0, 212, 255, 0.4);
+}
+.tactical-chamfer-btn {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+</style>
+</head>
+<body class="relative text-slate-100 flex flex-col justify-between font-sans hud-grid scanline-bg border border-cyber-border">
+
+  <!-- TOP HEADER HUD -->
+  <header class="h-16 px-6 border-b border-cyber-border/80 bg-cyber-bg/90 backdrop-blur flex items-center justify-between z-20">
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded bg-cyber-cyan/10 border border-cyber-cyan/40">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyber-cyan animate-pulse"></span>
+        <span class="font-mono text-xs uppercase tracking-wider text-cyber-cyan font-bold">CHIẾN DỊCH HOÀN THÀNH: XUẤT SẮC</span>
+      </div>
+      <div class="h-4 w-px bg-cyber-border"></div>
+      <h1 class="text-sm font-semibold tracking-wide text-slate-200">CHIẾN DỊCH 01 — CHIẾC EMAIL BÍ ẨN (PHISHING DEFENSE)</h1>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-2.5 px-3 py-1 rounded-lg bg-cyber-surface border border-cyber-border">
+        <img src="https://lh3.googleusercontent.com/aida/AEtjO1UEZAPZJClcAfySr9PH3BDUTW6dQ2uS2oNFkv5zANyTVaJcGULtgbystPRdijPOTjyi2MuQnPjVgyZEu-ZuCy_4v9pDt2Y-EKtj0G0XTBg8LJLCdisq5iEFLIUZxaYTi0Hk5eqbf95eMy6cYx-db4ReuKQgY9JqZH_7ylbRelbtzyL3xs7j561Veca3B7or5q35bW7sl0Oh5LhOXmlvfgozVfZYzliSNbvStRAPsyI" alt="Avatar" class="w-6 h-6 rounded-full object-cover ring-1 ring-cyber-cyan/50">
+        <span class="text-xs font-mono font-medium text-slate-200">ĐẶC VIÊN_KHOA</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyber-cyan/10 text-cyber-cyan border border-cyber-cyan/30">CẤP 42</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DASHBOARD CONTENT (3-COLUMN LAYOUT) -->
+  <main class="flex-1 px-8 py-4 flex gap-6 z-10 overflow-hidden items-stretch">
+
+    <!-- COLUMN 1: RANK BADGE & TOTAL SCORE (30%) -->
+    <div class="w-[330px] flex flex-col justify-between gap-3">
+      
+      <!-- RANK & SCORE CONTAINER -->
+      <div class="p-5 rounded-xl bg-cyber-surface/90 border border-cyber-border flex flex-col items-center justify-center text-center relative overflow-hidden flex-1 shadow-xl">
+        <div class="absolute -top-12 -left-12 w-32 h-32 bg-cyber-cyan/10 rounded-full blur-2xl"></div>
+        <div class="absolute -bottom-12 -right-12 w-32 h-32 bg-cyber-blue/10 rounded-full blur-2xl"></div>
+
+        <div class="text-[11px] font-mono tracking-widest text-slate-400 uppercase mb-1">CẤP ĐỘ ĐÁNH GIÁ SOC</div>
+        
+        <!-- BIG RANK BADGE 'S' -->
+        <div class="relative my-2">
+          <div class="w-28 h-28 rounded-2xl bg-gradient-to-br from-cyber-card to-cyber-surface border-2 border-cyber-cyan flex items-center justify-center shadow-[0_0_30px_rgba(0,212,255,0.3)]">
+            <span class="font-display font-black text-6xl text-cyber-cyan glow-rank-s">S</span>
+          </div>
+          <span class="absolute -bottom-2 -right-2 px-2 py-0.5 rounded bg-cyber-cyan text-cyber-bg font-mono font-bold text-[10px] tracking-wider uppercase">
+            HOÀN HẢO
+          </span>
+        </div>
+
+        <div class="font-display text-2xl font-bold text-slate-100 mt-2">ĐẶC CÁCH CHUYÊN VIÊN</div>
+        <div class="text-xs font-mono text-cyber-cyan mt-1">ĐIỂM TỔNG TÁC CHIẾN: <span class="text-xl font-bold text-white">9,850</span> / 10,000</div>
+
+        <!-- MISTAKES COUNTER -->
+        <div class="mt-4 pt-3 border-t border-cyber-border/80 w-full flex items-center justify-around text-xs font-mono">
+          <div>
+            <div class="text-slate-400 text-[10px]">SAI SÓT:</div>
+            <div class="text-cyber-success font-bold">0 LẦN (0%)</div>
+          </div>
+          <div class="h-6 w-px bg-cyber-border"></div>
+          <div>
+            <div class="text-slate-400 text-[10px]">THỜI GIAN ĐIỀU TRA:</div>
+            <div class="text-cyber-cyan font-bold">03:42</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REWARD BADGE SUMMARY -->
+      <div class="p-3.5 rounded-xl bg-cyber-surface/90 border border-cyber-border flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-cyber-warning/20 border border-cyber-warning/50 flex items-center justify-center text-cyber-warning">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-200">PHẦN THƯỞNG CHIẾN DỊCH</div>
+            <div class="text-[11px] font-mono text-cyber-success">+1,200 EXP &bull; +250 COIN NEXA</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-card border border-cyber-border text-slate-300">ĐÃ NHẬN</span>
+      </div>
+
+    </div>
+
+    <!-- COLUMN 2: 4 CHỈ SỐ BẢO MẬT CHUYÊN SÂU CIA + HYGIENE (38%) -->
+    <div class="w-[430px] flex flex-col justify-between gap-3">
+      
+      <!-- DETAILED METRICS CARD -->
+      <div class="p-5 rounded-xl bg-cyber-surface/90 border border-cyber-border flex-1 flex flex-col justify-between shadow-xl">
+        <div class="flex items-center justify-between pb-2 border-b border-cyber-border">
+          <span class="text-xs font-mono tracking-wider uppercase text-cyber-cyan flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyber-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            CHỈ SỐ AN TOÀN BẢO MẬT (CIA + HYGIENE)
+          </span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyber-card text-slate-400">SOC BENCHMARK</span>
+        </div>
+
+        <div class="space-y-3.5 my-2">
+          <!-- 1. Tính Bảo Mật (Confidentiality) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1 font-mono">
+              <span class="text-slate-300 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyber-cyan"></span>
+                TÍNH BẢO MẬT (CONFIDENTIALITY)
+              </span>
+              <span class="text-cyber-cyan font-bold">100% (HOÀN HẢO)</span>
+            </div>
+            <div class="h-2 rounded-full bg-cyber-card overflow-hidden">
+              <div class="h-full bg-cyber-cyan rounded-full w-full"></div>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5 font-sans">Không có thông tin đăng nhập hoặc mã OTP nào bị rò rỉ ra máy chủ C2.</p>
+          </div>
+
+          <!-- 2. Tính Toàn Vẹn (Integrity) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1 font-mono">
+              <span class="text-slate-300 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyber-blue"></span>
+                TÍNH TOÀN VẸN (INTEGRITY)
+              </span>
+              <span class="text-cyber-blue font-bold">98% (XUẤT SẮC)</span>
+            </div>
+            <div class="h-2 rounded-full bg-cyber-card overflow-hidden">
+              <div class="h-full bg-cyber-blue rounded-full w-[98%]"></div>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5 font-sans">Toàn bộ dữ liệu hệ thống hòm thư và nhật ký máy trạm được bảo toàn nguyên vẹn.</p>
+          </div>
+
+          <!-- 3. Tính Khả Dụng (Availability) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1 font-mono">
+              <span class="text-slate-300 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyber-purple"></span>
+                TÍNH KHẢ DỤNG (AVAILABILITY)
+              </span>
+              <span class="text-cyber-purple font-bold">95% (RẤT CAO)</span>
+            </div>
+            <div class="h-2 rounded-full bg-cyber-card overflow-hidden">
+              <div class="h-full bg-cyber-purple rounded-full w-[95%]"></div>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5 font-sans">Các dịch vụ nội bộ không bị gián đoạn hay phải cách ly diện rộng quá 3 phút.</p>
+          </div>
+
+          <!-- 4. Vệ Sinh An Toàn Không Gian Số (Security Hygiene) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1 font-mono">
+              <span class="text-slate-300 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyber-success"></span>
+                VỆ SINH AN TOÀN SỐ (HYGIENE)
+              </span>
+              <span class="text-cyber-success font-bold">100% (ĐỈNH CAO)</span>
+            </div>
+            <div class="h-2 rounded-full bg-cyber-card overflow-hidden">
+              <div class="h-full bg-cyber-success rounded-full w-full"></div>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-0.5 font-sans">Rà soát header SPF, soi URL ẩn trước khi click, tuân thủ nghiêm ngặt protocol.</p>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded bg-cyber-card/60 border border-cyber-border text-[11px] font-mono text-slate-300 flex items-center justify-between">
+          <span>CHỈ SỐ AN TOÀN TRUNG BÌNH:</span>
+          <span class="text-cyber-cyan font-bold text-sm">98.25 / 100</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- COLUMN 3: ACHIEVEMENTS, KEY TAKEAWAYS & 3 ACTION BUTTONS (32%) -->
+    <div class="flex-1 flex flex-col justify-between gap-3">
+
+      <!-- UNLOCKED ACHIEVEMENTS & LESSONS (CHIẾN TÍCH) -->
+      <div class="p-5 rounded-xl bg-cyber-surface/90 border border-cyber-border flex-1 flex flex-col justify-between shadow-xl">
+        <div>
+          <div class="text-xs font-mono tracking-wider uppercase text-cyber-cyan pb-2 border-b border-cyber-border mb-3 flex items-center justify-between">
+            <span>DANH HIỆU & BÀI HỌC KINH NGHIỆM</span>
+            <span class="text-cyber-gold text-[10px]">NEW UNLOCKED</span>
+          </div>
+
+          <!-- Achievement 1 -->
+          <div class="p-3 rounded-lg bg-cyber-card border border-cyber-cyan/30 flex items-center gap-3 mb-2.5 shadow-sm">
+            <div class="w-10 h-10 rounded-lg bg-cyber-cyan/20 border border-cyber-cyan flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-cyber-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+            </div>
+            <div>
+              <div class="font-bold text-xs text-cyber-cyan font-display">MẮT THẦN FORENSIC</div>
+              <div class="text-[11px] text-slate-300 font-sans">Rê chuột soi đúng URL đích ngụy tạo trước khi hành động.</div>
+            </div>
+          </div>
+
+          <!-- Achievement 2 -->
+          <div class="p-3 rounded-lg bg-cyber-card border border-cyber-success/30 flex items-center gap-3 mb-3 shadow-sm">
+            <div class="w-10 h-10 rounded-lg bg-cyber-success/20 border border-cyber-success flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-cyber-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+            </div>
+            <div>
+              <div class="font-bold text-xs text-cyber-success font-display">VỆ BINH BẢO MẬT NexaTech</div>
+              <div class="text-[11px] text-slate-300 font-sans">Bảo vệ 100% nhân viên khỏi đợt lừa đảo phishing diện rộng.</div>
+            </div>
+          </div>
+
+          <!-- Lesson learned box -->
+          <div class="p-3 rounded-lg bg-cyber-purple/10 border border-cyber-purple/30">
+            <div class="text-[10px] font-mono text-cyber-purple font-bold uppercase mb-1">BÀI HỌC CỐT LÕI:</div>
+            <p class="text-xs text-slate-300 leading-relaxed font-sans">
+              "Kẻ tấn công không cần bẻ khóa mật khẩu phức tạp nếu chúng có thể lừa bạn tự giao mã OTP. Luôn xác minh tên miền thực tế và liên hệ IT nội bộ."
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 ACTION BUTTONS (CHƠI LẠI, NHIỆM VỤ TIẾP THEO, VỀ MENU) -->
+      <div class="flex flex-col gap-2">
+        <button class="tactical-chamfer-btn w-full py-3 bg-gradient-to-r from-cyber-blue to-cyber-cyan hover:from-cyber-cyan hover:to-cyber-blue text-cyber-bg font-display font-bold text-sm tracking-wide transition-all shadow-[0_0_20px_rgba(0,212,255,0.4)] flex items-center justify-center gap-2">
+          <span>NHIỆM VỤ TIẾP THEO (CD-02) &rarr;</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button class="py-2.5 rounded-lg bg-cyber-surface hover:bg-cyber-card border border-cyber-border text-slate-300 font-mono text-xs transition-colors flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            CHƠI LẠI
+          </button>
+          <button class="py-2.5 rounded-lg bg-cyber-surface hover:bg-cyber-card border border-cyber-border text-slate-300 font-mono text-xs transition-colors flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            VỀ MENU
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- BOTTOM STATUS BAR -->
+  <footer class="h-10 px-6 border-t border-cyber-border/80 bg-cyber-bg/95 flex items-center justify-between text-xs font-mono text-slate-400 z-20">
+    <div class="flex items-center gap-6">
+      <span class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-cyber-cyan"></span>
+        HỆ THỐNG GHI NHẬN THÀNH TÍCH MỚI: TOP 5% ĐẶC VIÊN TỐT NHẤT THÁNG
+      </span>
+      <span>|</span>
+      <span>ĐIỀU HƯỚNG: [ENTER] TIẾP TỤC &bull; [ESC] VỀ MENU CHÍNH</span>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="text-slate-400">PHÂN GIẢI: 1280x720</span>
+      <span>|</span>
+      <span class="text-cyber-cyan">CYBERGUARD v1.4.2-PYGAME</span>
+    </div>
+  </footer>
+
+</body>
+</html>

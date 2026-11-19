@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBERGUARD: DIGITAL DEFENSE - Chọn Chiến Dịch</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,700&family=JetBrains+Mono:wght@400;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background-color: #030712;
+      color: #E2E8F0;
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .game-viewport {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      background-color: #080F1E;
+      box-shadow: 0 0 50px rgba(0, 212, 255, 0.25), 0 0 0 2px rgba(0, 212, 255, 0.4);
+    }
+    .scanlines {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 4px, 6px 100%;
+      pointer-events: none;
+    }
+    .hud-grid {
+      background-image: 
+        radial-gradient(circle at center, rgba(0, 212, 255, 0.08) 0%, transparent 70%),
+        linear-gradient(to right, rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      pointer-events: none;
+    }
+    .badge-hud {
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+    .btn-tactical {
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-tactical:hover {
+      box-shadow: 0 0 20px rgba(0, 212, 255, 0.5), inset 0 0 12px rgba(0, 212, 255, 0.3);
+      transform: translateY(-2px);
+    }
+    .campaign-card {
+      clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      transition: all 0.25s ease-out;
+    }
+    .campaign-card:hover {
+      transform: translateY(-6px);
+      border-color: #00D4FF !important;
+      box-shadow: 0 10px 25px rgba(0, 212, 255, 0.35);
+    }
+    .campaign-card.active-selected {
+      border-color: #00D4FF !important;
+      box-shadow: 0 0 25px rgba(0, 212, 255, 0.45), inset 0 0 15px rgba(0, 212, 255, 0.2);
+    }
+    .font-mono-hud {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-hud-header {
+      font-family: 'Rajdhani', sans-serif;
+      letter-spacing: 0.1em;
+    }
+  </style>
+</head>
+<body>
+  <!-- 1280x720 Canvas Box -->
+  <div class="game-viewport flex flex-col justify-between select-none">
+    
+    <!-- Background Image with Digital Cyber Map Overlay -->
+    <div class="absolute inset-0 z-0">
+      <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbKmHLlnuW1cjK2m73x0fc7efxRO8koymmuLH9-dzTpXtYS03D9anrzmrEqLfWI8MBQMktxsC2OFapj8x8c1jWPWOh_AtwNzqnJrQxjDCpyrqlYZkhDV4hnVU38_9FHEFL1GRZ4TNL00bV9stLj7SdKYisZpggGrC_T10qzLNNBT8fnNMGWK2i2LOIvAx3Nv8cwCfBo5OWGCjZDaCRudDwbuMO-1FNHV39r56-mTM" alt="Background Command Room" class="w-full h-full object-cover opacity-35 filter contrast-125 brightness-75 scale-105">
+      <div class="absolute inset-0 bg-gradient-to-t from-[#080F1E] via-[#080F1E]/90 to-[#080F1E]/80"></div>
+    </div>
+
+    <!-- HUD Grid and Scanlines Overlay -->
+    <div class="absolute inset-0 z-10 hud-grid"></div>
+    <div class="absolute inset-0 z-10 scanlines"></div>
+
+    <!-- Tactical Framing Overlay Border Corners -->
+    <div class="absolute top-2 left-2 w-8 h-8 border-t-2 border-l-2 border-[#00D4FF] z-20"></div>
+    <div class="absolute top-2 right-2 w-8 h-8 border-t-2 border-r-2 border-[#00D4FF] z-20"></div>
+    <div class="absolute bottom-2 left-2 w-8 h-8 border-b-2 border-l-2 border-[#00D4FF] z-20"></div>
+    <div class="absolute bottom-2 right-2 w-8 h-8 border-b-2 border-r-2 border-[#00D4FF] z-20"></div>
+
+    <!-- Top Tactical Navigation Bar with Back Button -->
+    <div class="relative z-30 flex items-center justify-between px-7 pt-4 pb-2 border-b border-[#00D4FF]/25 bg-[#080F1E]/70 backdrop-blur-md">
+      <!-- Back Button & Breadcrumbs -->
+      <div class="flex items-center gap-4">
+        <!-- NÚT QUAY LẠI -->
+        <button class="btn-tactical flex items-center gap-2.5 px-4 py-2 bg-[#0E1E38] hover:bg-[#1D7AFC] border border-[#00D4FF] text-white group cursor-pointer shadow-md">
+          <svg class="w-4 h-4 text-[#00D4FF] group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+          </svg>
+          <span class="text-xs font-black tracking-wider uppercase font-mono-hud group-hover:text-white">QUAY LẠI MENU</span>
+        </button>
+
+        <div class="h-6 w-px bg-slate-700"></div>
+
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white to-[#00D4FF] font-hud-header uppercase">CHỌN CHIẾN DỊCH TÁC CHIẾN</span>
+            <span class="px-2 py-0.5 text-[9px] font-bold text-[#080F1E] bg-[#00F59B] badge-hud font-mono-hud">MÔ PHỎNG AN NINH</span>
+          </div>
+          <p class="text-[10px] text-slate-300 font-mono-hud">TRUNG TÂM PHÒNG THỦ MẠNG • CHỌN 1 TRONG 5 MẶT TRẬN ĐỂ KÍCH HOẠT NHIỆM VỤ</p>
+        </div>
+      </div>
+
+      <!-- Tactical Progress Global Indicator -->
+      <div class="flex items-center gap-5">
+        <div class="text-right">
+          <div class="text-[10px] text-slate-400 font-mono-hud">TIẾN ĐỘ TỔNG THỂ CHIẾN DỊCH</div>
+          <div class="text-sm font-black text-[#00D4FF] font-mono-hud">64% HOÀN THÀNH <span class="text-slate-400 font-normal">(3/5 MỞ KHÓA)</span></div>
+        </div>
+        <div class="w-32 h-2.5 bg-slate-800 rounded-sm overflow-hidden p-0.5 border border-[#00D4FF]/30">
+          <div class="bg-gradient-to-r from-[#00D4FF] to-[#00F59B] h-full w-[64%]"></div>
+        </div>
+
+        <div class="flex items-center gap-2 pl-3 border-l border-slate-700">
+          <div class="w-8 h-8 rounded border border-[#00D4FF] overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDWkH0RafgL6n1fW9zBZknxKpL_v5KgBMCzwznXHfnYQzhIpjicH3-wBgflteS3GYsKkelr23V2Z7KCDLQXZJyIyAcUMq9mcNsYCnmEiU2do0Rk9UVGwoc4QGpZdYU20Yq_e4CJW5UG5apdSQXmtAGM_3dOEH-xwzqsfsGF293xP0RnVWmFavYVuHsCCRIMRYrJ4uhpoYORwGho6jCleVZuO3mzNbXZpVxqFnW1FyI" alt="Avatar" class="w-full h-full object-cover object-top">
+          </div>
+          <div class="text-left leading-none">
+            <div class="text-[11px] font-bold text-white">ĐẶC VIÊN_KHOA</div>
+            <div class="text-[9px] text-[#00D4FF] font-mono-hud mt-0.5">CẤP 42 • SOC</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Interactive Area: 5 Campaign Cards (Top) & Mission Details Panel (Bottom) -->
+    <div class="relative z-30 flex-1 px-7 py-3 flex flex-col justify-between gap-3 overflow-hidden">
+      
+      <!-- Top Section: Exactly FIVE Campaign Cards in 16:9 HUD -->
+      <div class="grid grid-cols-5 gap-3.5 w-full">
+        
+        <!-- CARD 1: CHIẾC EMAIL BÍ ẨN (Unlocked & Completed) -->
+        <div class="campaign-card group relative bg-[#0B1528]/90 border border-[#00D4FF]/40 hover:border-[#00D4FF] p-3 flex flex-col justify-between cursor-pointer">
+          <!-- Card Header / Number -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono-hud font-bold text-[#00D4FF] bg-[#00D4FF]/10 px-1.5 py-0.5 rounded border border-[#00D4FF]/30">CD-01</span>
+              <span class="px-2 py-0.5 text-[9px] font-bold text-[#080F1E] bg-[#00F59B] rounded font-mono-hud">ĐÃ MỞ</span>
+            </div>
+
+            <!-- Card Thumbnail Art with 2D Visual -->
+            <div class="relative h-24 w-full rounded overflow-hidden mb-2.5 border border-[#00D4FF]/30 bg-[#06101E]">
+              <!-- 2D Cyber Vector Art: Phishing Email -->
+              <svg class="w-full h-full p-2" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="200" height="120" fill="#061224"/>
+                <path d="M20 30L100 80L180 30" stroke="#00D4FF" stroke-width="3"/>
+                <rect x="20" y="30" width="160" height="70" stroke="#00D4FF" stroke-width="2" rx="4"/>
+                <circle cx="100" cy="65" r="18" fill="#FF4069" fill-opacity="0.2" stroke="#FF4069" stroke-width="2"/>
+                <path d="M100 56V66M100 72V74" stroke="#FF4069" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- Binary streams -->
+                <text x="30" y="50" fill="#00D4FF" fill-opacity="0.5" font-size="8" font-family="monospace">01101001</text>
+                <text x="130" y="90" fill="#00D4FF" fill-opacity="0.5" font-size="8" font-family="monospace">PHISH_HOOK</text>
+              </svg>
+              <div class="absolute bottom-1 right-1 bg-black/80 px-1 text-[8px] font-mono-hud text-[#00F59B]">100% XONG</div>
+            </div>
+
+            <h3 class="text-xs font-black text-white group-hover:text-[#00D4FF] transition-colors leading-snug line-clamp-1">CHIẾC EMAIL BÍ ẨN</h3>
+            <p class="text-[10px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">Nhận diện email giả mạo (Phishing), đính kèm mã độc và liên kết lừa đảo tinh vi.</p>
+          </div>
+
+          <!-- Card Footer Metrics -->
+          <div class="mt-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-[10px] font-mono-hud mb-1">
+              <span class="text-slate-400">ĐỘ KHÓ:</span>
+              <span class="text-[#00F59B] font-bold">DỄ (TÂN BINH)</span>
+            </div>
+            <!-- Progress bar -->
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-[#00F59B] h-full w-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: TÀI KHOẢN BỊ ĐE DỌA (Active / Selected) -->
+        <div class="campaign-card active-selected group relative bg-gradient-to-b from-[#0E2448] to-[#0A1830] border-2 border-[#00D4FF] p-3 flex flex-col justify-between cursor-pointer">
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[#00D4FF] text-[#080F1E] font-black text-[9px] px-2.5 py-0.5 badge-hud font-mono-hud tracking-wider">ĐANG CHỌN</div>
+          
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono-hud font-bold text-white bg-[#00D4FF] px-1.5 py-0.5 rounded text-[#080F1E]">CD-02</span>
+              <span class="px-2 py-0.5 text-[9px] font-bold text-white bg-[#1D7AFC] rounded font-mono-hud animate-pulse">TIẾP DIỄN</span>
+            </div>
+
+            <!-- Card Thumbnail Art: Credential Brute Force & 2FA -->
+            <div class="relative h-24 w-full rounded overflow-hidden mb-2.5 border border-[#00D4FF] bg-[#07152B]">
+              <svg class="w-full h-full p-2" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="200" height="120" fill="#07152B"/>
+                <rect x="40" y="30" width="120" height="60" stroke="#00D4FF" stroke-width="2" rx="4"/>
+                <circle cx="70" cy="55" r="8" fill="#1D7AFC"/>
+                <circle cx="100" cy="55" r="8" fill="#1D7AFC"/>
+                <circle cx="130" cy="55" r="8" fill="#FF4069"/>
+                <path d="M100 20C90 20 85 26 85 33H115C115 26 110 20 100 20Z" stroke="#FFB703" stroke-width="3"/>
+                <text x="45" y="80" fill="#FF4069" font-size="8" font-family="monospace">PASSWORD CRACK: 68%</text>
+              </svg>
+              <div class="absolute bottom-1 right-1 bg-black/80 px-1 text-[8px] font-mono-hud text-[#00D4FF]">75% XONG</div>
+            </div>
+
+            <h3 class="text-xs font-black text-[#00D4FF] leading-snug line-clamp-1">TÀI KHOẢN BỊ ĐE DỌA</h3>
+            <p class="text-[10px] text-slate-300 mt-1 line-clamp-2 leading-relaxed">Bảo vệ định danh, phát hiện tấn công vét cạn mật khẩu và thiết lập xác thực 2FA.</p>
+          </div>
+
+          <!-- Card Footer Metrics -->
+          <div class="mt-2 pt-2 border-t border-[#00D4FF]/30">
+            <div class="flex items-center justify-between text-[10px] font-mono-hud mb-1">
+              <span class="text-slate-300">ĐỘ KHÓ:</span>
+              <span class="text-[#FFB703] font-bold">TRUNG BÌNH</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-gradient-to-r from-[#00D4FF] to-[#1D7AFC] h-full w-[75%]"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 3: KẺ GIẢ DANH (Unlocked) -->
+        <div class="campaign-card group relative bg-[#0B1528]/90 border border-[#00D4FF]/40 hover:border-[#00D4FF] p-3 flex flex-col justify-between cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono-hud font-bold text-[#00D4FF] bg-[#00D4FF]/10 px-1.5 py-0.5 rounded border border-[#00D4FF]/30">CD-03</span>
+              <span class="px-2 py-0.5 text-[9px] font-bold text-[#080F1E] bg-[#00F59B] rounded font-mono-hud">ĐÃ MỞ</span>
+            </div>
+
+            <!-- Card Thumbnail Art: Social Engineering & Impersonator -->
+            <div class="relative h-24 w-full rounded overflow-hidden mb-2.5 border border-[#00D4FF]/30 bg-[#06101E]">
+              <svg class="w-full h-full p-2" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="200" height="120" fill="#061224"/>
+                <circle cx="100" cy="45" r="22" stroke="#FF4069" stroke-width="2"/>
+                <path d="M60 100C60 80 80 75 100 75C120 75 140 80 140 100" stroke="#FF4069" stroke-width="2"/>
+                <!-- Disguise mask -->
+                <path d="M85 45L100 55L115 45" stroke="#00D4FF" stroke-width="2"/>
+                <text x="35" y="112" fill="#FFB703" font-size="8" font-family="monospace">SPOOFED_IDENTITY_DETECTED</text>
+              </svg>
+              <div class="absolute bottom-1 right-1 bg-black/80 px-1 text-[8px] font-mono-hud text-[#00D4FF]">15% XONG</div>
+            </div>
+
+            <h3 class="text-xs font-black text-white group-hover:text-[#00D4FF] transition-colors leading-snug line-clamp-1">KẺ GIẢ DANH</h3>
+            <p class="text-[10px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">Chống lại các đòn thao túng tâm lý (Social Engineering) và mạo danh lãnh đạo cấp cao.</p>
+          </div>
+
+          <!-- Card Footer Metrics -->
+          <div class="mt-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-[10px] font-mono-hud mb-1">
+              <span class="text-slate-400">ĐỘ KHÓ:</span>
+              <span class="text-[#FFB703] font-bold">KHÁ KHÓ</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-[#00D4FF] h-full w-[15%]"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 4: WI-FI NGUY HIỂM (Locked - Requires Mission 3) -->
+        <div class="campaign-card group relative bg-[#091120]/75 border border-slate-800 p-3 flex flex-col justify-between opacity-80 hover:opacity-100 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono-hud font-bold text-slate-500 bg-slate-800 px-1.5 py-0.5 rounded">CD-04</span>
+              <span class="px-2 py-0.5 text-[9px] font-bold text-slate-300 bg-slate-800 rounded font-mono-hud flex items-center gap-1">
+                <svg class="w-2.5 h-2.5 text-[#FFB703]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                KHÓA
+              </span>
+            </div>
+
+            <!-- Card Thumbnail Art: Man-In-The-Middle Rogue Wi-Fi -->
+            <div class="relative h-24 w-full rounded overflow-hidden mb-2.5 border border-slate-800 bg-[#050B16] flex items-center justify-center">
+              <svg class="w-full h-full p-2 opacity-50" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M40 40C70 15 130 15 160 40" stroke="#FF4069" stroke-width="3" stroke-dasharray="4 4"/>
+                <path d="M65 60C85 45 115 45 135 60" stroke="#FFB703" stroke-width="3"/>
+                <circle cx="100" cy="85" r="8" fill="#FF4069"/>
+                <text x="45" y="110" fill="#FF4069" font-size="8" font-family="monospace">ROGUE_AP / MITM_ATTACK</text>
+              </svg>
+              <!-- Lock Watermark Overlay -->
+              <div class="absolute inset-0 bg-[#080F1E]/80 backdrop-blur-[1px] flex flex-col items-center justify-center">
+                <svg class="w-6 h-6 text-[#FFB703] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <span class="text-[9px] font-mono-hud text-slate-400">YÊU CẦU: QUA CD-03</span>
+              </div>
+            </div>
+
+            <h3 class="text-xs font-black text-slate-300 group-hover:text-white transition-colors leading-snug line-clamp-1">WI-FI NGUY HIỂM</h3>
+            <p class="text-[10px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">Tấn công Man-In-The-Middle, bắt trộm dữ liệu gói tin trên mạng công cộng không mã hóa.</p>
+          </div>
+
+          <!-- Card Footer Metrics -->
+          <div class="mt-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-[10px] font-mono-hud mb-1">
+              <span class="text-slate-400">ĐỘ KHÓ:</span>
+              <span class="text-[#FF4069] font-bold">RẤT KHÓ</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-slate-700 h-full w-0"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 5: KHỦNG HOẢNG DỮ LIỆU (Locked - Final Boss Campaign) -->
+        <div class="campaign-card group relative bg-[#091120]/75 border border-slate-800 p-3 flex flex-col justify-between opacity-80 hover:opacity-100 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono-hud font-bold text-slate-500 bg-slate-800 px-1.5 py-0.5 rounded">CD-05</span>
+              <span class="px-2 py-0.5 text-[9px] font-bold text-slate-300 bg-slate-800 rounded font-mono-hud flex items-center gap-1">
+                <svg class="w-2.5 h-2.5 text-[#FF4069]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+                CHIẾN DỊCH CUỐI
+              </span>
+            </div>
+
+            <!-- Card Thumbnail Art: Ransomware & Data Breach Crisis -->
+            <div class="relative h-24 w-full rounded overflow-hidden mb-2.5 border border-slate-800 bg-[#050B16] flex items-center justify-center">
+              <svg class="w-full h-full p-2 opacity-50" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="30" y="20" width="140" height="80" stroke="#FF4069" stroke-width="2" rx="4"/>
+                <path d="M70 40H130M70 60H130M70 80H105" stroke="#FF4069" stroke-width="2"/>
+                <circle cx="140" cy="80" r="14" fill="#FF4069" fill-opacity="0.3" stroke="#FF4069" stroke-width="2"/>
+                <text x="35" y="112" fill="#FF4069" font-size="8" font-family="monospace">RANSOMWARE: ENCRYPTED</text>
+              </svg>
+              <!-- Lock Overlay -->
+              <div class="absolute inset-0 bg-[#080F1E]/80 backdrop-blur-[1px] flex flex-col items-center justify-center">
+                <svg class="w-6 h-6 text-[#FF4069] mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span class="text-[9px] font-mono-hud text-slate-400">YÊU CẦU: QUA CD-04</span>
+              </div>
+            </div>
+
+            <h3 class="text-xs font-black text-slate-300 group-hover:text-white transition-colors leading-snug line-clamp-1">KHỦNG HOẢNG DỮ LIỆU</h3>
+            <p class="text-[10px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">Mã độc tống tiền (Ransomware), rò rỉ cơ sở dữ liệu quy mô lớn và khôi phục thảm họa.</p>
+          </div>
+
+          <!-- Card Footer Metrics -->
+          <div class="mt-2 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between text-[10px] font-mono-hud mb-1">
+              <span class="text-slate-400">ĐỘ KHÓ:</span>
+              <span class="text-[#FF4069] font-bold">CỰC ĐỘI (ÁC MỘNG)</span>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-slate-700 h-full w-0"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom Section: Detailed Mission Briefing HUD Panel (Tactical Pygame layout ready) -->
+      <div class="w-full bg-[#0B1528]/95 border border-[#00D4FF]/40 badge-hud p-4 flex items-center justify-between gap-6 shadow-[0_0_30px_rgba(0,212,255,0.12)]">
+        
+        <!-- Left: Briefing Narrative & Objectives -->
+        <div class="flex-1 flex gap-4 items-center">
+          <div class="w-20 h-20 bg-[#06101F] border border-[#00D4FF] rounded flex-shrink-0 flex items-center justify-center p-2 relative">
+            <div class="absolute -top-1.5 -left-1.5 w-3 h-3 border-t border-l border-[#00D4FF]"></div>
+            <div class="absolute -bottom-1.5 -right-1.5 w-3 h-3 border-b border-r border-[#00D4FF]"></div>
+            <svg class="w-12 h-12 text-[#00D4FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+            </svg>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-mono-hud text-[#00D4FF] font-bold">CHI TIẾT NHIỆM VỤ ĐANG CHỌN:</span>
+              <span class="text-sm font-extrabold text-white">CHIẾN DỊCH 02 — TÀI KHOẢN BỊ ĐE DỌA</span>
+              <span class="px-2 py-0.5 rounded text-[9px] font-bold font-mono-hud bg-[#FFB703]/20 text-[#FFB703] border border-[#FFB703]/40">MỨC CẢNH BÁO CAO</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-1 max-w-2xl leading-relaxed">
+              Kẻ tấn công đang sử dụng hệ thống Botnet phân tán để tấn công vét cạn cổng SSH và đăng nhập quản trị viên máy chủ tài chính. Bạn cần phân tích nhật ký (Logs), kích hoạt khóa IP tự động và thiết lập xác thực đa yếu tố (2FA) trước khi thời gian đếm ngược kết thúc.
+            </p>
+            
+            <div class="flex items-center gap-6 mt-2 text-[11px] font-mono-hud text-slate-300">
+              <div>MỤC TIÊU: <span class="text-[#00D4FF] font-bold">Chặn 15 IP độc hại & Bảo toàn dữ liệu</span></div>
+              <div>PHẦN THƯỞNG: <span class="text-[#00F59B] font-bold">+2,400 EXP • HUY CHƯƠNG VỆ BINH BẬC 2</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Action CTA Buttons -->
+        <div class="flex flex-col gap-2 min-w-[220px]">
+          <!-- NÚT BẮT ĐẦU CHIẾN DỊCH -->
+          <button class="btn-tactical py-3 px-6 bg-gradient-to-r from-[#00D4FF] to-[#1D7AFC] text-[#080F1E] font-black text-sm tracking-wider uppercase flex items-center justify-center gap-2 cursor-pointer shadow-[0_0_20px_rgba(0,212,255,0.6)] hover:brightness-110">
+            <svg class="w-5 h-5 text-[#080F1E]" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+            <span>BẮT ĐẦU TÁC CHIẾN</span>
+          </button>
+
+          <!-- NÚT XEM LẠI NHẬT KÝ / HUẤN LUYỆN -->
+          <button class="btn-tactical py-2 px-4 bg-[#0E1E38] hover:bg-[#152B4D] border border-[#00D4FF]/40 text-slate-300 hover:text-white font-bold text-xs uppercase font-mono-hud flex items-center justify-center gap-2">
+            <span>XEM TÀI LIỆU CHIẾN THUẬT</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bottom Footer: System Telemetry Status & Game Version -->
+    <div class="relative z-30 px-7 py-2.5 bg-[#060B16]/95 border-t border-[#00D4FF]/30 flex items-center justify-between text-[11px] font-mono-hud text-slate-400">
+      <div class="flex items-center gap-5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#00D4FF] animate-pulse"></span>
+          <span>BẢN ĐỒ TÁC CHIẾN: <span class="text-[#00D4FF] font-semibold">5 MỤC TIÊU PHÒNG THỦ</span></span>
+        </div>
+        <span class="text-slate-600">|</span>
+        <div>BẢO MẬT DỮ LIỆU: <span class="text-[#00F59B]">ĐÃ ĐỒNG BỘ ĐÁM MÂY</span></div>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <span class="text-slate-300">ĐỘ PHÂN GIẢI: <span class="text-[#00D4FF]">1280x720 (16:9)</span></span>
+        <span class="text-slate-600">|</span>
+        <span class="px-2 py-0.5 rounded bg-[#00D4FF]/10 text-[#00D4FF] border border-[#00D4FF]/40 font-bold">PHIÊN BẢN v1.4.2-STABLE</span>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

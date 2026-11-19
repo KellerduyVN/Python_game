@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>CYBERGUARD - Màn hình 03: Menu Chính (Main Menu Redesign)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background-color: #040812;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+    .game-canvas {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      background: #080F1E;
+      overflow: hidden;
+      box-shadow: 0 0 50px rgba(0, 212, 255, 0.15);
+    }
+    .scanline {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+    .hud-grid {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+    }
+    .glow-cyan {
+      filter: drop-shadow(0 0 15px rgba(0, 212, 255, 0.5));
+    }
+    .glow-text-cyan {
+      text-shadow: 0 0 15px rgba(0, 212, 255, 0.6);
+    }
+    .menu-btn {
+      position: relative;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      clip-path: polygon(8px 0%, 100% 0%, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0% 100%, 0% 8px);
+    }
+    .menu-btn:hover {
+      transform: translateX(8px);
+      box-shadow: 0 0 25px rgba(0, 212, 255, 0.4);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen bg-[#02050b]">
+
+  <!-- 1280x720 Game Window Canvas -->
+  <div class="game-canvas flex flex-col justify-between p-8 relative border border-[#1a2d4c]">
+
+    <!-- Cinematic Background (Command center office overlooking Neo Saigon) -->
+    <div class="absolute inset-0 z-0">
+      <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuC9EFZObf1b8TKus3RKVw2zJYCZOnF9u7lLjqJoddMg7c1GCQOF9niOU6hzVnZx15wVUXFsywzdBUYn3kMitBHtChBFAmhZfGyfTLrRKOrBt7EP3Du05_PzWCTzYmDXHQgnmkwppgcMc82hKPZCqc1f4Re42DNGSOB5D3v_MuowXxXNEF6LACncO2Rl2I9boyRdlct2psdIDSt0z-x7l1tqNLvYrz2rl8lDntd1tbc" alt="Cybersecurity Command Center" class="w-full h-full object-cover opacity-35 filter brightness-95">
+      <div class="absolute inset-0 bg-gradient-to-r from-[#080F1E] via-[#080F1E]/80 to-transparent"></div>
+      <div class="absolute inset-0 hud-grid"></div>
+      <div class="absolute inset-0 scanline z-30"></div>
+    </div>
+
+    <!-- Top Navigation Bar: Game Brand Left + Player Agent Profile Right -->
+    <div class="relative z-10 flex justify-between items-center">
+      
+      <!-- Top Left: Clean Game Logo & Department -->
+      <div class="flex items-center space-x-3.5">
+        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuD6cC04Bd7NDdS8-KMoZyIx4HytPF0jbAHqIrMoc1ddLr03JeYb1LSX06ZKFngaPKKTu_cwHw8_gdZ8SgYgG3ju1CmOWog5MhO8foRSXQTG_j0YX0jDlyOh68baQT9zO7PTJah3F5fpSRsqJA0vGHdwXzqOKuDJTGDN2wDGIRRPNwH7ohhvkhXrmcWKNxsEnO-zRjDn6UNgLdVidJXl4o2VpioTzKefYF-P_sxMUSY" alt="Shield Logo" class="w-10 h-10 object-contain glow-cyan">
+        <div>
+          <div class="text-xl font-black text-[#F2F7FF] tracking-wider font-['Space_Grotesk'] leading-none">
+            CYBERGUARD <span class="text-[#00D4FF] text-sm font-semibold tracking-widest">DIGITAL DEFENSE</span>
+          </div>
+          <div class="text-[11px] text-[#A8B8CF] tracking-wide mt-1 font-mono">
+            TRUNG TÂM ĐIỀU HÀNH AN NINH MẠNG NEXATECH
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Right: Player Profile HUD Widget -->
+      <div class="flex items-center space-x-3.5 bg-[#101B2D]/85 backdrop-blur-md border border-[#17253A] px-4 py-2 rounded-xl shadow-lg">
+        <div class="relative">
+          <div class="w-10 h-10 rounded-lg overflow-hidden border border-[#00D4FF]/60 shadow-[0_0_10px_rgba(0,212,255,0.3)]">
+            <img src="https://lh3.googleusercontent.com/aida/AEtjO1UEZAPZJClcAfySr9PH3BDUTW6dQ2uS2oNFkv5zANyTVaJcGULtgbystPRdijPOTjyi2MuQnPjVgyZEu-ZuCy_4v9pDt2Y-EKtj0G0XTBg8LJLCdisq5iEFLIUZxaYTi0Hk5eqbf95eMy6cYx-db4ReuKQgY9JqZH_7ylbRelbtzyL3xs7j561Veca3B7or5q35bW7sl0Oh5LhOXmlvfgozVfZYzliSNbvStRAPsyI" alt="Player Avatar" class="w-full h-full object-cover">
+          </div>
+          <span class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-[#23D18B] border-2 border-[#101B2D]"></span>
+        </div>
+        <div class="space-y-0.5">
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold text-[#F2F7FF] tracking-wide">ĐẶC VIÊN_KHOA</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#00D4FF]/15 text-[#00D4FF] font-semibold border border-[#00D4FF]/30">CẤP 42</span>
+          </div>
+          <div class="flex items-center space-x-2 text-[11px] text-[#A8B8CF]">
+            <span>HẠNG: <strong class="text-[#FFB547]">KIM CƯƠNG II</strong></span>
+            <span class="text-[#397BFF]">•</span>
+            <span class="font-mono text-[#23D18B]">EXP: 8,450 / 10,000</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Center Body: Left 7 Navigation Buttons & Right Character Stage Linh -->
+    <div class="relative z-10 grid grid-cols-12 gap-8 my-auto items-center">
+      
+      <!-- Left Column (5 Cols): Main Navigation Menu -->
+      <div class="col-span-5 flex flex-col space-y-2.5">
+        
+        <!-- Section Header -->
+        <div class="flex items-center space-x-2 pb-1 text-xs font-bold text-[#00D4FF] tracking-widest uppercase">
+          <span class="w-2 h-2 bg-[#00D4FF] rounded-sm"></span>
+          <span>BẢNG ĐIỀU HÀNH TÁC CHIẾN</span>
+        </div>
+
+        <!-- 01: TIẾP TỤC (Primary Highlight) -->
+        <button class="menu-btn w-full bg-gradient-to-r from-[#00D4FF] to-[#397BFF] text-[#080F1E] font-bold text-base px-5 py-3 flex items-center justify-between shadow-[0_0_20px_rgba(0,212,255,0.35)]">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-sm opacity-70">01</span>
+            <span class="tracking-wider">TIẾP TỤC</span>
+          </div>
+          <span class="text-[11px] font-mono uppercase bg-[#080F1E]/20 px-2 py-0.5 rounded font-semibold text-[#080F1E]">
+            MÀN 01: EMAIL BÍ ẨN
+          </span>
+        </button>
+
+        <!-- 02: CHƠI MỚI -->
+        <button class="menu-btn w-full bg-[#101B2D]/90 hover:bg-[#17253A] border border-[#17253A] hover:border-[#00D4FF]/50 text-[#F2F7FF] hover:text-[#00D4FF] font-semibold text-base px-5 py-2.5 flex items-center justify-between transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-sm text-[#A8B8CF]">02</span>
+            <span class="tracking-wide">CHƠI MỚI</span>
+          </div>
+          <span class="text-xs text-[#23D18B] font-mono">TÂN BINH SOC</span>
+        </button>
+
+        <!-- 03: CHỌN CHIẾN DỊCH -->
+        <button class="menu-btn w-full bg-[#101B2D]/90 hover:bg-[#17253A] border border-[#17253A] hover:border-[#00D4FF]/50 text-[#F2F7FF] hover:text-[#00D4FF] font-semibold text-base px-5 py-2.5 flex items-center justify-between transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-sm text-[#A8B8CF]">03</span>
+            <span class="tracking-wide">CHỌN CHIẾN DỊCH</span>
+          </div>
+          <span class="text-xs text-[#00D4FF] font-mono font-medium">5 CHIẾN DỊCH &gt;</span>
+        </button>
+
+        <!-- 04: BẢNG XẾP HẠNG -->
+        <button class="menu-btn w-full bg-[#101B2D]/90 hover:bg-[#17253A] border border-[#17253A] hover:border-[#00D4FF]/50 text-[#F2F7FF] hover:text-[#00D4FF] font-semibold text-base px-5 py-2.5 flex items-center justify-between transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-sm text-[#A8B8CF]">04</span>
+            <span class="tracking-wide">BẢNG XẾP HẠNG</span>
+          </div>
+          <span class="text-xs text-[#FFB547] font-mono">TOP 5% TOÀN CẦU</span>
+        </button>
+
+        <!-- 05: HƯỚNG DẪN -->
+        <button class="menu-btn w-full bg-[#101B2D]/90 hover:bg-[#17253A] border border-[#17253A] hover:border-[#00D4FF]/50 text-[#F2F7FF] hover:text-[#00D4FF] font-semibold text-base px-5 py-2.5 flex items-center justify-between transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-sm text-[#A8B8CF]">05</span>
+            <span class="tracking-wide">HƯỚNG DẪN ĐIỀU TRA</span>
+          </div>
+          <span class="text-xs text-[#A8B8CF] font-mono">KỸ NĂNG PHÒNG THỦ</span>
+        </button>
+
+        <!-- 06: CÀI ĐẶT -->
+        <button class="menu-btn w-full bg-[#101B2D]/90 hover:bg-[#17253A] border border-[#17253A] hover:border-[#00D4FF]/50 text-[#F2F7FF] hover:text-[#00D4FF] font-semibold text-base px-5 py-2.5 flex items-center justify-between transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-sm text-[#A8B8CF]">06</span>
+            <span class="tracking-wide">CÀI ĐẶT</span>
+          </div>
+          <span class="text-xs text-[#A8B8CF] font-mono">ÂM THANH • ĐỒ HỌA</span>
+        </button>
+
+        <!-- 07: ĐĂNG XUẤT -->
+        <button class="menu-btn w-full bg-[#101B2D]/80 hover:bg-[#FF4D67]/15 border border-[#17253A] hover:border-[#FF4D67]/50 text-[#A8B8CF] hover:text-[#FF4D67] font-medium text-sm px-5 py-2 flex items-center justify-between transition-all">
+          <div class="flex items-center space-x-3">
+            <span class="font-mono text-xs">07</span>
+            <span>ĐĂNG XUẤT HỆ THỐNG</span>
+          </div>
+          <span class="text-[11px] font-mono">THOÁT RA MÀN HÌNH CHÍNH</span>
+        </button>
+
+      </div>
+
+      <!-- Right Column (7 Cols): Mentor Linh Presentation & Dialogue Briefing -->
+      <div class="col-span-7 flex items-center justify-end relative">
+        
+        <!-- Atmospheric Neon Glow behind Character -->
+        <div class="absolute right-12 w-80 h-96 bg-[#00D4FF]/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- Linh Character Portrait Frame -->
+        <div class="relative w-[340px] h-[410px] rounded-2xl overflow-hidden border-2 border-[#17253A] shadow-2xl bg-gradient-to-b from-[#101B2D] to-[#080F1E] group">
+          <img src="https://lh3.googleusercontent.com/aida/AEtjO1UEZAPZJClcAfySr9PH3BDUTW6dQ2uS2oNFkv5zANyTVaJcGULtgbystPRdijPOTjyi2MuQnPjVgyZEu-ZuCy_4v9pDt2Y-EKtj0G0XTBg8LJLCdisq5iEFLIUZxaYTi0Hk5eqbf95eMy6cYx-db4ReuKQgY9JqZH_7ylbRelbtzyL3xs7j561Veca3B7or5q35bW7sl0Oh5LhOXmlvfgozVfZYzliSNbvStRAPsyI" alt="Linh - Senior Cybersecurity Analyst" class="w-full h-full object-cover object-top filter brightness-105 contrast-105">
+          <div class="absolute inset-0 bg-gradient-to-t from-[#080F1E] via-transparent to-transparent opacity-80"></div>
+          
+          <!-- Mentor Tag Badge -->
+          <div class="absolute top-3 right-3 bg-[#080F1E]/80 backdrop-blur-md px-3 py-1 rounded-full border border-[#00D4FF]/40 text-[11px] font-mono text-[#00D4FF] font-bold">
+            MENTOR CHÍNH
+          </div>
+
+          <!-- Character Name Card Overlay at Bottom of Portrait -->
+          <div class="absolute bottom-3 left-3 right-3 bg-[#101B2D]/90 backdrop-blur-md border border-[#17253A] p-2.5 rounded-xl">
+            <div class="flex justify-between items-center">
+              <div>
+                <div class="text-xs font-extrabold text-[#F2F7FF]">LINH (27 TUỔI)</div>
+                <div class="text-[10px] text-[#00D4FF] font-medium font-mono">CHUYÊN VIÊN PHÂN TÍCH CAO CẤP</div>
+              </div>
+              <div class="w-2 h-2 rounded-full bg-[#23D18B] animate-ping"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Mentor Dialogue Balloon (Floating left of Linh) -->
+        <div class="absolute left-0 bottom-10 w-72 bg-[#101B2D]/95 backdrop-blur-md border border-[#00D4FF]/40 rounded-xl p-4 shadow-2xl space-y-2">
+          <div class="flex items-center space-x-2 text-xs font-bold text-[#00D4FF]">
+            <svg class="w-4 h-4 text-[#00D4FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+            </svg>
+            <span>LỜI NHẮC CỦA LINH:</span>
+          </div>
+          <p class="text-xs text-[#F2F7FF] leading-relaxed">
+            "Chào mừng Khoa trở lại bàn làm việc. Hộp thư nội bộ NexaTech vừa nhận được hàng loạt báo cáo phishing đáng ngờ. Hãy sẵn sàng kiểm tra gói tin!"
+          </p>
+          <div class="flex justify-between items-center text-[10px] text-[#A8B8CF] font-mono pt-1 border-t border-[#17253A]">
+            <span>ĐỘ TRỄ: 14ms</span>
+            <span class="text-[#23D18B]">SẴN SÀNG HỖ TRỢ</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <div class="relative z-10 flex justify-between items-center text-xs text-[#A8B8CF] border-t border-[#17253A] pt-3 font-mono">
+      <div class="flex items-center space-x-4">
+        <span class="flex items-center space-x-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#00D4FF]"></span>
+          <span>TRẠNG THÁI SOC: <strong class="text-[#F2F7FF]">HOẠT ĐỘNG BÌNH THƯỜNG</strong></span>
+        </span>
+        <span class="text-[#397BFF]">|</span>
+        <span>MÁY TRẠM: <strong>NEXATECH-STATION-01</strong></span>
+      </div>
+      <div class="flex items-center space-x-6">
+        <span>ĐỘ PHÂN GIẢI: <strong class="text-[#00D4FF]">1280x720 (16:9)</strong></span>
+        <span class="text-[#F2F7FF]">CYBERGUARD v1.4.2-STABLE</span>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
