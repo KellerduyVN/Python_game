@@ -1,0 +1,3697 @@
+{
+  "version": 1,
+  "campaigns": [
+    {
+      "id": "phishing",
+      "code": "CD-01",
+      "title": "CHIẾC EMAIL BÍ ẨN",
+      "category": "PHISHING",
+      "subtitle": "Lần theo dấu vết trước khi một cú nhấp chuột mở cửa cho kẻ lạ.",
+      "story": "Một thư mời họp bất thường xuất hiện trong hộp thư NexaTech. Đội SOC cần xác minh nguồn gửi, bảo vệ thông tin đăng nhập và ngăn chiến dịch lan tới đồng nghiệp.",
+      "objective": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình."
+    },
+    {
+      "id": "account",
+      "code": "CD-02",
+      "title": "TÀI KHOẢN BỊ ĐE DỌA",
+      "category": "ACCOUNT SECURITY",
+      "subtitle": "Khôi phục quyền kiểm soát mà không khóa nhầm người dùng hợp lệ.",
+      "story": "Một tài khoản nhân sự phát sinh đăng nhập trái vùng địa lý và liên tục bị yêu cầu xác thực. SOC phải chặn chiếm quyền, giữ bằng chứng và khôi phục truy cập an toàn.",
+      "objective": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy."
+    },
+    {
+      "id": "impersonation",
+      "code": "CD-03",
+      "title": "KẺ GIẢ DANH",
+      "category": "SOCIAL ENGINEERING",
+      "subtitle": "Xác minh yêu cầu cấp bách qua một kênh độc lập.",
+      "story": "Một người tự xưng là lãnh đạo đề nghị gửi mã OTP và xử lý khoản thanh toán kín. Nhóm cần làm chậm yêu cầu, xác minh danh tính và bảo vệ người gọi khỏi áp lực.",
+      "objective": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách."
+    },
+    {
+      "id": "wifi",
+      "code": "CD-04",
+      "title": "MẠNG WI-FI NGUY HIỂM",
+      "category": "NETWORK DEFENSE",
+      "subtitle": "Phân biệt điểm truy cập giả và giữ dữ liệu trên đường truyền an toàn.",
+      "story": "Nhân viên làm việc ngoài văn phòng thấy hai mạng cùng tên NexaGuest. Một thiết bị đăng nhập được sau khi kết nối mạng lạ; SOC phải bảo vệ phiên và xác minh thiết bị.",
+      "objective": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng."
+    },
+    {
+      "id": "data-crisis",
+      "code": "CD-05",
+      "title": "KHỦNG HOẢNG DỮ LIỆU",
+      "category": "INCIDENT RESPONSE",
+      "subtitle": "Khoanh vùng sự cố, giữ bằng chứng và khôi phục từ nguồn sạch.",
+      "story": "Một máy trạm hiển thị thông báo tống tiền giả lập sau khi mở tệp đính kèm. Đội phản ứng sự cố cần ngăn lây lan, bảo toàn bằng chứng và khôi phục dịch vụ đã kiểm chứng.",
+      "objective": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "phishing-01",
+      "campaign_id": "phishing",
+      "title": "Lời mời họp khẩn",
+      "description": "Một lời mời họp mang danh ban điều hành yêu cầu xem ngay tài liệu lương thưởng.",
+      "difficulty": 1,
+      "start": true,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-01-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Lời mời họp khẩn",
+          "detail": "Tên miền giống thương hiệu nhưng thừa ký tự",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-01-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Lời mời họp khẩn",
+          "detail": "Liên kết rút gọn che địa chỉ đích",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-01-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Lời mời họp khẩn",
+          "detail": "Thời hạn 15 phút tạo áp lực bất thường",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-01-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Lời mời họp khẩn",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Lời mời họp khẩn». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "phishing-02",
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-01-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Lời mời họp khẩn",
+          "consequences": "Nhóm giảm rủi ro trong «Lời mời họp khẩn», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "phishing-03",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "phishing-01-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Lời mời họp khẩn",
+          "consequences": "Quyết định ở «Lời mời họp khẩn» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "phishing-02",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "phishing-02",
+      "campaign_id": "phishing",
+      "title": "Đường dẫn sau nút Xem tài liệu",
+      "description": "Một đồng nghiệp chuyển tiếp liên kết và hỏi liệu trang đăng nhập có đáng tin.",
+      "difficulty": 1,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-02-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Đường dẫn sau nút Xem tài liệu",
+          "detail": "Tên miền đích mới đăng ký ngoài NexaTech",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-02-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Đường dẫn sau nút Xem tài liệu",
+          "detail": "Chứng chỉ không khớp tên tổ chức",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-02-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Đường dẫn sau nút Xem tài liệu",
+          "detail": "Địa chỉ yêu cầu mật khẩu và mã MFA cùng lúc",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-02-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Đường dẫn sau nút Xem tài liệu",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Đường dẫn sau nút Xem tài liệu». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "phishing-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-02-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Đường dẫn sau nút Xem tài liệu",
+          "consequences": "Nhóm giảm rủi ro trong «Đường dẫn sau nút Xem tài liệu», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "phishing-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "phishing-02-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Đường dẫn sau nút Xem tài liệu",
+          "consequences": "Quyết định ở «Đường dẫn sau nút Xem tài liệu» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "phishing-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "phishing-03",
+      "campaign_id": "phishing",
+      "title": "Người gửi có vẻ quen",
+      "description": "Thư trả lời đến từ một địa chỉ gần giống quản lý trực tiếp, nhưng chuỗi thư không khớp.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-03-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Người gửi có vẻ quen",
+          "detail": "Địa chỉ Reply-To khác địa chỉ From",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-03-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Người gửi có vẻ quen",
+          "detail": "Máy chủ gửi không thuộc miền công ty",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-03-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Người gửi có vẻ quen",
+          "detail": "Chữ ký DKIM không hợp lệ",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-03-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Người gửi có vẻ quen",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Người gửi có vẻ quen». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "phishing-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-03-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Người gửi có vẻ quen",
+          "consequences": "Nhóm giảm rủi ro trong «Người gửi có vẻ quen», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "phishing-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "phishing-03-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Người gửi có vẻ quen",
+          "consequences": "Quyết định ở «Người gửi có vẻ quen» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "phishing-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "phishing-04",
+      "campaign_id": "phishing",
+      "title": "Dấu vết đăng nhập",
+      "description": "Nhật ký mô phỏng ghi nhận một tài khoản đã nhập mật khẩu lên trang giả lập.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-04-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Dấu vết đăng nhập",
+          "detail": "Đăng nhập phát sinh từ vị trí lạ",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-04-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Dấu vết đăng nhập",
+          "detail": "Trang giả mạo lưu thông tin vừa nhập",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-04-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Dấu vết đăng nhập",
+          "detail": "Phiên hợp lệ vẫn đang hoạt động trên thiết bị công ty",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-04-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Dấu vết đăng nhập",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Dấu vết đăng nhập». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "phishing-05",
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-04-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Dấu vết đăng nhập",
+          "consequences": "Nhóm giảm rủi ro trong «Dấu vết đăng nhập», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "phishing-05",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "phishing-04-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Dấu vết đăng nhập",
+          "consequences": "Quyết định ở «Dấu vết đăng nhập» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "phishing-05",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "phishing-05",
+      "campaign_id": "phishing",
+      "title": "Cô lập chiến dịch",
+      "description": "Các hộp thư khác bắt đầu nhận cùng mẫu thư với tiêu đề khác nhau.",
+      "difficulty": 3,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-05-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Cô lập chiến dịch",
+          "detail": "Mẫu URL xuất hiện ở nhiều hộp thư",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-05-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Cô lập chiến dịch",
+          "detail": "Một máy trạm tải tệp HTML đáng ngờ",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-05-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Cô lập chiến dịch",
+          "detail": "Cổng thư có chức năng thu hồi theo miền",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-05-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Cô lập chiến dịch",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Cô lập chiến dịch». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "phishing-06",
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-05-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Cô lập chiến dịch",
+          "consequences": "Nhóm giảm rủi ro trong «Cô lập chiến dịch», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "phishing-06",
+          "risk": "MEDIUM",
+          "conditional_transitions": [
+            {
+              "required_flags": [
+                "exposed"
+              ],
+              "next_scenario": "phishing-07"
+            }
+          ]
+        },
+        {
+          "id": "phishing-05-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Cô lập chiến dịch",
+          "consequences": "Quyết định ở «Cô lập chiến dịch» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "phishing-07",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "phishing-06",
+      "campaign_id": "phishing",
+      "title": "Thông báo cho người bị ảnh hưởng",
+      "description": "SOC cần phối hợp với người nhận và bộ phận hỗ trợ trước khi khôi phục quyền truy cập.",
+      "difficulty": 3,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-06-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Thông báo cho người bị ảnh hưởng",
+          "detail": "Có ba người dùng mở thư",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-06-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Thông báo cho người bị ảnh hưởng",
+          "detail": "Một người dùng báo cáo trước khi nhấp",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-06-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Thông báo cho người bị ảnh hưởng",
+          "detail": "Trưởng nhóm cần bản tóm tắt sự cố",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-06-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Thông báo cho người bị ảnh hưởng",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Thông báo cho người bị ảnh hưởng». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-06-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Thông báo cho người bị ảnh hưởng",
+          "consequences": "Nhóm giảm rủi ro trong «Thông báo cho người bị ảnh hưởng», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "phishing-06-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Thông báo cho người bị ảnh hưởng",
+          "consequences": "Quyết định ở «Thông báo cho người bị ảnh hưởng» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục kiểm soát tốt: thư điện tử giả mạo đã được đưa về trạng thái ổn định."
+    },
+    {
+      "id": "phishing-07",
+      "campaign_id": "phishing",
+      "title": "Báo cáo kết thúc",
+      "description": "Nhóm tổng hợp bằng chứng để ngăn biến thể của chiến dịch quay lại.",
+      "difficulty": 4,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "phishing-07-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Báo cáo kết thúc",
+          "detail": "Nhật ký máy chủ lưu dấu thời gian",
+          "signal": "WARNING"
+        },
+        {
+          "id": "phishing-07-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Báo cáo kết thúc",
+          "detail": "Danh sách miền có thể chặn tập trung",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "phishing-07-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Báo cáo kết thúc",
+          "detail": "Bài học cần chia sẻ toàn công ty",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "phishing-07-review",
+          "title": "Báo cáo thư và chặn miền giả mạo",
+          "description": "Áp dụng trong tình huống: Báo cáo kết thúc",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Báo cáo kết thúc». Thư điện tử giả mạo được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": 0,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "phishing-07-verify",
+          "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+          "description": "Áp dụng trong tình huống: Báo cáo kết thúc",
+          "consequences": "Nhóm giảm rủi ro trong «Báo cáo kết thúc», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "phishing-07-shortcut",
+          "title": "Mở liên kết để tự kiểm tra",
+          "description": "Áp dụng trong tình huống: Báo cáo kết thúc",
+          "consequences": "Quyết định ở «Báo cáo kết thúc» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Nhận diện thư giả mạo, bảo toàn thông tin đăng nhập và báo cáo đúng quy trình. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục cần khắc phục: thư điện tử giả mạo đã được đưa về trạng thái theo dõi tăng cường."
+    },
+    {
+      "id": "account-01",
+      "campaign_id": "account",
+      "title": "Đăng nhập từ nơi lạ",
+      "description": "Bảng điều khiển nhận phiên đăng nhập từ quốc gia người dùng chưa từng tới.",
+      "difficulty": 1,
+      "start": true,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-01-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Đăng nhập từ nơi lạ",
+          "detail": "Địa chỉ IP thuộc dịch vụ lưu trữ ẩn danh",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-01-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Đăng nhập từ nơi lạ",
+          "detail": "Thiết bị không nằm trong danh mục đã đăng ký",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-01-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Đăng nhập từ nơi lạ",
+          "detail": "Mật khẩu đúng nhưng vị trí và giờ đăng nhập bất thường",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-01-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: Đăng nhập từ nơi lạ",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Đăng nhập từ nơi lạ». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "account-02",
+          "risk": "LOW"
+        },
+        {
+          "id": "account-01-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: Đăng nhập từ nơi lạ",
+          "consequences": "Nhóm giảm rủi ro trong «Đăng nhập từ nơi lạ», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "account-03",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "account-01-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: Đăng nhập từ nơi lạ",
+          "consequences": "Quyết định ở «Đăng nhập từ nơi lạ» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "account-02",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "account-02",
+      "campaign_id": "account",
+      "title": "Mật khẩu bị tái sử dụng",
+      "description": "Nhân viên xác nhận đã dùng cùng mật khẩu trên một dịch vụ bên ngoài.",
+      "difficulty": 1,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-02-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Mật khẩu bị tái sử dụng",
+          "detail": "Dấu vân tay mật khẩu trùng nguồn rò rỉ công khai",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-02-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Mật khẩu bị tái sử dụng",
+          "detail": "Tài khoản có quyền truy cập dữ liệu nhân sự",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-02-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Mật khẩu bị tái sử dụng",
+          "detail": "Lần đổi mật khẩu gần nhất đã quá lâu",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-02-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: Mật khẩu bị tái sử dụng",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Mật khẩu bị tái sử dụng». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "account-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "account-02-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: Mật khẩu bị tái sử dụng",
+          "consequences": "Nhóm giảm rủi ro trong «Mật khẩu bị tái sử dụng», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "account-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "account-02-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: Mật khẩu bị tái sử dụng",
+          "consequences": "Quyết định ở «Mật khẩu bị tái sử dụng» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "account-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "account-03",
+      "campaign_id": "account",
+      "title": "MFA bị làm phiền",
+      "description": "Điện thoại người dùng liên tục nhận yêu cầu phê duyệt mà họ không khởi tạo.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-03-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · MFA bị làm phiền",
+          "detail": "Mười hai yêu cầu MFA trong hai phút",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-03-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · MFA bị làm phiền",
+          "detail": "Người dùng xác nhận không đăng nhập",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-03-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · MFA bị làm phiền",
+          "detail": "Thông báo có nút từ chối và báo cáo",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-03-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: MFA bị làm phiền",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «MFA bị làm phiền». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "account-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "account-03-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: MFA bị làm phiền",
+          "consequences": "Nhóm giảm rủi ro trong «MFA bị làm phiền», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "account-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "account-03-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: MFA bị làm phiền",
+          "consequences": "Quyết định ở «MFA bị làm phiền» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "account-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "account-04",
+      "campaign_id": "account",
+      "title": "Thu hồi phiên bị chiếm",
+      "description": "SOC có thể đăng xuất tất cả phiên hoặc chỉ phiên đáng ngờ.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-04-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Thu hồi phiên bị chiếm",
+          "detail": "Hai phiên đang hoạt động từ hai thiết bị",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-04-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Thu hồi phiên bị chiếm",
+          "detail": "Phiên lạ vừa truy cập thư nội bộ",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-04-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Thu hồi phiên bị chiếm",
+          "detail": "Hệ thống hỗ trợ thu hồi token tức thời",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-04-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: Thu hồi phiên bị chiếm",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Thu hồi phiên bị chiếm». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "account-05",
+          "risk": "LOW"
+        },
+        {
+          "id": "account-04-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: Thu hồi phiên bị chiếm",
+          "consequences": "Nhóm giảm rủi ro trong «Thu hồi phiên bị chiếm», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "account-05",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "account-04-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: Thu hồi phiên bị chiếm",
+          "consequences": "Quyết định ở «Thu hồi phiên bị chiếm» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "account-05",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "account-05",
+      "campaign_id": "account",
+      "title": "Khôi phục yếu tố xác thực",
+      "description": "Tài khoản cần thiết lập lại MFA sau khi danh tính được xác minh.",
+      "difficulty": 3,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-05-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Khôi phục yếu tố xác thực",
+          "detail": "Mã dự phòng đã từng được tải xuống",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-05-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Khôi phục yếu tố xác thực",
+          "detail": "Bộ phận hỗ trợ có quy trình xác minh hai người",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-05-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Khôi phục yếu tố xác thực",
+          "detail": "Thiết bị mới chưa được đăng ký",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-05-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: Khôi phục yếu tố xác thực",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Khôi phục yếu tố xác thực». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "account-06",
+          "risk": "LOW"
+        },
+        {
+          "id": "account-05-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: Khôi phục yếu tố xác thực",
+          "consequences": "Nhóm giảm rủi ro trong «Khôi phục yếu tố xác thực», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "account-06",
+          "risk": "MEDIUM",
+          "conditional_transitions": [
+            {
+              "required_flags": [
+                "exposed"
+              ],
+              "next_scenario": "account-07"
+            }
+          ]
+        },
+        {
+          "id": "account-05-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: Khôi phục yếu tố xác thực",
+          "consequences": "Quyết định ở «Khôi phục yếu tố xác thực» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "account-07",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "account-06",
+      "campaign_id": "account",
+      "title": "Kiểm tra quyền truy cập",
+      "description": "Nhóm rà soát dữ liệu nào đã bị xem trong thời gian phiên lạ còn hiệu lực.",
+      "difficulty": 3,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-06-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Kiểm tra quyền truy cập",
+          "detail": "Có lần xuất danh sách nhân viên",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-06-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Kiểm tra quyền truy cập",
+          "detail": "Nhật ký cho thấy một tệp đã được mở",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-06-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Kiểm tra quyền truy cập",
+          "detail": "Phạm vi quyền có thể thu hẹp",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-06-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: Kiểm tra quyền truy cập",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Kiểm tra quyền truy cập». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "account-06-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: Kiểm tra quyền truy cập",
+          "consequences": "Nhóm giảm rủi ro trong «Kiểm tra quyền truy cập», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "account-06-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: Kiểm tra quyền truy cập",
+          "consequences": "Quyết định ở «Kiểm tra quyền truy cập» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục kiểm soát tốt: bảo vệ tài khoản đã được đưa về trạng thái ổn định."
+    },
+    {
+      "id": "account-07",
+      "campaign_id": "account",
+      "title": "Đóng sự cố tài khoản",
+      "description": "Chủ tài khoản đã xác minh danh tính và cần hướng dẫn phòng ngừa tái diễn.",
+      "difficulty": 4,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "account-07-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Đóng sự cố tài khoản",
+          "detail": "Mật khẩu mới là duy nhất và dài",
+          "signal": "WARNING"
+        },
+        {
+          "id": "account-07-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Đóng sự cố tài khoản",
+          "detail": "MFA chống lừa đảo đã kích hoạt",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "account-07-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Đóng sự cố tài khoản",
+          "detail": "Các phiên cũ đã bị vô hiệu hóa",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "account-07-review",
+          "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+          "description": "Áp dụng trong tình huống: Đóng sự cố tài khoản",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Đóng sự cố tài khoản». Bảo vệ tài khoản được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "account-07-verify",
+          "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+          "description": "Áp dụng trong tình huống: Đóng sự cố tài khoản",
+          "consequences": "Nhóm giảm rủi ro trong «Đóng sự cố tài khoản», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "account-07-shortcut",
+          "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+          "description": "Áp dụng trong tình huống: Đóng sự cố tài khoản",
+          "consequences": "Quyết định ở «Đóng sự cố tài khoản» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Bảo vệ bí mật xác thực, thu hồi phiên lạ và khôi phục MFA đáng tin cậy. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục cần khắc phục: bảo vệ tài khoản đã được đưa về trạng thái theo dõi tăng cường."
+    },
+    {
+      "id": "impersonation-01",
+      "campaign_id": "impersonation",
+      "title": "Cuộc gọi từ ban điều hành",
+      "description": "Người gọi nói đang họp kín và yêu cầu giữ bí mật với phần còn lại của nhóm.",
+      "difficulty": 1,
+      "start": true,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-01-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Cuộc gọi từ ban điều hành",
+          "detail": "Số gọi đến không có trong danh bạ nội bộ",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-01-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Cuộc gọi từ ban điều hành",
+          "detail": "Giọng nói quen thuộc không chứng minh danh tính",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-01-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Cuộc gọi từ ban điều hành",
+          "detail": "Yêu cầu bỏ qua quy trình phê duyệt",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-01-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Cuộc gọi từ ban điều hành",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Cuộc gọi từ ban điều hành». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "impersonation-02",
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-01-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Cuộc gọi từ ban điều hành",
+          "consequences": "Nhóm giảm rủi ro trong «Cuộc gọi từ ban điều hành», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "impersonation-03",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "impersonation-01-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Cuộc gọi từ ban điều hành",
+          "consequences": "Quyết định ở «Cuộc gọi từ ban điều hành» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "impersonation-02",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "impersonation-02",
+      "campaign_id": "impersonation",
+      "title": "Mã OTP trong tin nhắn",
+      "description": "Người gọi đề nghị đọc mã vừa được gửi tới điện thoại của nhân viên.",
+      "difficulty": 1,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-02-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Mã OTP trong tin nhắn",
+          "detail": "Mã OTP được gửi khi nhân viên không đăng nhập",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-02-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Mã OTP trong tin nhắn",
+          "detail": "Thông báo ghi rõ không chia sẻ mã",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-02-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Mã OTP trong tin nhắn",
+          "detail": "Người gọi tạo cảm giác hậu quả sẽ xảy ra ngay",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-02-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Mã OTP trong tin nhắn",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Mã OTP trong tin nhắn». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "impersonation-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-02-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Mã OTP trong tin nhắn",
+          "consequences": "Nhóm giảm rủi ro trong «Mã OTP trong tin nhắn», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "impersonation-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "impersonation-02-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Mã OTP trong tin nhắn",
+          "consequences": "Quyết định ở «Mã OTP trong tin nhắn» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "impersonation-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "impersonation-03",
+      "campaign_id": "impersonation",
+      "title": "Yêu cầu thanh toán kín",
+      "description": "Một email từ địa chỉ gần giống giám đốc yêu cầu chuyển phí cho nhà cung cấp mới.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-03-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Yêu cầu thanh toán kín",
+          "detail": "Tài khoản nhận tiền mới được tạo hôm nay",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-03-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Yêu cầu thanh toán kín",
+          "detail": "Quy trình yêu cầu hai người duyệt",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-03-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Yêu cầu thanh toán kín",
+          "detail": "Nội dung thúc ép bỏ qua bước gọi xác minh",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-03-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Yêu cầu thanh toán kín",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Yêu cầu thanh toán kín». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "impersonation-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-03-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Yêu cầu thanh toán kín",
+          "consequences": "Nhóm giảm rủi ro trong «Yêu cầu thanh toán kín», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "impersonation-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "impersonation-03-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Yêu cầu thanh toán kín",
+          "consequences": "Quyết định ở «Yêu cầu thanh toán kín» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "impersonation-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "impersonation-04",
+      "campaign_id": "impersonation",
+      "title": "Xác minh người yêu cầu",
+      "description": "Nhóm cần kiểm tra yêu cầu qua danh bạ nội bộ thay vì trả lời trực tiếp tin nhắn.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-04-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Xác minh người yêu cầu",
+          "detail": "Số máy lẻ chính thức có trong thư mục",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-04-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Xác minh người yêu cầu",
+          "detail": "Tin nhắn yêu cầu dùng kênh cá nhân",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-04-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Xác minh người yêu cầu",
+          "detail": "Lịch họp cho thấy lãnh đạo đang ở nơi khác",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-04-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Xác minh người yêu cầu",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Xác minh người yêu cầu». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "impersonation-05",
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-04-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Xác minh người yêu cầu",
+          "consequences": "Nhóm giảm rủi ro trong «Xác minh người yêu cầu», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "impersonation-05",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "impersonation-04-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Xác minh người yêu cầu",
+          "consequences": "Quyết định ở «Xác minh người yêu cầu» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "impersonation-05",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "impersonation-05",
+      "campaign_id": "impersonation",
+      "title": "Bảo vệ đồng nghiệp",
+      "description": "Nhân viên lễ tân cũng nhận được cuộc gọi có cùng kịch bản giả danh.",
+      "difficulty": 3,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-05-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Bảo vệ đồng nghiệp",
+          "detail": "Hai phòng ban nhận cùng một câu chuyện",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-05-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Bảo vệ đồng nghiệp",
+          "detail": "Người gọi hỏi sơ đồ báo cáo",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-05-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Bảo vệ đồng nghiệp",
+          "detail": "Có kênh cảnh báo SOC dành cho toàn công ty",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-05-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Bảo vệ đồng nghiệp",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Bảo vệ đồng nghiệp». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "impersonation-06",
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-05-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Bảo vệ đồng nghiệp",
+          "consequences": "Nhóm giảm rủi ro trong «Bảo vệ đồng nghiệp», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "impersonation-06",
+          "risk": "MEDIUM",
+          "conditional_transitions": [
+            {
+              "required_flags": [
+                "exposed"
+              ],
+              "next_scenario": "impersonation-07"
+            }
+          ]
+        },
+        {
+          "id": "impersonation-05-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Bảo vệ đồng nghiệp",
+          "consequences": "Quyết định ở «Bảo vệ đồng nghiệp» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "impersonation-07",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "impersonation-06",
+      "campaign_id": "impersonation",
+      "title": "Thu thập bằng chứng",
+      "description": "Tin nhắn thoại và email cần được lưu mà không chuyển tiếp thông tin nhạy cảm.",
+      "difficulty": 3,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-06-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Thu thập bằng chứng",
+          "detail": "Tiêu đề thư có mã Message-ID",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-06-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Thu thập bằng chứng",
+          "detail": "Bản ghi cuộc gọi cần hạn chế người truy cập",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-06-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Thu thập bằng chứng",
+          "detail": "Nhật ký lưu thời điểm yêu cầu OTP",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-06-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Thu thập bằng chứng",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Thu thập bằng chứng». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-06-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Thu thập bằng chứng",
+          "consequences": "Nhóm giảm rủi ro trong «Thu thập bằng chứng», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "impersonation-06-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Thu thập bằng chứng",
+          "consequences": "Quyết định ở «Thu thập bằng chứng» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục kiểm soát tốt: lừa đảo giả danh đã được đưa về trạng thái ổn định."
+    },
+    {
+      "id": "impersonation-07",
+      "campaign_id": "impersonation",
+      "title": "Chốt quy trình xác minh",
+      "description": "Nhóm chuẩn hóa cách phản hồi các yêu cầu đặc quyền khẩn cấp.",
+      "difficulty": 4,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "impersonation-07-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Chốt quy trình xác minh",
+          "detail": "Danh bạ nội bộ được cập nhật",
+          "signal": "WARNING"
+        },
+        {
+          "id": "impersonation-07-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Chốt quy trình xác minh",
+          "detail": "Phê duyệt hai người đã được áp dụng",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "impersonation-07-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Chốt quy trình xác minh",
+          "detail": "Nhân viên cần kịch bản từ chối lịch sự",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "impersonation-07-review",
+          "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+          "description": "Áp dụng trong tình huống: Chốt quy trình xác minh",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Chốt quy trình xác minh». Lừa đảo giả danh được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 2,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "impersonation-07-verify",
+          "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+          "description": "Áp dụng trong tình huống: Chốt quy trình xác minh",
+          "consequences": "Nhóm giảm rủi ro trong «Chốt quy trình xác minh», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "impersonation-07-shortcut",
+          "title": "Đọc OTP để xác nhận nhanh danh tính",
+          "description": "Áp dụng trong tình huống: Chốt quy trình xác minh",
+          "consequences": "Quyết định ở «Chốt quy trình xác minh» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Không chia sẻ OTP, kiểm tra yêu cầu đặc quyền và lưu bằng chứng đúng cách. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục cần khắc phục: lừa đảo giả danh đã được đưa về trạng thái theo dõi tăng cường."
+    },
+    {
+      "id": "wifi-01",
+      "campaign_id": "wifi",
+      "title": "Hai điểm phát cùng tên",
+      "description": "Tại quán cà phê xuất hiện hai mạng NexaGuest với cường độ tín hiệu khác nhau.",
+      "difficulty": 1,
+      "start": true,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-01-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Hai điểm phát cùng tên",
+          "detail": "BSSID của một mạng chưa đăng ký",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-01-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Hai điểm phát cùng tên",
+          "detail": "Nhân viên quán không biết ai quản lý mạng",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-01-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Hai điểm phát cùng tên",
+          "detail": "Điểm phát lạ vừa được bật gần đây",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-01-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Hai điểm phát cùng tên",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Hai điểm phát cùng tên». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "wifi-02",
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-01-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Hai điểm phát cùng tên",
+          "consequences": "Nhóm giảm rủi ro trong «Hai điểm phát cùng tên», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "wifi-03",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "wifi-01-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Hai điểm phát cùng tên",
+          "consequences": "Quyết định ở «Hai điểm phát cùng tên» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "wifi-02",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "wifi-02",
+      "campaign_id": "wifi",
+      "title": "Cổng đăng nhập bất thường",
+      "description": "Một trang yêu cầu email công ty và mật khẩu để truy cập Wi-Fi miễn phí.",
+      "difficulty": 1,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-02-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Cổng đăng nhập bất thường",
+          "detail": "Chứng chỉ TLS không thuộc NexaTech",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-02-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Cổng đăng nhập bất thường",
+          "detail": "Trang đăng nhập yêu cầu mật khẩu doanh nghiệp",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-02-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Cổng đăng nhập bất thường",
+          "detail": "Chính sách công ty không dùng cổng này",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-02-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Cổng đăng nhập bất thường",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Cổng đăng nhập bất thường». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "wifi-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-02-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Cổng đăng nhập bất thường",
+          "consequences": "Nhóm giảm rủi ro trong «Cổng đăng nhập bất thường», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "wifi-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "wifi-02-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Cổng đăng nhập bất thường",
+          "consequences": "Quyết định ở «Cổng đăng nhập bất thường» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "wifi-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "wifi-03",
+      "campaign_id": "wifi",
+      "title": "Chứng chỉ bị cảnh báo",
+      "description": "Trình duyệt báo chứng chỉ không tin cậy khi nhân viên mở cổng nội bộ.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-03-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Chứng chỉ bị cảnh báo",
+          "detail": "Tên miền chứng chỉ không khớp máy chủ",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-03-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Chứng chỉ bị cảnh báo",
+          "detail": "Cảnh báo bị bỏ qua sẽ lộ phiên",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-03-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Chứng chỉ bị cảnh báo",
+          "detail": "VPN công ty chưa kết nối",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-03-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Chứng chỉ bị cảnh báo",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Chứng chỉ bị cảnh báo». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "wifi-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-03-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Chứng chỉ bị cảnh báo",
+          "consequences": "Nhóm giảm rủi ro trong «Chứng chỉ bị cảnh báo», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "wifi-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "wifi-03-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Chứng chỉ bị cảnh báo",
+          "consequences": "Quyết định ở «Chứng chỉ bị cảnh báo» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "wifi-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "wifi-04",
+      "campaign_id": "wifi",
+      "title": "Phiên làm việc qua VPN",
+      "description": "Thiết bị có thể chuyển sang mạng di động rồi kết nối đường hầm bảo mật.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-04-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Phiên làm việc qua VPN",
+          "detail": "VPN có xác minh chứng chỉ máy chủ",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-04-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Phiên làm việc qua VPN",
+          "detail": "Đường hầm chưa bật tự động",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-04-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Phiên làm việc qua VPN",
+          "detail": "Ứng dụng nội bộ chứa dữ liệu khách hàng",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-04-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Phiên làm việc qua VPN",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Phiên làm việc qua VPN». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "wifi-05",
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-04-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Phiên làm việc qua VPN",
+          "consequences": "Nhóm giảm rủi ro trong «Phiên làm việc qua VPN», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "wifi-05",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "wifi-04-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Phiên làm việc qua VPN",
+          "consequences": "Quyết định ở «Phiên làm việc qua VPN» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "wifi-05",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "wifi-05",
+      "campaign_id": "wifi",
+      "title": "Thiết bị gửi lưu lượng lạ",
+      "description": "Trung tâm giám sát nhận thấy DNS của máy trạm đi tới máy chủ chưa biết.",
+      "difficulty": 3,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-05-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Thiết bị gửi lưu lượng lạ",
+          "detail": "DNS phản hồi từ điểm truy cập công cộng",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-05-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Thiết bị gửi lưu lượng lạ",
+          "detail": "Máy trạm đang có phiên đăng nhập",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-05-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Thiết bị gửi lưu lượng lạ",
+          "detail": "Chính sách cho phép ngắt mạng từ xa",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-05-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Thiết bị gửi lưu lượng lạ",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Thiết bị gửi lưu lượng lạ». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "wifi-06",
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-05-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Thiết bị gửi lưu lượng lạ",
+          "consequences": "Nhóm giảm rủi ro trong «Thiết bị gửi lưu lượng lạ», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "wifi-06",
+          "risk": "MEDIUM",
+          "conditional_transitions": [
+            {
+              "required_flags": [
+                "exposed"
+              ],
+              "next_scenario": "wifi-07"
+            }
+          ]
+        },
+        {
+          "id": "wifi-05-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Thiết bị gửi lưu lượng lạ",
+          "consequences": "Quyết định ở «Thiết bị gửi lưu lượng lạ» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "wifi-07",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "wifi-06",
+      "campaign_id": "wifi",
+      "title": "Đánh giá dữ liệu truyền",
+      "description": "SOC rà soát lưu lượng đã trao đổi trước khi cảnh báo được tạo.",
+      "difficulty": 3,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-06-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Đánh giá dữ liệu truyền",
+          "detail": "Không thấy tệp tải lên",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-06-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Đánh giá dữ liệu truyền",
+          "detail": "Một phiên web chưa hết hạn",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-06-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Đánh giá dữ liệu truyền",
+          "detail": "Nhật ký VPN giữ được dấu thời gian",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-06-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Đánh giá dữ liệu truyền",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Đánh giá dữ liệu truyền». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-06-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Đánh giá dữ liệu truyền",
+          "consequences": "Nhóm giảm rủi ro trong «Đánh giá dữ liệu truyền», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "wifi-06-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Đánh giá dữ liệu truyền",
+          "consequences": "Quyết định ở «Đánh giá dữ liệu truyền» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục kiểm soát tốt: mạng không dây công cộng đã được đưa về trạng thái ổn định."
+    },
+    {
+      "id": "wifi-07",
+      "campaign_id": "wifi",
+      "title": "Cập nhật hướng dẫn di động",
+      "description": "Đội ngũ cần quyết định cách hỗ trợ nhân viên thường xuyên đi công tác.",
+      "difficulty": 4,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "wifi-07-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Cập nhật hướng dẫn di động",
+          "detail": "Danh sách hotspot công ty cần kiểm tra",
+          "signal": "WARNING"
+        },
+        {
+          "id": "wifi-07-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Cập nhật hướng dẫn di động",
+          "detail": "VPN luôn bật có thể triển khai",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "wifi-07-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Cập nhật hướng dẫn di động",
+          "detail": "Nhân viên cần hướng dẫn xử lý chứng chỉ",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "wifi-07-review",
+          "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+          "description": "Áp dụng trong tình huống: Cập nhật hướng dẫn di động",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Cập nhật hướng dẫn di động». Mạng không dây công cộng được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 3,
+            "integrity": 1,
+            "availability": 1,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "wifi-07-verify",
+          "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+          "description": "Áp dụng trong tình huống: Cập nhật hướng dẫn di động",
+          "consequences": "Nhóm giảm rủi ro trong «Cập nhật hướng dẫn di động», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 2,
+            "integrity": 1,
+            "availability": -1,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "wifi-07-shortcut",
+          "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+          "description": "Áp dụng trong tình huống: Cập nhật hướng dẫn di động",
+          "consequences": "Quyết định ở «Cập nhật hướng dẫn di động» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Tránh điểm truy cập giả, dùng VPN và giảm rủi ro khi kết nối ngoài văn phòng. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục cần khắc phục: mạng không dây công cộng đã được đưa về trạng thái theo dõi tăng cường."
+    },
+    {
+      "id": "data-crisis-01",
+      "campaign_id": "data-crisis",
+      "title": "Tệp đính kèm lạ",
+      "description": "Một hóa đơn bất ngờ yêu cầu bật macro để xem nội dung đầy đủ.",
+      "difficulty": 1,
+      "start": true,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-01-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Tệp đính kèm lạ",
+          "detail": "Người gửi không có trong danh bạ nhà cung cấp",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-01-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Tệp đính kèm lạ",
+          "detail": "Tệp yêu cầu bật macro không cần thiết",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-01-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Tệp đính kèm lạ",
+          "detail": "Dấu vân tay tệp trùng cảnh báo nội bộ",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-01-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Tệp đính kèm lạ",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Tệp đính kèm lạ». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "data-crisis-02",
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-01-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Tệp đính kèm lạ",
+          "consequences": "Nhóm giảm rủi ro trong «Tệp đính kèm lạ», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "data-crisis-03",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "data-crisis-01-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Tệp đính kèm lạ",
+          "consequences": "Quyết định ở «Tệp đính kèm lạ» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "data-crisis-02",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "data-crisis-02",
+      "campaign_id": "data-crisis",
+      "title": "Cảnh báo trên máy trạm",
+      "description": "Nhân viên nhìn thấy nhiều tệp đổi phần mở rộng và thông báo đòi tiền.",
+      "difficulty": 1,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-02-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Cảnh báo trên máy trạm",
+          "detail": "Tiến trình mã hóa chạy từ thư mục tạm",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-02-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Cảnh báo trên máy trạm",
+          "detail": "Máy trạm còn kết nối mạng chia sẻ",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-02-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Cảnh báo trên máy trạm",
+          "detail": "Công cụ EDR có lệnh cô lập máy",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-02-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Cảnh báo trên máy trạm",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Cảnh báo trên máy trạm». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "data-crisis-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-02-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Cảnh báo trên máy trạm",
+          "consequences": "Nhóm giảm rủi ro trong «Cảnh báo trên máy trạm», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "data-crisis-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "data-crisis-02-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Cảnh báo trên máy trạm",
+          "consequences": "Quyết định ở «Cảnh báo trên máy trạm» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "data-crisis-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "data-crisis-03",
+      "campaign_id": "data-crisis",
+      "title": "Bảo toàn hiện trường",
+      "description": "Nhóm có thể thu thập nhật ký trước khi thay đổi trạng thái thiết bị.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-03-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Bảo toàn hiện trường",
+          "detail": "Bộ nhớ tạm có thể chứa dấu vết",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-03-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Bảo toàn hiện trường",
+          "detail": "Tệp nhật ký chưa được sao lưu",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-03-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Bảo toàn hiện trường",
+          "detail": "Khởi động lại sẽ làm mất dữ liệu dễ bay hơi",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-03-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Bảo toàn hiện trường",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Bảo toàn hiện trường». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "data-crisis-04",
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-03-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Bảo toàn hiện trường",
+          "consequences": "Nhóm giảm rủi ro trong «Bảo toàn hiện trường», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "data-crisis-04",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "data-crisis-03-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Bảo toàn hiện trường",
+          "consequences": "Quyết định ở «Bảo toàn hiện trường» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "data-crisis-04",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "data-crisis-04",
+      "campaign_id": "data-crisis",
+      "title": "Khoanh vùng lây lan",
+      "description": "Một máy chủ tệp nhận kết nối bất thường từ máy trạm bị nhiễm.",
+      "difficulty": 2,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-04-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Khoanh vùng lây lan",
+          "detail": "Tài khoản người dùng có quyền ghi rộng",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-04-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Khoanh vùng lây lan",
+          "detail": "Máy chủ có bản sao lưu tách biệt",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-04-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Khoanh vùng lây lan",
+          "detail": "Chính sách cho phép chặn phân đoạn mạng",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-04-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Khoanh vùng lây lan",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Khoanh vùng lây lan». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "data-crisis-05",
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-04-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Khoanh vùng lây lan",
+          "consequences": "Nhóm giảm rủi ro trong «Khoanh vùng lây lan», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "data-crisis-05",
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "data-crisis-04-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Khoanh vùng lây lan",
+          "consequences": "Quyết định ở «Khoanh vùng lây lan» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "data-crisis-05",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "data-crisis-05",
+      "campaign_id": "data-crisis",
+      "title": "Thông báo và phối hợp",
+      "description": "Đội phản ứng cần cập nhật quản lý, pháp chế và người dùng bị ảnh hưởng.",
+      "difficulty": 3,
+      "start": false,
+      "ending": false,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-05-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Thông báo và phối hợp",
+          "detail": "Danh sách người nhận dữ liệu đã được xác định",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-05-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Thông báo và phối hợp",
+          "detail": "Kênh báo cáo sự cố an toàn đã sẵn sàng",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-05-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Thông báo và phối hợp",
+          "detail": "Thông tin công khai cần được duyệt",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-05-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Thông báo và phối hợp",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Thông báo và phối hợp». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": "data-crisis-06",
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-05-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Thông báo và phối hợp",
+          "consequences": "Nhóm giảm rủi ro trong «Thông báo và phối hợp», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": "data-crisis-06",
+          "risk": "MEDIUM",
+          "conditional_transitions": [
+            {
+              "required_flags": [
+                "exposed"
+              ],
+              "next_scenario": "data-crisis-07"
+            }
+          ]
+        },
+        {
+          "id": "data-crisis-05-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Thông báo và phối hợp",
+          "consequences": "Quyết định ở «Thông báo và phối hợp» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": "data-crisis-07",
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": null
+    },
+    {
+      "id": "data-crisis-06",
+      "campaign_id": "data-crisis",
+      "title": "Khôi phục có kiểm chứng",
+      "description": "Bản sao lưu gần nhất cần được quét trước khi đưa dịch vụ trở lại.",
+      "difficulty": 3,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-06-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Khôi phục có kiểm chứng",
+          "detail": "Bản sao lưu ngoại tuyến có checksum",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-06-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Khôi phục có kiểm chứng",
+          "detail": "Môi trường khôi phục đã được vá",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-06-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Khôi phục có kiểm chứng",
+          "detail": "Tài khoản dịch vụ cần xoay vòng khóa",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-06-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Khôi phục có kiểm chứng",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Khôi phục có kiểm chứng». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-06-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Khôi phục có kiểm chứng",
+          "consequences": "Nhóm giảm rủi ro trong «Khôi phục có kiểm chứng», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "data-crisis-06-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Khôi phục có kiểm chứng",
+          "consequences": "Quyết định ở «Khôi phục có kiểm chứng» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục kiểm soát tốt: ứng phó sự cố dữ liệu đã được đưa về trạng thái ổn định."
+    },
+    {
+      "id": "data-crisis-07",
+      "campaign_id": "data-crisis",
+      "title": "Đánh giá sau sự cố",
+      "description": "Dịch vụ đã ổn định và nhóm cần giảm khả năng tái diễn.",
+      "difficulty": 4,
+      "start": false,
+      "ending": true,
+      "preconditions": {
+        "required_flags": []
+      },
+      "clues": [
+        {
+          "id": "data-crisis-07-clue-1",
+          "app": "NexaMail",
+          "title": "Người gửi · Đánh giá sau sự cố",
+          "detail": "Nguyên nhân ban đầu là macro",
+          "signal": "WARNING"
+        },
+        {
+          "id": "data-crisis-07-clue-2",
+          "app": "Trình duyệt",
+          "title": "Liên kết / thiết bị · Đánh giá sau sự cố",
+          "detail": "Bản vá bảo vệ đã có sẵn",
+          "signal": "CRITICAL"
+        },
+        {
+          "id": "data-crisis-07-clue-3",
+          "app": "Trung tâm bảo mật",
+          "title": "Nhật ký SOC · Đánh giá sau sự cố",
+          "detail": "Diễn tập quy trình giúp giảm thời gian phản ứng",
+          "signal": "INFO"
+        }
+      ],
+      "actions": [
+        {
+          "id": "data-crisis-07-review",
+          "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+          "description": "Áp dụng trong tình huống: Đánh giá sau sự cố",
+          "consequences": "Nhóm chọn quy trình an toàn cho tình huống «Đánh giá sau sự cố». Ứng phó sự cố dữ liệu được xử lý có kiểm soát; bằng chứng và người dùng được bảo vệ.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 3,
+            "availability": 2,
+            "hygiene": 3
+          },
+          "state_changes": {
+            "flags_add": [
+              "verified",
+              "contained"
+            ],
+            "last_route": "review",
+            "risk_delta": 0
+          },
+          "next_scenario": null,
+          "risk": "LOW"
+        },
+        {
+          "id": "data-crisis-07-verify",
+          "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+          "description": "Áp dụng trong tình huống: Đánh giá sau sự cố",
+          "consequences": "Nhóm giảm rủi ro trong «Đánh giá sau sự cố», nhưng việc xác minh thêm làm chậm một phần công việc. Tiếp tục theo dõi và ghi lại quyết định.",
+          "score_effects": {
+            "confidentiality": 1,
+            "integrity": 2,
+            "availability": 0,
+            "hygiene": 2
+          },
+          "state_changes": {
+            "flags_add": [
+              "contained"
+            ],
+            "last_route": "verify",
+            "risk_delta": 8
+          },
+          "next_scenario": null,
+          "risk": "MEDIUM"
+        },
+        {
+          "id": "data-crisis-07-shortcut",
+          "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+          "description": "Áp dụng trong tình huống: Đánh giá sau sự cố",
+          "consequences": "Quyết định ở «Đánh giá sau sự cố» tạo thêm cơ hội cho đối tượng xấu. SOC phát hiện dấu hiệu mới và phải dành nguồn lực để khắc phục.",
+          "score_effects": {
+            "confidentiality": -12,
+            "integrity": -8,
+            "availability": -5,
+            "hygiene": -14
+          },
+          "state_changes": {
+            "flags_add": [
+              "exposed"
+            ],
+            "last_route": "shortcut",
+            "risk_delta": 24
+          },
+          "next_scenario": null,
+          "risk": "HIGH"
+        }
+      ],
+      "learning_explanation": "Cô lập an toàn, bảo toàn bằng chứng và khôi phục dữ liệu có thể xác minh. Hãy đối chiếu ít nhất hai bằng chứng trong máy trạm trước khi chọn hành động. Ưu tiên xác minh độc lập, giới hạn phạm vi ảnh hưởng và ghi lại quyết định.",
+      "ending_text": "Kết cục cần khắc phục: ứng phó sự cố dữ liệu đã được đưa về trạng thái theo dõi tăng cường."
+    }
+  ]
+}
