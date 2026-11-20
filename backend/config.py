@@ -40,14 +40,14 @@ def _normalize_database_url(url: str) -> str:
 DATABASE_URL = _normalize_database_url(os.getenv("DATABASE_URL", f"sqlite:///{(ROOT / 'database' / 'cyberguard.db').as_posix()}"))
 SECRET_KEY = os.getenv("SECRET_KEY") or "cyberguard-secret-key-stable-local-development-2026"
 TOKEN_TTL_MINUTES = int(os.getenv("TOKEN_TTL_MINUTES", "5256000"))
-ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv(
-    "ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000,http://localhost:8080,http://127.0.0.1:8080"
+ALLOWED_ORIGINS = [origin.strip() for origin in (
+    os.getenv("ALLOWED_ORIGINS") or os.getenv("CORS_ORIGINS") or "http://localhost:8000,http://127.0.0.1:8000,http://localhost:8080,http://127.0.0.1:8080"
 ).split(",") if origin.strip()]
 IS_PRODUCTION = os.getenv("ENVIRONMENT", "development").lower() == "production"
 if IS_PRODUCTION and not os.getenv("SECRET_KEY"):
     raise RuntimeError("SECRET_KEY must be configured in production")
-if IS_PRODUCTION and not os.getenv("ALLOWED_ORIGINS"):
-    raise RuntimeError("ALLOWED_ORIGINS must be explicitly configured in production")
+if IS_PRODUCTION and not (os.getenv("ALLOWED_ORIGINS") or os.getenv("CORS_ORIGINS")):
+    raise RuntimeError("ALLOWED_ORIGINS or CORS_ORIGINS must be explicitly configured in production")
 if IS_PRODUCTION and not os.getenv("DATABASE_URL"):
     raise RuntimeError("DATABASE_URL must point to PostgreSQL in production")
 if IS_PRODUCTION and not DATABASE_URL.startswith("postgresql+"):
