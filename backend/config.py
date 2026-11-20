@@ -9,11 +9,35 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{(ROOT / 'database' / 'cyberguard.db').as_posix()}")
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
-elif DATABASE_URL.startswith("postgresql://"):
-    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+def _normalize_database_url(url: str) -> str:
+    if "@@" in url:
+        parts = url.split("@@", 1)
+        creds_part, host_part = parts[0], parts[1]
+        scheme_and_user, raw_pass = creds_part.rsplit(":", 1)
+        import urllib.parse
+        encoded_pass = urllib.parse.quote_plus(raw_pass + "@")
+        scheme = scheme_and_user.split("://")[0] + "://"
+        user = scheme_and_user.split("://")[1]
+        url = f"{scheme}{user}:{encoded_pass}@{host_part}"
+
+    prefix = "postgresql+psycopg://"
+    try:
+        import psycopg  # noqa: F401
+    except Exception:
+        try:
+            import pg8000  # noqa: F401
+            prefix = "postgresql+pg8000://"
+        except Exception:
+            pass
+
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", prefix, 1)
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
+        url = url.replace("postgresql://", prefix, 1)
+    return url
+
+
+DATABASE_URL = _normalize_database_url(os.getenv("DATABASE_URL", f"sqlite:///{(ROOT / 'database' / 'cyberguard.db').as_posix()}"))
 SECRET_KEY = os.getenv("SECRET_KEY") or "cyberguard-secret-key-stable-local-development-2026"
 TOKEN_TTL_MINUTES = int(os.getenv("TOKEN_TTL_MINUTES", "5256000"))
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv(

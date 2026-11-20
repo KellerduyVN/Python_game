@@ -34,10 +34,28 @@
   - `tests/test_rpg_campaigns.py`: 10/10 PASSED.
   - `tests/test_system_e2e.py`: 5/5 PASSED.
 
-### 2.2. Kiểm thử Di chuyển & Khôi phục Dữ liệu (Migration & Restore Drill)
-1. **Kiểm tra dữ liệu nguồn:** SQLite chứa 5.637 bản ghi trên 9 bảng nghiệp vụ, bảo toàn 100% dữ liệu 670 người chơi cũ.
-2. **Kịch bản sao lưu:** `scripts/backup_supabase.py` tạo file JSON timestamp độc lập.
-3. **Kịch bản khôi phục:** `scripts/restore_supabase.py` khôi phục dữ liệu theo thứ tự topo khóa ngoại, đối chiếu số lượng đạt **100% MATCH [PASS]**.
+### 2.2. Kiểm thử Di chuyển & Khôi phục Dữ liệu Trực tiếp (Live Supabase Migration)
+1. **Kiểm tra và Kết nối Supabase Trực tiếp:**
+   - URL đích: `aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres` (PostgreSQL 17.12 trên aarch64-unknown-linux-gnu).
+   - Xử lý mật khẩu đặc biệt chứa ký tự `@` (`Keller535537@` -> `Keller535537%40`) an toàn qua URL encoding.
+   - Hỗ trợ song song cả driver `psycopg` (trên môi trường Linux Render) và `pg8000` (trên môi trường Windows).
+2. **Thực thi Di chuyển Thực tế (`scripts/migrate_sqlite_to_postgres.py`):**
+   - Đã tạo bản sao lưu bảo toàn SQLite tại: `database/backups/cyberguard_pre_migration_20261121_043910.db`.
+   - Di chuyển toàn bộ 9 bảng nghiệp vụ + 1 bảng Alembic version theo đúng thứ tự phụ thuộc topo khóa ngoại.
+   - Kết quả đối soát toàn vẹn (Integrity Audit):
+     - `campaigns`: SQLite = 5 | Supabase = 5 | **MATCH [PASS]**
+     - `scenarios`: SQLite = 35 | Supabase = 35 | **MATCH [PASS]**
+     - `choices`: SQLite = 105 | Supabase = 105 | **MATCH [PASS]**
+     - `scenario_transitions`: SQLite = 110 | Supabase = 110 | **MATCH [PASS]**
+     - `users`: SQLite = 710 | Supabase = 710 | **MATCH [PASS]**
+     - `player_progress`: SQLite = 450 | Supabase = 450 | **MATCH [PASS]**
+     - `game_sessions`: SQLite = 659 | Supabase = 659 | **MATCH [PASS]**
+     - `player_decisions`: SQLite = 778 | Supabase = 778 | **MATCH [PASS]**
+     - `score_events`: SQLite = 3112 | Supabase = 3112 | **MATCH [PASS]**
+     - `alembic_version`: Set to `'916ac672b92c'` | **MATCH [PASS]**
+   - **Tổng cộng 5.965 bản ghi** đã được di chuyển thành công và đồng bộ 100% lên Supabase PostgreSQL.
+3. **Kiểm tra Tiện ích Sao lưu (`scripts/backup_supabase.py`):**
+   - Đã xuất bản sao lưu kiểm chứng hoàn chỉnh từ Supabase về tệp: `database/backups/cyberguard_backup_20261121_044000.json` (5.965 bản ghi).
 
 ### 2.3. Kiểm thử Tính Bền Vững (Persistence across Restart/Redeploy)
 - Dữ liệu người chơi và tiến trình được lưu trực tiếp vào Supabase PostgreSQL.

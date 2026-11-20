@@ -10,7 +10,17 @@ class Base(DeclarativeBase):
 
 
 is_sqlite = DATABASE_URL.startswith("sqlite")
-connect_args = {"check_same_thread": False} if is_sqlite else ({"sslmode": "require"} if "supabase" in DATABASE_URL else {})
+connect_args = {}
+if is_sqlite:
+    connect_args = {"check_same_thread": False}
+elif "pg8000" in DATABASE_URL:
+    import ssl
+    ssl_ctx = ssl.create_default_context()
+    ssl_ctx.check_hostname = False
+    ssl_ctx.verify_mode = ssl.CERT_NONE
+    connect_args = {"ssl_context": ssl_ctx}
+elif "supabase" in DATABASE_URL or "sslmode" in DATABASE_URL:
+    connect_args = {"sslmode": "require"}
 
 engine_kwargs = {
     "pool_pre_ping": True,

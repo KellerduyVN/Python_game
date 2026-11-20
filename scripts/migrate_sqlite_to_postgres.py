@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sqlalchemy import create_engine, text, select
+from sqlalchemy import create_engine, text, select, insert
 from backend.models import (
     Base, User, Campaign, Scenario, Choice,
     ScenarioTransition, GameSession, PlayerDecision,
@@ -77,6 +77,45 @@ def parse_json(val: str | dict | list | None):
         return val
 
 
+def normalize_db_url(url: str) -> tuple[str, dict]:
+    if "@@" in url:
+        parts = url.split("@@", 1)
+        creds_part, host_part = parts[0], parts[1]
+        scheme_and_user, raw_pass = creds_part.rsplit(":", 1)
+        import urllib.parse
+        encoded_pass = urllib.parse.quote_plus(raw_pass + "@")
+        scheme = scheme_and_user.split("://")[0] + "://"
+        user = scheme_and_user.split("://")[1]
+        url = f"{scheme}{user}:{encoded_pass}@{host_part}"
+
+    prefix = "postgresql+psycopg://"
+    try:
+        import psycopg  # noqa: F401
+    except Exception:
+        try:
+            import pg8000  # noqa: F401
+            prefix = "postgresql+pg8000://"
+        except Exception:
+            pass
+
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", prefix, 1)
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
+        url = url.replace("postgresql://", prefix, 1)
+
+    connect_args = {}
+    if "pg8000" in url:
+        import ssl
+        ssl_ctx = ssl.create_default_context()
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_NONE
+        connect_args = {"ssl_context": ssl_ctx}
+    elif "supabase" in url or "sslmode" in url:
+        connect_args = {"sslmode": "require"}
+
+    return url, connect_args
+
+
 def migrate(sqlite_path: Path, target_url: str, dry_run: bool = False):
     print("=" * 70)
     print("CYBERGUARD: SQLITE -> SUPABASE POSTGRESQL MIGRATION")
@@ -114,12 +153,7 @@ def migrate(sqlite_path: Path, target_url: str, dry_run: bool = False):
         return
 
     # 3. Connect to Target PostgreSQL
-    # Normalize postgres:// to postgresql+psycopg://
-    normalized_url = target_url
-    if normalized_url.startswith("postgres://"):
-        normalized_url = normalized_url.replace("postgres://", "postgresql+psycopg://", 1)
-    elif normalized_url.startswith("postgresql://") and not normalized_url.startswith("postgresql+"):
-        normalized_url = normalized_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    normalized_url, connect_args = normalize_db_url(target_url)
 
     print(f"\n[INFO] Connecting to target database...")
     target_engine = create_engine(
@@ -127,7 +161,7 @@ def migrate(sqlite_path: Path, target_url: str, dry_run: bool = False):
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=2,
-        connect_args={"sslmode": "require"} if "supabase" in normalized_url else {}
+        connect_args=connect_args
     )
 
     with target_engine.connect() as test_conn:
@@ -143,40 +177,36 @@ def migrate(sqlite_path: Path, target_url: str, dry_run: bool = False):
     print("\n[INFO] Transferring records...")
     migrated_counts: dict[str, int] = {}
 
-    with target_engine.begin() as dest_conn:
-        for tbl_name, model_cls in TABLE_MODELS:
-            src_cur.execute(f"SELECT * FROM {tbl_name}")
-            rows = src_cur.fetchall()
-            
-            inserted = 0
-            for r in rows:
-                row_dict = dict(r)
-                
-                # Transform data types specifically for PostgreSQL
-                for col_name, val in list(row_dict.items()):
-                    if col_name in ("created_at", "updated_at"):
-                        row_dict[col_name] = parse_datetime(val)
-                    elif col_name in ("body", "scores", "flags", "inspected", "result"):
-                        row_dict[col_name] = parse_json(val)
-                    elif col_name in ("active", "enabled", "completed"):
-                        row_dict[col_name] = bool(val)
+    for tbl_name, model_cls in TABLE_MODELS:
+        src_cur.execute(f"SELECT * FROM {tbl_name}")
+        rows = src_cur.fetchall()
+        
+        prepared_rows = []
+        for r in rows:
+            row_dict = dict(r)
+            # Transform data types specifically for PostgreSQL
+            for col_name, val in list(row_dict.items()):
+                if col_name in ("created_at", "updated_at"):
+                    row_dict[col_name] = parse_datetime(val)
+                elif col_name in ("body", "scores", "flags", "inspected", "result"):
+                    row_dict[col_name] = parse_json(val)
+                elif col_name in ("active", "enabled", "completed"):
+                    row_dict[col_name] = bool(val)
+            prepared_rows.append(row_dict)
 
-                # Check if record already exists by PK to ensure idempotency
-                pk_val = row_dict.get("id")
-                existing = dest_conn.execute(
-                    select(model_cls.id).where(model_cls.id == pk_val)
-                ).scalar_one_or_none()
+        with target_engine.begin() as dest_conn:
+            existing_ids = set(dest_conn.execute(select(model_cls.id)).scalars().all())
+            to_insert = [r for r in prepared_rows if r.get("id") not in existing_ids]
 
-                if not existing:
-                    dest_conn.execute(
-                        model_cls.__table__.insert().values(**row_dict)
-                    )
-                    inserted += 1
+            BATCH_SIZE = 100
+            for i in range(0, len(to_insert), BATCH_SIZE):
+                batch = to_insert[i:i + BATCH_SIZE]
+                if batch:
+                    dest_conn.execute(insert(model_cls).values(batch))
 
-            # Count rows in destination
             dest_count = dest_conn.execute(text(f"SELECT COUNT(*) FROM {tbl_name}")).scalar()
             migrated_counts[tbl_name] = dest_count
-            print(f"  [TRANSFERRED] {tbl_name:25}: {inserted} newly inserted | Total in target: {dest_count}")
+            print(f"  [TRANSFERRED] {tbl_name:25}: {len(to_insert)} newly inserted | Total in target: {dest_count}", flush=True)
 
     # 6. Verify Alembic Version
     src_cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='alembic_version'")

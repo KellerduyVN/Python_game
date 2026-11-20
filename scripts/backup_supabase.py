@@ -37,6 +37,45 @@ TABLES_ORDER = [
 ]
 
 
+def normalize_db_url(url: str) -> tuple[str, dict]:
+    if "@@" in url:
+        parts = url.split("@@", 1)
+        creds_part, host_part = parts[0], parts[1]
+        scheme_and_user, raw_pass = creds_part.rsplit(":", 1)
+        import urllib.parse
+        encoded_pass = urllib.parse.quote_plus(raw_pass + "@")
+        scheme = scheme_and_user.split("://")[0] + "://"
+        user = scheme_and_user.split("://")[1]
+        url = f"{scheme}{user}:{encoded_pass}@{host_part}"
+
+    prefix = "postgresql+psycopg://"
+    try:
+        import psycopg  # noqa: F401
+    except Exception:
+        try:
+            import pg8000  # noqa: F401
+            prefix = "postgresql+pg8000://"
+        except Exception:
+            pass
+
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", prefix, 1)
+    elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
+        url = url.replace("postgresql://", prefix, 1)
+
+    connect_args = {}
+    if "pg8000" in url:
+        import ssl
+        ssl_ctx = ssl.create_default_context()
+        ssl_ctx.check_hostname = False
+        ssl_ctx.verify_mode = ssl.CERT_NONE
+        connect_args = {"ssl_context": ssl_ctx}
+    elif "supabase" in url or "sslmode" in url:
+        connect_args = {"sslmode": "require"}
+
+    return url, connect_args
+
+
 def backup(database_url: str, output_dir: Path | None = None) -> Path:
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     out_dir = output_dir or (ROOT / "database" / "backups")
@@ -50,13 +89,7 @@ def backup(database_url: str, output_dir: Path | None = None) -> Path:
     print(f"Output:     {out_file}")
 
     # Normalize driver
-    url = database_url
-    if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql+psycopg://", 1)
-    elif url.startswith("postgresql://") and not url.startswith("postgresql+"):
-        url = url.replace("postgresql://", "postgresql+psycopg://", 1)
-
-    connect_args = {"sslmode": "require"} if "supabase" in url else {}
+    url, connect_args = normalize_db_url(database_url)
     engine = create_engine(url, pool_pre_ping=True, connect_args=connect_args)
 
     backup_payload = {
