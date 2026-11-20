@@ -186,7 +186,11 @@ class ApiClient:
             if status >= 400 and not isinstance(data, dict):
                 raise ApiError("Request failed", status)
             if status >= 400:
-                raise ApiError(data.get("detail", "Yêu cầu thất bại"), status)
+                detail = data.get("detail", "Yêu cầu thất bại")
+                if isinstance(detail, list):
+                    msgs = [d.get("msg", str(d)) if isinstance(d, dict) else str(d) for d in detail]
+                    detail = "; ".join(msgs)
+                raise ApiError(str(detail), status)
             return data
         def blocking_request():
             req = urllib.request.Request(url, data=body, headers=request_headers, method=method)
@@ -204,5 +208,9 @@ class ApiClient:
         except ValueError:
             data = {"detail": "Máy chủ trả về dữ liệu không hợp lệ"}
         if status >= 400:
-            raise ApiError(data.get("detail", "Yêu cầu thất bại"), status)
+            detail = data.get("detail", "Yêu cầu thất bại") if isinstance(data, dict) else "Yêu cầu thất bại"
+            if isinstance(detail, list):
+                msgs = [d.get("msg", str(d)) if isinstance(d, dict) else str(d) for d in detail]
+                detail = "; ".join(msgs)
+            raise ApiError(str(detail), status)
         return data

@@ -116,6 +116,10 @@ class CyberGuard:
         value = self.user_fields[key]
         shown = "•" * len(value) if masked else value
         draw_text(self.canvas, shown or placeholder, rect.x+13, rect.y+27, 15, WHITE if value else (83, 104, 124))
+        if selected and value:
+            clear_rect = pygame.Rect(rect.right - 28, rect.y + 18, 20, 20)
+            draw_text(self.canvas, "✕", clear_rect.centerx, clear_rect.centery, 12, MUTED, align="center")
+            self.controls.append((clear_rect, lambda key=key: self.user_fields.update({key: ""})))
         self.controls.append((rect, lambda key=key: setattr(self, "active_field", key)))
 
     def logical_mouse(self, position=None):
@@ -199,16 +203,32 @@ class CyberGuard:
         self.startup_status = "CHƯA ĐĂNG NHẬP"
         self.scene = "login"
 
+    def toggle_register_mode(self):
+        self.register_mode = not self.register_mode
+        self.user_fields["password"] = ""
+        self.notice = ""
+        self.notice_error = False
+        if self.register_mode:
+            self.active_field = "display_name"
+        else:
+            self.active_field = "email"
+
     async def authenticate(self):
         email, password = self.user_fields["email"].strip(), self.user_fields["password"]
-        if not email or not password:
-            raise ApiError("Nhập email và mật khẩu để tiếp tục")
         if self.register_mode:
-            name = self.user_fields["display_name"].strip() or email.split("@")[0][:48]
+            name = self.user_fields["display_name"].strip()
+            if not name or len(name) < 2:
+                raise ApiError("Mật danh phải có tối thiểu 2 ký tự")
+            if not email or "@" not in email:
+                raise ApiError("Vui lòng nhập email hợp lệ (ví dụ: user@nexatech.vn)")
+            if len(password) < 12:
+                raise ApiError("Mật khẩu phải có tối thiểu 12 ký tự")
             response = await self.api.request("POST", "/auth/register", {
                 "email": email, "password": password, "display_name": name,
             })
         else:
+            if not email or not password:
+                raise ApiError("Vui lòng nhập tài khoản (email hoặc mật danh) và mật khẩu")
             response = await self.api.request("POST", "/auth/login", {"email": email, "password": password})
         self.api.save_token(response["access_token"])
         self.user = response["user"]
@@ -296,14 +316,33 @@ class CyberGuard:
             return
         if self.scene == "login" and self.active_field:
             if event.key == pygame.K_BACKSPACE:
-                self.user_fields[self.active_field] = self.user_fields[self.active_field][:-1]
-            elif event.key == pygame.K_RETURN:
-                if self.active_field == "email":
-                    self.active_field = "password"
+                mods = pygame.key.get_mods()
+                if mods & (pygame.KMOD_CTRL | pygame.KMOD_META):
+                    self.user_fields[self.active_field] = ""
                 else:
-                    self.run_async(self.authenticate())
+                    self.user_fields[self.active_field] = self.user_fields[self.active_field][:-1]
+            elif event.key == pygame.K_DELETE:
+                self.user_fields[self.active_field] = ""
+            elif event.key == pygame.K_RETURN:
+                if self.register_mode:
+                    if self.active_field == "display_name":
+                        self.active_field = "email"
+                    elif self.active_field == "email":
+                        self.active_field = "password"
+                    else:
+                        self.run_async(self.authenticate())
+                else:
+                    if self.active_field == "email":
+                        self.active_field = "password"
+                    else:
+                        self.run_async(self.authenticate())
             elif event.key == pygame.K_TAB:
-                self.active_field = "password" if self.active_field != "password" else ("display_name" if self.register_mode else "email")
+                if self.register_mode:
+                    order = ["display_name", "email", "password"]
+                    idx = order.index(self.active_field) if self.active_field in order else 0
+                    self.active_field = order[(idx + 1) % len(order)]
+                else:
+                    self.active_field = "password" if self.active_field == "email" else "email"
             return
         if event.key in (pygame.K_TAB, pygame.K_DOWN, pygame.K_RIGHT):
             self.focus_index = (self.focus_index + 1) % max(1, len(self.controls))
@@ -406,17 +445,20 @@ class CyberGuard:
         draw_text(self.canvas, "PLAYER ACCESS // NEXATECH ID", 728, 184, 11, MUTED, True, mono=True)
         yy = 222
         if self.register_mode:
-            self.add_field((728, yy, 404, 57), "display_name", "Mật danh", "Tên hiển thị")
+            self.add_field((728, yy, 404, 57), "display_name", "Mật danh (Username)", "Nhập mật danh")
             yy += 74
-        self.add_field((728, yy, 404, 57), "email", "Email công ty", "ten@nexatech.vn")
-        yy += 74
+            self.add_field((728, yy, 404, 57), "email", "Địa chỉ Email", "ten@nexatech.vn")
+            yy += 74
+        else:
+            self.add_field((728, yy, 404, 57), "email", "Tài khoản (Email hoặc Mật danh)", "ten@nexatech.vn hoặc mật danh")
+            yy += 74
         self.add_field((728, yy, 404, 57), "password", "Mật khẩu · tối thiểu 12 ký tự", "••••••••••••", masked=True)
         yy += 78
         self.add_button((728, yy, 404, 49), "TẠO TÀI KHOẢN" if self.register_mode else "KẾT NỐI MÁY TRẠM",
                         lambda: self.run_async(self.authenticate()), enabled=not self.busy, accent=CYAN, size=15)
         yy += 59
         self.add_button((728, yy, 404, 39), "CHUYỂN SANG ĐĂNG NHẬP" if self.register_mode else "TẠO TÀI KHOẢN MỚI",
-                        lambda: setattr(self, "register_mode", not self.register_mode), size=12)
+                        self.toggle_register_mode, size=12)
         draw_text(self.canvas, "API  " + self.api.base_url[:50], 728, 570, 10, MUTED, mono=True)
         self.draw_notice()
 
@@ -443,9 +485,12 @@ class CyberGuard:
 
     def logout(self):
         self.api.clear_token()
+        self.api.token = None
         self.user = None
         self.session = None
         self.pending_result = None
+        self.user_fields = {"email": "", "password": "", "display_name": ""}
+        self.active_field = "email"
         self.startup_state = STARTUP_UNAUTHENTICATED
         self.notice = "ĐÃ ĐĂNG XUẤT AN TOÀN"
         self.notice_error = False
