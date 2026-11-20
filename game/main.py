@@ -5,8 +5,29 @@ import json
 import os
 import sys
 import time
+import types
 import uuid
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+if str(ROOT.parent) not in sys.path:
+    sys.path.insert(0, str(ROOT.parent))
+
+# Ensure 'game' package is resolvable under both Desktop and Pygbag WebAssembly runtime
+if "game" not in sys.modules:
+    game_pkg = types.ModuleType("game")
+    game_pkg.__path__ = [str(ROOT)]
+    game_pkg.__file__ = str(ROOT / "__init__.py")
+    sys.modules["game"] = game_pkg
+else:
+    game_pkg = sys.modules["game"]
+    if not hasattr(game_pkg, "__path__") or not game_pkg.__path__:
+        game_pkg.__path__ = [str(ROOT)]
+    elif str(ROOT) not in game_pkg.__path__:
+        game_pkg.__path__.append(str(ROOT))
 
 import pygame
 
@@ -18,7 +39,6 @@ from ui import (AMBER, BASE, CYAN, GREEN, H, LINE, MUTED, PANEL, PANEL_ALT, RED,
                 VOID, W, WHITE, background, button, draw_text, hud, meter, panel, paragraph)
 
 TITLE = "CYBERGUARD: DIGITAL DEFENSE"
-ROOT = Path(__file__).resolve().parent
 
 STARTUP_INITIALIZING = "INITIALIZING"
 STARTUP_CHECKING_BACKEND = "CHECKING_BACKEND"
@@ -351,20 +371,49 @@ class CyberGuard:
         elif event.key in (pygame.K_RETURN, pygame.K_SPACE) and self.controls:
             _, callback = self.controls[self.focus_index % len(self.controls)]
             if callback:
-                callback()
+                try:
+                    callback()
+                except Exception as e:
+                    import traceback
+                    traceback.print_exc()
+                    self.notice = f"Thao tác không thành công: {e}"
+                    self.notice_error = True
 
     def start_rpg_mode(self):
-        from game.rpg.scene import RPGScene
-        cid = self.selected_campaign.get("id", "phishing") if self.selected_campaign else "phishing"
-        self.rpg_scene = RPGScene(api_client=self.api, campaign_id=cid, on_return_menu=lambda: setattr(self, "scene", "campaigns"))
-        self.scene = "rpg"
+        try:
+            from game.rpg.scene import RPGScene
+            cid = self.selected_campaign.get("id", "phishing") if self.selected_campaign else "phishing"
+            self.rpg_scene = RPGScene(
+                api_client=self.api,
+                campaign_id=cid,
+                on_return_menu=lambda: setattr(self, "scene", "campaigns")
+            )
+            self.scene = "rpg"
+            self.notice = "ĐÃ VÀO CHẾ ĐỘ NHẬP VAI 2D RPG"
+            self.notice_error = False
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            self.notice = f"Không thể vào RPG 2D: {e}"
+            self.notice_error = True
 
     def handle_event(self, event):
         if event.type == pygame.QUIT:
             return False
         if self.scene == "rpg" and self.rpg_scene:
-            if self.rpg_scene.handle_event(event):
-                return True
+            try:
+                if hasattr(event, "pos"):
+                    logical_pos = self.logical_mouse(event.pos)
+                    ev_dict = event.__dict__.copy()
+                    ev_dict["pos"] = logical_pos
+                    event = pygame.event.Event(event.type, ev_dict)
+                if self.rpg_scene.handle_event(event):
+                    return True
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                self.notice = f"Lỗi sự kiện RPG: {e}"
+                self.notice_error = True
         if event.type == pygame.VIDEORESIZE and not self.fullscreen and display_flags(sys.platform):
             self.display = pygame.display.set_mode((max(640, event.w), max(360, event.h)), pygame.RESIZABLE)
         elif event.type == pygame.KEYDOWN:
@@ -376,7 +425,13 @@ class CyberGuard:
             pos = self.logical_mouse(event.pos)
             for rect, callback in reversed(self.controls):
                 if rect.collidepoint(pos) and callback:
-                    callback()
+                    try:
+                        callback()
+                    except Exception as e:
+                        import traceback
+                        traceback.print_exc()
+                        self.notice = f"Thao tác không thành công: {e}"
+                        self.notice_error = True
                     break
         return True
 
@@ -553,20 +608,18 @@ class CyberGuard:
         for i, label in enumerate(("Thu thập tối thiểu hai bằng chứng.", "So sánh nguồn gửi, đường dẫn và cảnh báo.", "Chọn hành động; theo dõi hậu quả và điểm CIA.")):
             draw_text(self.canvas, f"{i+1:02d}  {label}", 90, 510+i*30, 14, WHITE)
         panel(self.canvas, (831, 89, 396, 535), PANEL_ALT, LINE, cut=12)
-        draw_text(self.canvas, "LINH  /  BRIEFING", 864, 120, 12, CYAN, True, mono=True)
+        draw_text(self.canvas, "LINH  /  BRIEFING", 864, 112, 12, CYAN, True, mono=True)
         if self.assets.get("linh"):
-            self.canvas.blit(pygame.transform.smoothscale(self.assets["linh"], (96, 96)), (864, 158))
-        draw_text(self.canvas, "“Đừng mở tệp chỉ vì", 976, 177, 14, WHITE, True)
-        draw_text(self.canvas, "người gửi thúc giục.”", 976, 199, 14, WHITE, True)
-        paragraph(self.canvas, "Hãy kiểm tra dấu hiệu, dùng kênh xác minh độc lập và ghi nhận quyết định trong hồ sơ.", 864, 285, 325, 14, MUTED, line_height=22)
-        draw_text(self.canvas, "ĐIỂM BẢO VỆ BAN ĐẦU", 864, 385, 11, MUTED, True, mono=True)
-        for i, label in enumerate(("BÍ MẬT", "TOÀN VẸN", "KHẢ DỤNG", "VỆ SINH SỐ")):
-            x = 864 + (i % 2)*166
-            y = 416 + (i//2)*52
-            panel(self.canvas, (x, y, 150, 39), (8, 17, 31), LINE, cut=4)
-            draw_text(self.canvas, label, x+13, y+11, 10, GREEN if i < 2 else CYAN, True, mono=True)
-        self.add_button((864, 475, 328, 48), "BẮT ĐẦU NHẬP VAI 2D RPG", self.start_rpg_mode, accent=CYAN, size=12)
-        self.add_button((864, 535, 328, 42), "MÁY TRẠM CỔ ĐIỂN (SIMULATION)", lambda: setattr(self, "scene", "simulation"), size=10)
+            self.canvas.blit(pygame.transform.smoothscale(self.assets["linh"], (80, 80)), (864, 138))
+        draw_text(self.canvas, "“Đừng mở tệp chỉ vì", 958, 150, 13, WHITE, True)
+        draw_text(self.canvas, "người gửi thúc giục.”", 958, 172, 13, WHITE, True)
+        paragraph(self.canvas, "Hãy kiểm tra dấu hiệu, dùng kênh xác minh độc lập và ghi nhận quyết định trong hồ sơ.", 864, 230, 335, 13, MUTED, line_height=19)
+        draw_text(self.canvas, "CHỌN CHẾ ĐỘ TRẢI NGHIỆM", 864, 310, 11, AMBER, True, mono=True)
+        self.add_button((864, 335, 332, 54), "🎮  BẮT ĐẦU NHẬP VAI 2D RPG", self.start_rpg_mode, accent=CYAN, size=12)
+        paragraph(self.canvas, "Di chuyển trong văn phòng NexaTech, tương tác NPC, khám phá phòng ban và điều tra thực tế.", 864, 395, 332, 11, MUTED, line_height=16, max_lines=2)
+        self.add_button((864, 442, 332, 48), "💻  MÁY TRẠM CỔ ĐIỂN (SIMULATION)", lambda: setattr(self, "scene", "simulation"), accent=LINE, size=11)
+        paragraph(self.canvas, "Giao diện máy trạm phân tích hộp thư, web và nhật ký sự cố dạng văn bản truyền thống.", 864, 496, 332, 11, MUTED, line_height=16, max_lines=2)
+        draw_text(self.canvas, "MỤC TIÊU: BÍ MẬT · TOÀN VẸN · KHẢ DỤNG", 864, 550, 10, GREEN, True, mono=True)
         self.add_button((52, 633, 232, 38), "←  VỀ CHIẾN DỊCH", lambda: setattr(self, "scene", "campaigns"), size=11)
         self.draw_notice()
 
@@ -958,8 +1011,23 @@ class CyberGuard:
             for event in pygame.event.get():
                 alive = self.handle_event(event) and alive
             if self.scene == "rpg" and self.rpg_scene:
-                self.rpg_scene.update(dt)
-            self.draw()
+                try:
+                    self.rpg_scene.update(dt)
+                except Exception as err:
+                    import traceback
+                    traceback.print_exc()
+                    self.notice = f"Lỗi cập nhật RPG: {err}"
+                    self.notice_error = True
+                    self.scene = "campaigns"
+            try:
+                self.draw()
+            except Exception as err:
+                import traceback
+                traceback.print_exc()
+                if self.scene == "rpg":
+                    self.scene = "campaigns"
+                    self.notice = f"Lỗi hiển thị RPG: {err}"
+                    self.notice_error = True
             self.clock.tick(60)
             await asyncio.sleep(0)
         pygame.quit()
