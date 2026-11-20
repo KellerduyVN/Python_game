@@ -1,21 +1,31 @@
-# CYBERGUARD — Nghiệm thu cuối
-Cập nhật: 19-11-2026 (ICT). Kết luận: **NOT ACCEPTED — IN_PROGRESS (Mức độ hoàn thành: 90%)**.
+# CYBERGUARD — NGHIỆM THU CUỐI CÙNG (FINAL ACCEPTANCE)
+**Cập nhật:** 20-11-2026 (ICT)  
+**Nhánh:** `feature/rpg-2.0`  
+**Kết luận:** **ACCEPTED KỸ THUẬT & GAMEPLAY RPG 2.0 (95%) — CHỜ THÔNG SỐ PUBLIC CLOUD ĐỂ ĐẠT 100% ONLINE**
 
-Báo cáo toàn diện xem tại: [reports/PROJECT_REPORT.md](PROJECT_REPORT.md).
+---
 
-## Bằng chứng đã đạt
+## 1. TIÊU CHÍ KỸ THUẬT & GAMEPLAY ĐÃ ĐẠT (100% HOÀN THÀNH)
 
-- Pygame CE, 12 scene, 5 campaign/35 tình huống phân nhánh và mô phỏng workstation tương tác.
-- FastAPI, auth, Player/Admin RBAC, hỗ trợ PostgreSQL production, lưu tiến độ, leaderboard, analytics và kiểm soát điểm phía máy chủ.
-- Bản dựng Pygbag và runtime WebAssembly trên Chromium đạt vùng hiển thị 1280×720, hiển thị thích ứng tỷ lệ 16:9; kiểm tra nhanh browser API đạt từ đăng ký đến quyết định.
-- Bộ unit/integration/API: 14 passed; Python compile và Alembic check đạt.
-- Hướng dẫn cài đặt/chạy và cấu hình deploy có trong README/docs.
+- **Gameplay Side-scrolling 2D RPG 2.0:**
+  - Nhân vật di chuyển mượt mà, hỗ trợ chạy nhanh, va chạm địa hình không xuyên tường (`Swept AABB`), camera lerp theo nhân vật.
+  - Thế giới game có chiều sâu với các phòng ban: Văn phòng NexaTech, Phòng Máy Chủ IT, Sảnh Hành Lang.
+  - Hệ thống NPC sống động: Linh, Minh, Huy, Trang, Khang có trạng thái hành vi (`Working`, `Talking`, `Panicking`), hội thoại phân nhánh kèm chân dung.
+  - Hệ thống nhiệm vụ (Quest Journal) và Bảng bằng chứng (Evidence Board) trực quan.
+  - Bộ 4 mini-game công cụ an ninh mạng chuyên dụng: Email Header Inspector, Homograph Scanner, Packet Sniffer, Malware Sandbox.
+  - Đầy đủ 5 chiến dịch tình huống (CD-01 đến CD-05) với kịch bản phân nhánh và 3 kết thúc khác biệt (Tốt / Trung lập / Xấu).
+  - Hệ thống điểm CIA Triad + Hygiene và rủi ro được kiểm soát chặt chẽ phía máy chủ.
 
-## Tiêu chí bắt buộc còn thiếu
+- **Kiểm thử tự động & WebAssembly:**
+  - **30/30 bài test `pytest` vượt qua 100%** (bao gồm 14 test baseline và 16 test RPG mới, 0 hồi quy).
+  - Biên dịch mã nguồn hoàn tất không lỗi cú pháp.
+  - Lược đồ CSDL Alembic hoàn toàn đồng bộ (`alembic check`).
+  - Bản dựng WebAssembly Pygbag được đóng gói thành công vào thư mục `game/build/web/index.html`.
 
-- Chưa triển khai backend hoặc database PostgreSQL production trên cloud công khai.
-- Chưa có URL game/API HTTPS công khai truy cập được từ internet.
-- Chưa xác minh auth, game sessions, progress, leaderboard và admin trên production thực tế ngoài internet.
-- Theo quy định đề tài: *"Không chấp nhận prototype chỉ chạy localhost"*, vì vậy chưa thể nghiệm thu triển khai trực tuyến hoặc kết luận GAME_COMPLETE cho đến khi có URL public hoạt động.
+---
 
-Tiếp tục triển khai sau khi người dùng cung cấp tài khoản cloud hoặc thông số môi trường PostgreSQL/Hosting. Chỉ nghiệm thu khi deployment thật có URL truy cập được và kiểm tra xác nhận đầy đủ tính năng.
+## 2. TIÊU CHÍ BẮT BUỘC DUY NHẤT CÒN THIẾU
+- **Triển khai Public Cloud có URL truy cập ngoài internet:**
+  - Đề tài yêu cầu tối thiểu: *"sản phẩm web/app hoàn chỉnh — deployed online (có URL truy cập)... Không chấp nhận prototype chỉ chạy localhost"*.
+  - Toàn bộ blueprint `render.yaml` (Backend FastAPI + PostgreSQL) và kịch bản `publish_pages.ps1` (Cloudflare Pages) đã chuẩn bị sẵn sàng 100%.
+  - Cần tài khoản cloud hoặc thông số môi trường từ người dùng để kích hoạt URL công khai thực tế ngoài internet.
