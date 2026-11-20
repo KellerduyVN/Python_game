@@ -647,7 +647,7 @@ class RPGScene:
 
         # 7. Modals / Dialogue Windows
         self.dialogue.draw(surface, self.font_title, self.font_body)
-        self.quest_mgr.draw_journal_modal(surface, self.font_header, self.font_title, self.font_body)
+        self.quest_mgr.draw_journal_modal(surface, self.font_header, self.font_title, self.font_body, self.font_small)
         self.evidence_board.draw_board_modal(surface, self.font_header, self.font_title, self.font_body)
         self.email_inspector.draw(surface, self.font_header, self.font_title, self.font_body)
         self.url_scanner.draw(surface, self.font_header, self.font_title, self.font_body)

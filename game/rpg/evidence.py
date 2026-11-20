@@ -8,6 +8,7 @@ from game.rpg.constants import (
     COLOR_AMBER, COLOR_CYAN, COLOR_DARK_PANEL, COLOR_GREEN,
     COLOR_MUTED, COLOR_RED, COLOR_WHITE, SCREEN_HEIGHT, SCREEN_WIDTH
 )
+from game.rpg.quest import wrap_text
 
 
 @dataclass
@@ -126,8 +127,10 @@ class EvidenceBoard:
             cat_surf = font_body.render(f"[{item.category}] · {item.source_app}", True, sig_color)
             surface.blit(cat_surf, (card_rect.x + 14, card_rect.y + 8))
 
-            title_surf = font_title.render(item.title, True, COLOR_WHITE)
-            surface.blit(title_surf, (card_rect.x + 14, card_rect.y + 30))
+            title_lines = wrap_text(item.title, font_body, card_rect.w - 28)[:2]
+            for t_i, t_line in enumerate(title_lines):
+                title_surf = font_body.render(t_line, True, COLOR_WHITE)
+                surface.blit(title_surf, (card_rect.x + 14, card_rect.y + 26 + t_i * 18))
 
         # Right Column: Detail View of Selected Evidence
         if self.selected_id and self.selected_id in self.evidence_items:
@@ -143,31 +146,23 @@ class EvidenceBoard:
             pygame.draw.rect(surface, (35, 60, 95), (detail_x, detail_y, detail_w, detail_h), width=1, border_radius=4)
 
             sig_color = COLOR_RED if sel_item.signal == "CRITICAL" else COLOR_AMBER
-            h_surf = font_title.render(sel_item.title, True, COLOR_CYAN)
-            surface.blit(h_surf, (detail_x + 20, detail_y + 20))
+            h_lines = wrap_text(sel_item.title, font_title, detail_w - 40)[:2]
+            for h_i, h_line in enumerate(h_lines):
+                h_surf = font_title.render(h_line, True, COLOR_CYAN)
+                surface.blit(h_surf, (detail_x + 20, detail_y + 14 + h_i * 24))
 
-            src_surf = font_body.render(f"Nguồn: {sel_item.source_app}  ·  Mức độ rủi ro: {sel_item.signal}", True, sig_color)
-            surface.blit(src_surf, (detail_x + 20, detail_y + 50))
+            src_y = detail_y + 18 + len(h_lines) * 24
+            src_surf = font_body.render(f"Nguồn: {sel_item.source_app}  ·  Mức độ: {sel_item.signal}", True, sig_color)
+            surface.blit(src_surf, (detail_x + 20, src_y))
 
-            pygame.draw.line(surface, (35, 55, 85), (detail_x + 20, detail_y + 75), (detail_x + detail_w - 20, detail_y + 75), 1)
+            sep_y = src_y + 24
+            pygame.draw.line(surface, (35, 55, 85), (detail_x + 20, sep_y), (detail_x + detail_w - 20, sep_y), 1)
 
-            # Multi-line detail
-            words = sel_item.detail.split(" ")
-            d_lines = []
-            cur_line = []
-            for w in words:
-                t = " ".join(cur_line + [w])
-                if font_body.size(t)[0] < detail_w - 40:
-                    cur_line.append(w)
-                else:
-                    d_lines.append(" ".join(cur_line))
-                    cur_line = [w]
-            if cur_line:
-                d_lines.append(" ".join(cur_line))
-
-            for li, line_text in enumerate(d_lines):
+            # Multi-line detail with safe word-wrapping
+            d_lines = wrap_text(sel_item.detail, font_body, detail_w - 40)
+            for li, line_text in enumerate(d_lines[:12]):
                 line_surf = font_body.render(line_text, True, COLOR_WHITE)
-                surface.blit(line_surf, (detail_x + 20, detail_y + 90 + li * 24))
+                surface.blit(line_surf, (detail_x + 20, sep_y + 10 + li * 22))
 
             # Connected clues info
             linked_pairs = [p for p in self.connections if self.selected_id in p]
