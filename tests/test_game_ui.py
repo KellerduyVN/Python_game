@@ -74,3 +74,62 @@ def test_all_twelve_game_scenes_render_and_expose_controls():
         assert app.canvas.get_size() == (1280, 720)
         assert app.controls, f"{scene} has no interactive controls"
     pygame.quit()
+
+
+def test_input_field_paste_select_all_and_clear():
+    app = CyberGuard()
+    app.scene = "login"
+    app.active_field = "email"
+    app.user_fields["email"] = "minh@nexatech.vn"
+
+    # 1. Select All (Ctrl+A)
+    ctrl_a = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_a, "mod": pygame.KMOD_CTRL})
+    app.handle_event(ctrl_a)
+    assert app.field_selected_all is True
+
+    # 2. Typing while selected all replaces the text
+    text_ev = pygame.event.Event(pygame.TEXTINPUT, {"text": "a"})
+    app.handle_event(text_ev)
+    assert app.user_fields["email"] == "a"
+    assert app.field_selected_all is False
+
+    # 3. Ctrl+A then Backspace clears the text
+    app.handle_event(ctrl_a)
+    assert app.field_selected_all is True
+    bksp_ev = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_BACKSPACE, "mod": 0})
+    app.handle_event(bksp_ev)
+    assert app.user_fields["email"] == ""
+    assert app.field_selected_all is False
+
+    # 4. Paste event (Ctrl+V)
+    import main as main_mod
+    main_mod.get_clipboard_text = lambda: "pasted_user@nexatech.vn"
+    ctrl_v = pygame.event.Event(pygame.KEYDOWN, {"key": pygame.K_v, "mod": pygame.KMOD_CTRL})
+    app.handle_event(ctrl_v)
+    assert app.user_fields["email"] == "pasted_user@nexatech.vn"
+
+    # 5. Clear button click (✕)
+    app.controls = []
+    app.add_field((728, 222, 404, 57), "email", "Email", "placeholder")
+    # Click on the [✕] clear button (right side of rect)
+    clear_click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (728 + 404 - 20, 222 + 25)})
+    app.handle_event(clear_click)
+    assert app.user_fields["email"] == ""
+
+    pygame.quit()
+
+
+def test_score_and_rank_fallback_to_campaigns():
+    app = CyberGuard()
+    app.session = None
+    app.pending_result = None
+    app.campaigns = [
+        {"id": "phishing", "best_score": 88, "completed": True},
+        {"id": "account", "best_score": 75, "completed": True}
+    ]
+    # Score should be the max best_score: 88
+    assert app.score == 88
+    # Rank for 88 is A (since 80 <= 88 < 90)
+    assert app.rank == "A"
+    pygame.quit()
+

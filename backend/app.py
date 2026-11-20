@@ -18,7 +18,7 @@ from backend.config import ALLOWED_ORIGINS, IS_PRODUCTION
 from backend.database import Base, SessionLocal, engine, get_db
 from backend.models import (Campaign, Choice, GameSession, PlayerDecision, PlayerProgress,
                             Scenario, ScenarioTransition, ScoreEvent, User)
-from backend.schemas import DecisionRequest, LoginRequest, RegisterRequest, SessionCreate
+from backend.schemas import DecisionRequest, LoginRequest, RegisterRequest, RpgResultRequest, SessionCreate
 from backend.security import decode_token, hash_password, issue_token, verify_password
 from game.rules import SCORE_KEYS, apply_score_effects, composite_score, security_rank
 from game.scenarios import campaigns as authored_campaigns, scenarios as authored_scenarios
@@ -380,6 +380,90 @@ def decide(session_id: str, payload: DecisionRequest, idempotency_key: str = Hea
     db.add(record)
     db.commit()
     return result
+
+
+@app.post("/sessions/rpg/complete")
+def complete_rpg_session(payload: RpgResultRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    campaign = db.get(Campaign, payload.campaign_id)
+    if campaign is None or not campaign.active:
+        raise HTTPException(status_code=404, detail="Chiến dịch không tồn tại hoặc chưa kích hoạt")
+
+    if not previous_campaign_unlocked(payload.campaign_id, user.id, db):
+        raise HTTPException(status_code=403, detail="Chiến dịch chưa được mở khóa")
+
+    sess_id = str(uuid4())
+    scores_dict = payload.scores if payload.scores else {k: 70 for k in SCORE_KEYS}
+    game_session = GameSession(
+        id=sess_id,
+        user_id=user.id,
+        campaign_id=payload.campaign_id,
+        scenario_id=f"{payload.campaign_id}-01",
+        scores=scores_dict,
+        flags=["rpg_completed", payload.choice_id],
+        inspected=payload.clues_inspected,
+        completed=True,
+        final_score=payload.score,
+        mistakes=payload.mistakes,
+        risk=payload.risk
+    )
+    db.add(game_session)
+
+    progress = db.scalar(select(PlayerProgress).where(
+        PlayerProgress.user_id == user.id,
+        PlayerProgress.campaign_id == payload.campaign_id
+    ))
+    if progress is None:
+        progress = PlayerProgress(
+            id=str(uuid4()),
+            user_id=user.id,
+            campaign_id=payload.campaign_id,
+            best_score=payload.score,
+            completed=True
+        )
+        db.add(progress)
+    else:
+        progress.best_score = max(progress.best_score, payload.score)
+        progress.completed = True
+
+    for cat in SCORE_KEYS:
+        val = scores_dict.get(cat, 70)
+        db.add(ScoreEvent(
+            id=str(uuid4()),
+            user_id=user.id,
+            session_id=sess_id,
+            campaign_id=payload.campaign_id,
+            category=cat,
+            delta=val - 70,
+            risk=payload.risk
+        ))
+
+    record = PlayerDecision(
+        id=str(uuid4()),
+        session_id=sess_id,
+        user_id=user.id,
+        scenario_id=f"{payload.campaign_id}-01",
+        choice_id=payload.choice_id,
+        idempotency_key=str(uuid4()),
+        score=payload.score,
+        result={
+            "session_id": sess_id,
+            "campaign_id": payload.campaign_id,
+            "score": payload.score,
+            "rank": payload.rank,
+            "completed": True
+        }
+    )
+    db.add(record)
+    db.commit()
+
+    return {
+        "status": "ok",
+        "session_id": sess_id,
+        "campaign_id": payload.campaign_id,
+        "score": payload.score,
+        "rank": payload.rank,
+        "completed": True
+    }
 
 
 @app.get("/profile")

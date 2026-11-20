@@ -1,162 +1,160 @@
-# BÁO CÁO TOÀN DIỆN DỰ ÁN CYBERGUARD: DIGITAL DEFENSE
-**Đề tài:** Game Mô Phỏng An Toàn Thông Tin Dạng Chiến Dịch Tình Huống  
-**Ngày lập báo cáo:** 19-11-2026  
-**Trạng thái tổng thể:** HOÀN THIỆN TÍNH NĂNG & MÃ NGUỒN (90%) — CHỜ TRIỂN KHAI CLOUD CÔNG KHAI (BLOCKED_BY_DEPLOYMENT)
+# CYBERGUARD: DIGITAL DEFENSE — BẢN ĐỒ DỰ ÁN DỄ HIỂU
 
----
+**Ngày rà soát:** 20-11-2026 (ICT)
+**Đối tượng đọc:** Người mới tìm hiểu dự án, không cần biết lập trình
+**Phạm vi:** Mã nguồn và tài liệu trong `game/`, `backend/`, `database/`, `deployment/`, `tests/`, `docs/`, `assets/`, `UI_screen/` và `reports/`. Không rà nội dung bí mật trong `.env`, thư viện cài ở `.venv/` hay lịch sử Git.
 
-## 1. TỔNG QUAN HỆ THỐNG VÀ ĐỐI CHIẾU ĐỀ TÀI
+> **Tóm tắt trong một câu:** CyberGuard là trò chơi huấn luyện an toàn thông tin: người chơi điều tra dấu hiệu đáng ngờ, thu thập bằng chứng rồi chọn cách xử lý; ứng dụng lưu tiến độ và tính điểm qua máy chủ.
 
-### 1.1. Mục tiêu bài toán
-Dự án **CyberGuard: Digital Defense** giải quyết trực diện bài toán đào tạo an toàn thông tin cho người dùng phổ thông. Thay vì các khóa học lý thuyết thụ động, hệ thống xây dựng phản xạ bảo mật thông qua trải nghiệm mô phỏng máy trạm điều tra (NexaTech Workstation), tương tác đa ứng dụng, đánh giá lựa chọn và đối mặt với hậu quả thực tế.
+## 1. Nhìn nhanh toàn bộ hệ thống
 
-### 1.2. Đối chiếu 5 chủ đề chiến dịch
-Hệ thống đã triển khai đầy đủ 5 chiến dịch độc lập tương ứng 100% với các yêu cầu của đề tài:
-1. **CD-01: PHISHING — "CHIẾC EMAIL BÍ ẨN"** (7 tình huống phân nhánh): Nhận diện email giả mạo lãnh đạo, kiểm tra miền spoofing, đường link rút gọn, áp lực thời gian.
-2. **CD-02: ACCOUNT SECURITY — "TÀI KHOẢN BỊ ĐE DỌA"** (7 tình huống phân nhánh): Xử lý rò rỉ mật khẩu, mã hóa credentials, kích hoạt xác thực 2 bước (MFA/2FA), phòng chống chia sẻ OTP.
-3. **CD-03: SOCIAL ENGINEERING — "KẺ GIẢ DANH"** (7 tình huống phân nhánh): Nhận diện các đòn thao túng tâm lý mạo danh phòng IT/HR, kỹ thuật pretexting, xác minh độc lập qua kênh phụ.
-4. **CD-04: NETWORK DEFENSE — "MẠNG WI-FI NGUY HIỂM"** (7 tình huống phân nhánh): Rủi ro điểm phát sóng công cộng giả mạo (Evil Twin), kiểm tra chứng chỉ HTTPS/SSL, sử dụng VPN và cô lập lưu lượng.
-5. **CD-05: INCIDENT RESPONSE — "KHỦNG HOẢNG DỮ LIỆU"** (7 tình huống phân nhánh): Phản ứng sự cố ransomware/rò rỉ dữ liệu, cô lập máy trạm có kiểm soát, bảo toàn chứng cứ số và quy trình khôi phục an toàn.
-
-**Tổng quy mô nội dung:** 5 chiến dịch, 35 tình huống phân nhánh, 105 lựa chọn hành động và 105 bằng chứng điều tra.
-
----
-
-## 2. KIẾN TRÚC VÀ THÔNG TIN HỆ THỐNG
-
-### 2.1. Cấu trúc tổng thể
-Hệ thống vận hành theo mô hình Client - Server tách biệt hoàn toàn ranh giới tin cậy (Trust Boundary):
-
-```
-+-------------------------------------------------------------+
-|                      NGƯỜI CHƠI                             |
-|  +-------------------------+   +-------------------------+  |
-|  | Desktop Client          |   | Web Client              |  |
-|  | (Pygame CE Native)      |   | (Pygbag WebAssembly)    |  |
-|  +------------+------------+   +------------+------------+  |
-+---------------|-----------------------------|---------------+
-                | HTTP Async                  | JS Fetch Bridge
-                v                             v
-+-------------------------------------------------------------+
-|               BACKEND API (FastAPI RESTful)                 |
-|  - Authentication: Argon2 password hashing + JWT Bearer    |
-|  - RBAC: Player vs Administrator                            |
-|  - Server-side Scoring Authority: Tính điểm CIA + Hygiene   |
-|  - Graph Engine: Quản lý phân nhánh, cờ trạng thái          |
-|  - Idempotency Engine: Chống gian lận & gửi trùng quyết định|
-+------------------------------+------------------------------+
-                               | SQLAlchemy ORM
-                               v
-+-------------------------------------------------------------+
-|                     LƯU TRỮ DỮ LIỆU                         |
-|  - Development: SQLite (cyberguard.db)                      |
-|  - Production: PostgreSQL (qua biến DATABASE_URL)          |
-|  - Migration: Alembic schema revisioning                   |
-+-------------------------------------------------------------+
+```mermaid
+flowchart LR
+    P[Người chơi] --> G[Game Pygame CE<br/>máy tính hoặc trình duyệt]
+    G -->|HTTPS / HTTP API| A[FastAPI<br/>đăng nhập, phiên chơi, điểm]
+    A --> D[(Cơ sở dữ liệu<br/>SQLite khi phát triển<br/>PostgreSQL khi triển khai)]
+    C[Kịch bản tiếng Việt<br/>campaigns.json] --> G
+    C --> A
+    O[Quản trị viên] -->|API quản trị| A
+    T[Kiểm thử và smoke test] -. kiểm tra .-> G
+    T -. kiểm tra .-> A
 ```
 
-### 2.2. Giao diện người dùng (UI/UX) và 12 Màn hình (Scenes)
-Client được xây dựng bằng Pygame CE ở độ phân giải gốc 1280×720, tự động thích ứng tỷ lệ 16:9:
-1. `splash`: Màn hình chào với biểu tượng lá chắn CyberGuard và tải tài nguyên.
-2. `login`: Đăng ký, đăng nhập tài khoản người chơi với xác thực form an toàn.
-3. `menu`: Menu trung tâm chỉ huy điều phối các chế độ chơi.
-4. `campaigns`: Lựa chọn 5 chiến dịch, hiển thị trạng thái khóa/mở khóa và điểm cao nhất.
-5. `briefing`: Bảng giao nhiệm vụ từ chỉ huy Linh (mentor hướng dẫn tác chiến).
-6. `simulation`: Môi trường máy trạm điều tra tương tác với 6 ứng dụng giả lập:
-   - **NexaMail**: Điều tra email, tiêu đề, tệp đính kèm.
-   - **Trình duyệt**: Kiểm tra URL, SSL certificate.
-   - **Trò chuyện**: Tin nhắn nội bộ và tin nhắn đáng ngờ từ kẻ giả danh.
-   - **Trình quản lý tệp**: Quét tệp khả nghi, hash kiểm tra.
-   - **Trung tâm bảo mật (SOC)**: Nhật ký cảnh báo mạng, IDS/IPS.
-   - **Cửa sổ thông báo**: Cảnh báo tức thời từ hệ điều hành.
-7. `decision`: Bảng lựa chọn hành động xử lý (chỉ mở sau khi đã kiểm tra đủ 2 bằng chứng).
-8. `feedback`: Phản hồi kết quả, hậu quả trực tiếp, bài học an toàn thông tin chuyên sâu.
-9. `results`: Tổng kết điểm sau khi kết thúc chiến dịch, phân cấp danh hiệu bảo mật.
-10. `profile`: Hồ sơ cá nhân, bảng xếp hạng (Leaderboard), bộ sưu tập thành tựu, gợi ý học tập.
-11. `admin`: Trung tâm quản trị: phân tích số liệu (Analytics), quản lý tài khoản, bật/tắt chiến dịch và tình huống.
-12. `settings`: Cài đặt âm thanh, giao diện scanline CRT và hướng dẫn thao tác.
+**Cách đọc:** Game là phần người chơi nhìn thấy. API là người điều phối và ghi nhận kết quả. Cơ sở dữ liệu là nơi lưu tài khoản/tiến độ. File kịch bản cung cấp các vụ việc mà cả game lẫn API cùng hiểu.
 
-### 2.3. Cơ chế phân nhánh kịch bản (Branching Scenarios)
-- Mỗi chiến dịch có 7 nút tình huống: 5 chặng chính, 1 nhánh điều tra thay thế và 2 kết thúc khác biệt.
-- Điều kiện chuyển nhánh dựa trên cờ trạng thái tích lũy (`flags`): `exposed` (bị lộ thông tin), `contained` (đã cô lập rủi ro), `verified` (đã xác minh độc lập).
-- Bộ kiểm tra đồ thị tự động (`validate_scenario_graph`) bảo đảm 100% không có ngõ cụt rỗng hoặc nút không thể tiếp cận.
+## 2. Người chơi làm gì?
 
-### 2.4. Hệ thống tính điểm và rủi ro
-- **4 tiêu chí bảo mật**:
-  - Bảo mật (Confidentiality): trọng số 30%
-  - Toàn vẹn (Integrity): trọng số 25%
-  - Khả dụng (Availability): trọng số 20%
-  - Vệ sinh an ninh (Hygiene): trọng số 25%
-- **Công thức điểm tổng hợp**:
-  $$\text{Score} = \text{round}(0.30 \times C + 0.25 \times I + 0.20 \times A + 0.25 \times H)$$
-- **Phân cấp an ninh (Rank)**: S (≥ 90), A (80–89), B (70–79), C (55–69), D (< 55).
-- **Rủi ro cộng dồn (Risk Score)**: Gia tăng khi chọn các quyết định vội vàng (`-shortcut`), theo dõi mức độ nguy hại đến hệ thống.
-- **Quyền lực máy chủ (Server-side Authority)**: Client tuyệt đối không được tự gửi điểm. Backend tự động áp dụng công thức và cập nhật điểm vào cơ sở dữ liệu.
+```mermaid
+flowchart TD
+    S[Mở game] --> L[Đăng nhập hoặc tạo tài khoản]
+    L --> C[Chọn một trong 5 chiến dịch]
+    C --> M{Chọn cách trải nghiệm}
+    M -->|Điều tra máy trạm| W[Mở email, trình duyệt, chat, tệp và cảnh báo]
+    M -->|RPG đi cảnh| R[Di chuyển trong văn phòng, gặp nhân vật, làm nhiệm vụ]
+    W --> E[Kiểm tra manh mối]
+    R --> E
+    E --> Q[Chọn phương án xử lý]
+    Q --> F[Nhận hậu quả, bài học và điểm]
+    F --> P[Hồ sơ, tiến độ, bảng xếp hạng]
+```
 
----
+Trò chơi mô phỏng các chủ đề như email lừa đảo, bảo vệ tài khoản, giả danh nhân viên, Wi-Fi nguy hiểm và ứng phó sự cố dữ liệu. Trong chế độ máy trạm, người chơi cần xem đủ bằng chứng trước khi gửi quyết định. Trong chế độ RPG, người chơi khám phá môi trường, tương tác với NPC, làm nhiệm vụ và dùng mini-game điều tra.
 
-## 3. CÔNG NGHỆ SỬ DỤNG VÀ ĐỐI CHIẾU YÊU CẦU
+## 3. Hai chế độ chơi và các thành phần
 
-| Thành phần | Yêu cầu từ Đề tài | Triển khai thực tế trong Dự án | Trạng thái |
-|---|---|---|---|
-| **Game Engine** | Pygame/Arcade (2D thuần Python) | **Pygame CE 2.5.2** (Python 3.12). Kiến trúc hướng sự kiện, hỗ trợ bàn phím, chuột, tỷ lệ màn hình linh hoạt. | **ĐẠT (100%)** |
-| **Web Runtime** | Đóng gói bằng Pygbag (WebAssembly) | **Pygbag 0.9.2** xuất bản ra WebAssembly, HTML5 Canvas, cầu nối JS Async Fetch. | **ĐẠT (100%)** |
-| **Backend API** | FastAPI cho Leaderboard, Analytics | **FastAPI 1.0.0** với 13+ endpoints, tài liệu OpenAPI Swagger tại `/docs`. | **ĐẠT (100%)** |
-| **Cơ sở dữ liệu** | Firebase / Supabase / PostgreSQL | **PostgreSQL** cấu hình qua SQLAlchemy + **Alembic migrations** (SQLite cho local dev). | **ĐẠT (100%)** |
-| **Xác thực & RBAC**| Đăng nhập & Phân quyền cơ bản | Mã hóa mật khẩu **Argon2** (`pwdlib`), **JWT Bearer Token**, phân quyền **Player** và **Admin**. | **ĐẠT (100%)** |
-| **Triển khai Web** | Deployed online (có URL truy cập) | Đã sẵn sàng script: `render.yaml` (Backend + DB) và `publish_pages.ps1` (Cloudflare Pages). **Chưa kích hoạt trên cloud thực tế**. | **CHƯA ĐẠT (Cần cấp tài khoản Cloud)** |
+| Thành phần | Nói đơn giản là gì? | Nằm ở đâu? |
+|---|---|---|
+| Game chính | Màn hình, nút bấm, luồng đăng nhập/chiến dịch/kết quả | `game/main.py`, `game/ui.py` |
+| Mô phỏng máy trạm | Điều tra email, web, chat, tệp và cảnh báo như một máy tính công ty | `game/main.py` |
+| RPG đi cảnh | Nhân vật, va chạm, camera, phòng, NPC và tương tác | `game/rpg/` |
+| Nhiệm vụ và bằng chứng | Hội thoại, mục tiêu, bảng chứng cứ, sự kiện và tiến triển rủi ro | `game/rpg/dialogue.py`, `quest.py`, `evidence.py`, `events.py`, `threat.py` |
+| Mini-game | Công cụ thực hành phân tích email, URL, gói mạng và tệp đáng ngờ | `game/rpg/minigames/` |
+| Kịch bản | Nội dung chiến dịch, tình huống, manh mối và lựa chọn | `game/scenario_authoring.py`, `game/data/campaigns.json` |
+| API | Tài khoản, chiến dịch, phiên, quyết định, bảng xếp hạng và quản trị | `backend/app.py` |
+| Dữ liệu | Tài khoản, phiên, lựa chọn, điểm và tiến độ | `backend/models.py`, `backend/database.py` |
+| Nâng cấp cấu trúc dữ liệu | Lịch sử thay đổi bảng dữ liệu | `database/migrations/`, Alembic |
+| Đưa game lên web | Dựng WebAssembly và các bước xuất bản | `deployment/` |
+| Kiểm tra | Kiểm thử logic, giao diện, API và luồng RPG | `tests/`, `deployment/*smoke.py` |
 
----
+### Luồng tin cậy khi ra quyết định
 
-## 4. MỨC ĐỘ HOÀN THÀNH DỰ ÁN (COMPLIANCE MATRIX)
+```mermaid
+sequenceDiagram
+    actor N as Người chơi
+    participant G as Game
+    participant API as Máy chủ API
+    participant DB as Cơ sở dữ liệu
+    N->>G: Xem bằng chứng, chọn hành động
+    G->>API: Gửi mã lựa chọn và mã phiên
+    API->>API: Kiểm tra đăng nhập, chủ phiên, bằng chứng
+    API->>API: Tự tính điểm và bước tiếp theo
+    API->>DB: Lưu lựa chọn, điểm, tiến độ
+    DB-->>API: Đã lưu
+    API-->>G: Trả kết quả và bài học
+    G-->>N: Hiển thị phản hồi
+```
 
-### 4.1. Bảng đánh giá chi tiết theo tiêu chí nghiệm thu
+Điểm quan trọng: API là bên quyết định điểm và nhánh tiếp theo; game không được tự gửi điểm để máy chủ tin theo. API còn kiểm tra quyền sở hữu phiên và dùng khóa chống ghi nhận lặp khi một quyết định bị gửi lại.
 
-| Tiêu chí | Trọng số | Tình trạng | Chi tiết thực tế |
-|---|---|---|---|
-| **Kịch bản & Bài toán** | 25% | **100% ĐẠT** | Đầy đủ 5/5 chủ đề (phishing, wifi, mật khẩu, social engineering, sự cố dữ liệu); 35 tình huống phân nhánh có hậu quả và giải thích bài học. |
-| **Hệ thống Điểm CIA & Lỗi học** | 15% | **100% ĐẠT** | 4 chỉ số CIA + Hygiene, điểm rủi ro, phân loại lỗi thường gặp, dashboard tiến độ cá nhân và bảng xếp hạng. |
-| **UI/UX & Trải nghiệm Game** | 20% | **100% ĐẠT** | 12 màn hình đồ họa hoàn chỉnh, mô phỏng máy trạm NexaTech với 6 ứng dụng, font tiếng Việt Be Vietnam Pro hiển thị sắc nét. |
-| **Backend, Auth & RBAC** | 15% | **100% ĐẠT** | FastAPI đầy đủ tính năng: đăng ký, đăng nhập, JWT, Argon2, Player/Admin RBAC, idempotency key chống gian lận. |
-| **Kiểm thử tự động (Testing)** | 10% | **100% ĐẠT** | 14/14 bài test `pytest` thành công (đồ thị kịch bản, điểm số, UI rendering, API authentication, session ownership). |
-| **Triển khai Online (Deployment)** | 15% | **20% (Chưa hoàn tất)** | Bản dựng WebAssembly đã tạo cục bộ (`game/build/web/`), blueprint `render.yaml` và Cloudflare Pages sẵn sàng. **Chưa có URL HTTPS online công khai do thiếu tài khoản dịch vụ cloud**. |
+## 4. Quy mô nội dung và chấm điểm
 
-**TỔNG THỂ MỨC ĐỘ HOÀN THÀNH:** **88% – 90%**
+- **5 chiến dịch**, **35 tình huống**, **105 lựa chọn**, **105 manh mối** trong dữ liệu kịch bản hiện tại.
+- Mỗi tình huống có manh mối và phương án xử lý; luồng kịch bản có thể phân nhánh và có kết thúc.
+- Điểm gồm 4 mặt: bảo mật thông tin (**30%**), toàn vẹn (**25%**), khả dụng (**20%**) và vệ sinh bảo mật (**25%**).
+- Chỉ số được giới hạn từ 0 đến 100. Xếp hạng: **S** từ 90, **A** từ 80, **B** từ 70, **C** từ 55, thấp hơn là **D**.
+- Có kiểm tra đồ thị kịch bản để phát hiện nhánh sai, tình huống không tới được hoặc kết thúc không hợp lệ.
 
-### 4.2. Điểm mạnh nổi bật của dự án
-1. **Thiết kế chuẩn kỹ thuật phần mềm:** Tách bạch hoàn toàn logic game và API nghiệp vụ. Điểm số và tiến trình được bảo vệ tuyệt đối ở phía server (Server-side validation).
-2. **Kịch bản chuyên sâu và thực tế:** Nội dung bằng tiếng Việt chuẩn mực, chi tiết các dấu hiệu kỹ thuật (tên miền typo squatting, header email, URL rút gọn, mã độc, social pretexting).
-3. **Mô phỏng máy trạm sinh động:** Người chơi không chỉ trả lời câu hỏi trắc nghiệm đơn thuần mà phải mở ứng dụng, tìm kiếm chứng cứ để giải quyết vụ việc.
-4. **Hệ thống kiểm thử toàn diện:** Bao gồm kiểm thử đơn vị, kiểm thử tích hợp API và script kiểm tra trình duyệt tự động với Playwright.
+## 5. Tài khoản, bảo mật và lưu trữ
 
-### 4.3. Nút thắt còn tồn đọng để nghiệm thu 100%
-Đề tài có quy định rõ ràng:
-> *"Yêu cầu tối thiểu: sản phẩm web/app hoàn chỉnh — deployed online (có URL truy cập)... Không chấp nhận: demo notebook, script CLI, prototype chỉ chạy localhost."*
+- Tài khoản được xác thực bằng mật khẩu băm Argon2 và token JWT có hạn sử dụng.
+- Hai vai trò chính: người chơi và quản trị viên. Tài khoản đăng ký công khai là người chơi; tài khoản quản trị được khởi tạo từ cấu hình môi trường.
+- Cổng API hỗ trợ hồ sơ, tiến độ, bảng xếp hạng, thống kê và thao tác bật/tắt người dùng, chiến dịch, tình huống dành cho quản trị viên.
+- Khi phát triển cục bộ, mặc định dùng SQLite. Cấu hình production yêu cầu PostgreSQL, khóa ký, origin được phép và thông tin khởi tạo quản trị viên.
+- Alembic quản lý schema. `render.yaml` mô tả dịch vụ API; script dựng web và xuất bản Pages nằm trong `deployment/`.
 
-Hiện tại:
-- Dự án **KHÔNG PHẢI** là notebook hay script CLI.
-- Nhưng dự án **VẪN ĐANG LÀ PROTOTYPE CHẠY TRÊN LOCALHOST** vì chưa được đẩy lên cloud hosting thực tế.
-- **Nguyên nhân:** Dự án chưa được cấp tài khoản / quyền truy cập vào các nền tảng đám mây (Render, Cloudflare, Supabase, Vercel hoặc Fly.io) và chuỗi kết nối PostgreSQL production.
+## 6. Bản đồ thư mục
 
----
+```text
+CyberGuard/
+├── game/                  Game Pygame, UI, kịch bản và RPG
+│   ├── data/              Dữ liệu 5 chiến dịch
+│   └── rpg/minigames/     4 mini-game điều tra
+├── backend/               API, xác thực, quy tắc phiên chơi
+├── database/migrations/   Lịch sử cấu trúc cơ sở dữ liệu
+├── deployment/            Dựng WebAssembly, xuất bản, kiểm tra trình duyệt
+├── tests/                 Kiểm thử tự động
+├── docs/                  Sơ đồ kiến trúc và mô tả API
+├── assets/                Hình ảnh dùng chung
+├── UI_screen/             Tư liệu thiết kế giao diện
+└── reports/               Báo cáo dự án và kết quả công việc
+```
 
-## 5. KẾ HOẠCH HÀNH ĐỘNG ĐỂ HOÀN TẤT DỰ ÁN (100% ACCEPTANCE)
+## 7. Trạng thái có thể kết luận từ mã nguồn
 
-Để dự án đạt nghiệm thu tuyệt đối (100%), chỉ cần thực hiện 3 bước triển khai sau:
+| Hạng mục | Kết luận sau khi rà soát |
+|---|---|
+| Game máy tính | Có mã nguồn Pygame CE và luồng chiến dịch/điều tra |
+| Chơi trên trình duyệt | Có cấu hình và script dựng Pygbag/WebAssembly; cần URL API HTTPS khi dựng bản triển khai |
+| API và lưu trữ | Có FastAPI, SQLAlchemy, Alembic; SQLite cho local và cấu hình bắt buộc PostgreSQL khi production |
+| Nội dung | Dữ liệu có 5 chiến dịch, 35 tình huống, 105 lựa chọn và 105 manh mối |
+| Chế độ RPG | Có hệ thống đi cảnh, nhiệm vụ, hội thoại, NPC, bằng chứng và 4 mini-game |
+| Kiểm thử | Có nhiều bộ test và script kiểm tra trình duyệt; báo cáo này không chạy lại test nên không xác nhận kết quả mới nhất |
+| Phát hành công khai | Có cấu hình/script triển khai; trong mã nguồn đã rà soát không thấy bằng chứng xác nhận game/API hiện có URL công khai đang hoạt động |
 
-1. **Bước 1: Khởi tạo PostgreSQL & Deploy Backend lên Cloud**
-   - Đăng ký dịch vụ PostgreSQL (Render, Supabase, Neon hoặc Railway).
-   - Triển khai dịch vụ FastAPI lên Render (dùng file `render.yaml` có sẵn) hoặc Fly.io/Railway với biến môi trường `DATABASE_URL` và `SECRET_KEY`.
-   - Lấy URL HTTPS backend công khai (ví dụ: `https://cyberguard-api.onrender.com`).
+**Lưu ý về báo cáo cũ:** `PROJECT_REPORT.md` trước đây mô tả game chủ yếu là mô phỏng máy trạm và ghi trạng thái/điểm test theo một lần chạy cũ. Bản này thay thế phần tổng quan đó. Muốn biết test hiện tại có chạy qua hay không, cần chạy test riêng và ghi nhận log của lần chạy mới.
 
-2. **Bước 2: Build WebAssembly với API URL công khai**
-   - Chạy lệnh build với URL backend vừa tạo:
-     ```powershell
-     $env:GAME_API_URL = "https://<your-backend-domain>"
-     python deployment/build_web.py --deploy
-     ```
+## 8. Cách chạy thử trên máy cá nhân
 
-3. **Bước 3: Xuất bản giao diện Web lên Static Hosting**
-   - Triển khai thư mục `game/build/web/` lên Cloudflare Pages (dùng `publish_pages.ps1`), Vercel, Netlify hoặc GitHub Pages.
-   - Cấu hình domain web vào `ALLOWED_ORIGINS` của backend API.
-   - Kiểm tra trực tiếp trên trình duyệt từ URL công khai: Đăng ký -> Chọn chiến dịch -> Điều tra máy trạm -> Gửi quyết định -> Bảng xếp hạng.
+Cần Python 3.12 và cài dependencies từ `dev-requirements.txt`. Tạo `.env` từ `.env.example` và đặt `SECRET_KEY` riêng trước khi dùng đăng nhập cục bộ.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r dev-requirements.txt
+Copy-Item .env.example .env
+```
+
+Mở một cửa sổ PowerShell để chạy API:
+
+```powershell
+alembic upgrade head
+uvicorn backend.app:app --host 127.0.0.1 --port 8001
+```
+
+Mở cửa sổ khác để chạy game:
+
+```powershell
+python game\main.py
+```
+
+API có tài liệu tương tác tại `http://127.0.0.1:8001/docs`. Nếu muốn chơi bản trình duyệt cục bộ, xem hướng dẫn trong `README.md` và dùng script `deployment/build_web.py`.
+
+## 9. Việc còn cần làm để người khác chơi online
+
+1. Cấp/cấu hình PostgreSQL production và các biến môi trường bí mật.
+2. Đưa API lên hosting, cấu hình HTTPS và origin của website.
+3. Dựng game WebAssembly với `GAME_API_URL` trỏ tới API HTTPS.
+4. Xuất bản thư mục web lên static hosting.
+5. Mở URL công khai để kiểm tra đăng nhập, chơi một nhiệm vụ, lưu kết quả và đọc bảng xếp hạng.
+
+**Kết luận dễ nhớ:** Phần sản phẩm và đường triển khai đã có trong dự án; bước phát hành chỉ được coi là hoàn tất sau khi URL công khai hoạt động và được kiểm tra đầu cuối.

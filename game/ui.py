@@ -20,8 +20,21 @@ MUTED = (142, 160, 180)
 LINE = (40, 67, 88)
 
 
-@lru_cache(maxsize=64)
 def font(size: int, bold: bool = False, mono: bool = False):
+    if not pygame.font.get_init():
+        pygame.font.init()
+        _cached_font.cache_clear()
+    try:
+        f = _cached_font(size, bold, mono)
+        f.get_height()
+        return f
+    except pygame.error:
+        _cached_font.cache_clear()
+        return _cached_font(size, bold, mono)
+
+
+@lru_cache(maxsize=64)
+def _cached_font(size: int, bold: bool = False, mono: bool = False):
     return pygame.font.Font(str(font_file(bold)), size)
 
 

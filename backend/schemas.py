@@ -26,3 +26,15 @@ class SessionCreate(BaseModel):
 
 class DecisionRequest(BaseModel):
     choice_id: str = Field(min_length=3, max_length=96)
+
+
+class RpgResultRequest(BaseModel):
+    campaign_id: str = Field(min_length=2, max_length=48)
+    choice_id: str = Field(min_length=3, max_length=96)
+    score: int = Field(ge=0, le=100)
+    rank: str = Field(min_length=1, max_length=4)
+    scores: dict[str, int] = Field(default_factory=dict)
+    clues_inspected: list[str] = Field(default_factory=list)
+    risk: int = 0
+    mistakes: int = 0
+

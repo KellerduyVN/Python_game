@@ -32,9 +32,13 @@ else:
 import pygame
 
 try:
-    from game.api import ApiClient, ApiError
+    from game.api import ApiClient, ApiError, get_clipboard_text
 except ImportError:
-    from api import ApiClient, ApiError
+    from api import ApiClient, ApiError, get_clipboard_text
+try:
+    from game.rules import security_rank
+except ImportError:
+    from rules import security_rank
 from ui import (AMBER, BASE, CYAN, GREEN, H, LINE, MUTED, PANEL, PANEL_ALT, RED,
                 VOID, W, WHITE, background, button, draw_text, hud, meter, panel, paragraph)
 
@@ -101,6 +105,11 @@ class CyberGuard:
         self.tutorial_tab = 0
         self.last_campaigns_refresh = 0
         self.rpg_scene = None
+        self.field_selected_all = False
+        try:
+            pygame.key.set_repeat(300, 35)
+        except Exception:
+            pass
 
     @property
     def display_name(self):
@@ -110,13 +119,22 @@ class CyberGuard:
     def score(self):
         if self.pending_result:
             return int(self.pending_result.get("score", 0))
-        return int(self.session.get("score", 0)) if self.session else 0
+        if self.session and self.session.get("score"):
+            return int(self.session.get("score", 0))
+        if self.campaigns:
+            return max((int(c.get("best_score", 0)) for c in self.campaigns), default=0)
+        return 0
 
     @property
     def rank(self):
         if self.pending_result:
             return self.pending_result.get("rank", "—")
-        return self.session.get("rank", "—") if self.session else "—"
+        if self.session and self.session.get("rank"):
+            return self.session.get("rank", "—")
+        sc = self.score
+        if sc > 0:
+            return security_rank(sc)
+        return "—"
 
     def add_button(self, rect, label, callback, enabled=True, accent=CYAN, size=16, align_left=False, selected=False):
         index = len(self.controls)
@@ -131,16 +149,38 @@ class CyberGuard:
     def add_field(self, rect, key, label, placeholder, masked=False):
         rect = pygame.Rect(rect)
         selected = self.active_field == key
+        is_all_selected = selected and getattr(self, "field_selected_all", False)
         panel(self.canvas, rect, (7, 14, 29), CYAN if selected else (48, 71, 92), cut=6, active=selected)
         draw_text(self.canvas, label.upper(), rect.x+13, rect.y+7, 10, MUTED, True, mono=True)
         value = self.user_fields[key]
         shown = "•" * len(value) if masked else value
-        draw_text(self.canvas, shown or placeholder, rect.x+13, rect.y+27, 15, WHITE if value else (83, 104, 124))
+
+        # Visual highlight when text is "bôi đen" (selected all)
+        if is_all_selected and value:
+            tw = max(12, len(shown) * 9 + 8)
+            sel_w = min(tw, rect.w - 52)
+            sel_box = pygame.Rect(rect.x + 11, rect.y + 24, sel_w, 24)
+            pygame.draw.rect(self.canvas, (20, 80, 150), sel_box, border_radius=3)
+            pygame.draw.rect(self.canvas, CYAN, sel_box, width=1, border_radius=3)
+            draw_text(self.canvas, shown, rect.x+13, rect.y+27, 15, WHITE)
+        else:
+            draw_text(self.canvas, shown or placeholder, rect.x+13, rect.y+27, 15, WHITE if value else (83, 104, 124))
+
+        # Field click handler
+        def _activate(k=key):
+            if self.active_field != k:
+                self.active_field = k
+                self.field_selected_all = False
+        self.controls.append((rect, _activate))
+
+        # Clear button [✕] - appended AFTER rect so reversed(controls) checks it FIRST
         if selected and value:
-            clear_rect = pygame.Rect(rect.right - 28, rect.y + 18, 20, 20)
-            draw_text(self.canvas, "✕", clear_rect.centerx, clear_rect.centery, 12, MUTED, align="center")
-            self.controls.append((clear_rect, lambda key=key: self.user_fields.update({key: ""})))
-        self.controls.append((rect, lambda key=key: setattr(self, "active_field", key)))
+            clear_rect = pygame.Rect(rect.right - 36, rect.y + 12, 28, 32)
+            draw_text(self.canvas, "✕", clear_rect.centerx, clear_rect.centery, 13, AMBER, align="center")
+            def _clear(k=key):
+                self.user_fields[k] = ""
+                self.field_selected_all = False
+            self.controls.append((clear_rect, _clear))
 
     def logical_mouse(self, position=None):
         mx, my = position if position is not None else pygame.mouse.get_pos()
@@ -157,7 +197,15 @@ class CyberGuard:
         self.busy = True
         self.notice = "ĐANG KẾT NỐI MÁY CHỦ..."
         self.notice_error = False
-        asyncio.create_task(self._run_request(awaitable))
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(self._run_request(awaitable))
+        except RuntimeError:
+            try:
+                awaitable.close()
+            except Exception:
+                pass
+            self.busy = False
 
     async def _run_request(self, awaitable):
         try:
@@ -322,7 +370,8 @@ class CyberGuard:
     def back(self):
         route = {"login": "splash", "menu": "campaigns", "campaigns": "menu", "briefing": "campaigns",
                  "simulation": "briefing", "decision": "simulation", "feedback": "simulation",
-                 "results": "campaigns", "profile": "menu", "admin": "menu", "settings": "menu"}
+                 "results": "campaigns", "profile": "menu", "admin": "menu", "settings": "menu",
+                 "rpg": "campaigns"}
         target = route.get(self.scene)
         if target:
             self.scene = target
@@ -335,15 +384,49 @@ class CyberGuard:
             self.back()
             return
         if self.scene == "login" and self.active_field:
-            if event.key == pygame.K_BACKSPACE:
-                mods = pygame.key.get_mods()
-                if mods & (pygame.KMOD_CTRL | pygame.KMOD_META):
+            mods = pygame.key.get_mods() | getattr(event, "mod", 0)
+            is_ctrl = bool(mods & (pygame.KMOD_CTRL | pygame.KMOD_META))
+
+            # 1. Select All (Ctrl+A / Cmd+A)
+            if is_ctrl and event.key == pygame.K_a:
+                if self.user_fields[self.active_field]:
+                    self.field_selected_all = True
+                return
+
+            # 2. Paste (Ctrl+V / Cmd+V)
+            elif is_ctrl and event.key == pygame.K_v:
+                pasted = get_clipboard_text()
+                if pasted:
+                    limit = 128 if self.active_field == "password" else 64
+                    clean_paste = "".join(ch for ch in pasted if ch not in "\r\n\t")
+                    if getattr(self, "field_selected_all", False):
+                        self.user_fields[self.active_field] = clean_paste[:limit]
+                        self.field_selected_all = False
+                    else:
+                        cur = self.user_fields[self.active_field]
+                        self.user_fields[self.active_field] = (cur + clean_paste)[:limit]
+                return
+
+            # 3. Backspace
+            elif event.key == pygame.K_BACKSPACE:
+                if getattr(self, "field_selected_all", False):
+                    self.user_fields[self.active_field] = ""
+                    self.field_selected_all = False
+                elif is_ctrl:
                     self.user_fields[self.active_field] = ""
                 else:
                     self.user_fields[self.active_field] = self.user_fields[self.active_field][:-1]
+                return
+
+            # 4. Delete
             elif event.key == pygame.K_DELETE:
                 self.user_fields[self.active_field] = ""
+                self.field_selected_all = False
+                return
+
+            # 5. Return / Enter
             elif event.key == pygame.K_RETURN:
+                self.field_selected_all = False
                 if self.register_mode:
                     if self.active_field == "display_name":
                         self.active_field = "email"
@@ -356,13 +439,18 @@ class CyberGuard:
                         self.active_field = "password"
                     else:
                         self.run_async(self.authenticate())
+                return
+
+            # 6. Tab
             elif event.key == pygame.K_TAB:
+                self.field_selected_all = False
                 if self.register_mode:
                     order = ["display_name", "email", "password"]
                     idx = order.index(self.active_field) if self.active_field in order else 0
                     self.active_field = order[(idx + 1) % len(order)]
                 else:
                     self.active_field = "password" if self.active_field == "email" else "email"
+                return
             return
         if event.key in (pygame.K_TAB, pygame.K_DOWN, pygame.K_RIGHT):
             self.focus_index = (self.focus_index + 1) % max(1, len(self.controls))
@@ -383,10 +471,41 @@ class CyberGuard:
         try:
             from game.rpg.scene import RPGScene
             cid = self.selected_campaign.get("id", "phishing") if self.selected_campaign else "phishing"
+
+            def _on_rpg_complete(res):
+                async def _submit():
+                    try:
+                        choice_id = res["action"].get("id", f"{cid}-01-review")
+                        clues = list(self.rpg_scene.evidence_board.collected_clues.keys()) if self.rpg_scene else []
+                        await self.api.request("POST", "/sessions/rpg/complete", {
+                            "campaign_id": cid,
+                            "choice_id": choice_id,
+                            "score": int(res["score"]),
+                            "rank": str(res["rank"]),
+                            "scores": res["scores"],
+                            "clues_inspected": clues,
+                            "risk": int(res.get("risk_score", 0)),
+                            "mistakes": 0 if res["rank"] in ("S", "A") else 1
+                        })
+                        await self.refresh_campaigns()
+                        self.notice = f"ĐÃ LƯU TIẾN ĐỘ VÀO HỒ SƠ: {res['score']} ĐIỂM (HẠNG {res['rank']})"
+                        self.notice_error = False
+                    except Exception as e:
+                        import traceback
+                        traceback.print_exc()
+                        self.notice = f"Không thể lưu kết quả RPG lên máy chủ: {e}"
+                        self.notice_error = True
+                self.run_async(_submit())
+
+            def _on_rpg_return():
+                self.scene = "campaigns"
+                self.run_async(self.refresh_campaigns())
+
             self.rpg_scene = RPGScene(
                 api_client=self.api,
                 campaign_id=cid,
-                on_return_menu=lambda: setattr(self, "scene", "campaigns")
+                on_return_menu=_on_rpg_return,
+                on_mission_completed=_on_rpg_complete
             )
             self.scene = "rpg"
             self.notice = "ĐÃ VÀO CHẾ ĐỘ NHẬP VAI 2D RPG"
@@ -419,7 +538,11 @@ class CyberGuard:
         elif event.type == pygame.KEYDOWN:
             self.handle_key(event)
         elif event.type == pygame.TEXTINPUT and self.scene == "login" and self.active_field:
-            if len(self.user_fields[self.active_field]) < (128 if self.active_field == "password" else 64):
+            limit = 128 if self.active_field == "password" else 64
+            if getattr(self, "field_selected_all", False):
+                self.user_fields[self.active_field] = event.text[:limit]
+                self.field_selected_all = False
+            elif len(self.user_fields[self.active_field]) < limit:
                 self.user_fields[self.active_field] += event.text
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = self.logical_mouse(event.pos)

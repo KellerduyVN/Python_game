@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -20,6 +21,17 @@ window.CyberGuardStorage = window.CyberGuardStorage || {
         try { localStorage.removeItem(key); } catch(e) {}
     }
 };
+
+window.__last_pasted_text = window.__last_pasted_text || "";
+if (!window.__cyberguard_paste_installed) {
+    window.__cyberguard_paste_installed = true;
+    window.addEventListener("paste", function(e) {
+        try {
+            var text = (e.clipboardData || window.clipboardData).getData('text') || "";
+            if (text) { window.__last_pasted_text = text; }
+        } catch(err) {}
+    });
+}
 
 window.CyberGuardFetch = function* (url, method, headersJson, body, timeoutMs) {
     let result = null;
@@ -92,6 +104,78 @@ def api_base_url() -> str:
         except (OSError, ValueError):
             pass
     return "http://127.0.0.1:8001"
+
+
+def get_clipboard_text() -> str:
+    """Retrieve text from clipboard across WebAssembly Pygbag and Desktop OS."""
+    # 1. On Emscripten / WebAssembly (pygbag)
+    if sys.platform == "emscripten" or os.name == "emscripten":
+        try:
+            import platform
+            platform.window.eval(_BROWSER_FETCH_BRIDGE)
+            text = getattr(platform.window, "__last_pasted_text", "")
+            if text:
+                platform.window.__last_pasted_text = ""
+                return str(text)
+            p_text = platform.window.prompt("Dán tài khoản / mật khẩu (Ctrl+V rồi nhấn OK):", "")
+            if p_text:
+                return str(p_text)
+        except Exception:
+            pass
+        return ""
+
+    # 2. Try pygame.scrap
+    try:
+        import pygame
+        import pygame.scrap
+        if not pygame.scrap.get_init():
+            try:
+                pygame.scrap.init()
+            except Exception:
+                pass
+        if pygame.scrap.get_init():
+            t = pygame.scrap.get_text()
+            if t:
+                return str(t)
+    except Exception:
+        pass
+
+    # 3. Windows ctypes
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            u = ctypes.windll.user32
+            k = ctypes.windll.kernel32
+            if u.OpenClipboard(None):
+                try:
+                    h = u.GetClipboardData(13)  # CF_UNICODETEXT
+                    if h:
+                        p = k.GlobalLock(h)
+                        if p:
+                            try:
+                                s = ctypes.c_wchar_p(p).value
+                                if s:
+                                    return s
+                            finally:
+                                k.GlobalUnlock(h)
+                finally:
+                    u.CloseClipboard()
+        except Exception:
+            pass
+
+    # 4. Tkinter fallback
+    try:
+        import tkinter
+        tk = tkinter.Tk()
+        tk.withdraw()
+        s = tk.clipboard_get()
+        tk.destroy()
+        if s:
+            return str(s)
+    except Exception:
+        pass
+
+    return ""
 
 
 class ApiClient:

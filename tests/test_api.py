@@ -110,3 +110,55 @@ def test_admin_can_view_analytics_and_manage_scenario_status():
         scenario_id = scenarios[0]["id"]
         assert client.patch(f"/admin/scenarios/{scenario_id}/enabled?enabled=false", headers=headers).status_code == 200
         assert client.patch(f"/admin/scenarios/{scenario_id}/enabled?enabled=true", headers=headers).status_code == 200
+
+
+def test_rpg_session_complete_persists_score_and_leaderboard():
+    suffix = uuid4().hex[:10]
+    email = f"rpg-{suffix}@example.com"
+    with TestClient(app) as client:
+        # 1. Register new player
+        reg = client.post("/auth/register", json={
+            "email": email, "password": "secure-demo-password-2026", "display_name": f"RPG Hero {suffix[:4]}"
+        })
+        assert reg.status_code == 201
+        token = reg.json()["access_token"]
+        auth = {"Authorization": f"Bearer {token}"}
+
+        # 2. Initially campaigns are not completed
+        camps = client.get("/campaigns", headers=auth).json()
+        assert camps[0]["id"] == "phishing" and camps[0]["completed"] is False
+        assert camps[1]["unlocked"] is False
+
+        # 3. Submit RPG complete result
+        rpg_payload = {
+            "campaign_id": "phishing",
+            "choice_id": "phishing-01-review",
+            "score": 85,
+            "rank": "A",
+            "scores": {"confidentiality": 88, "integrity": 84, "availability": 80, "hygiene": 88},
+            "clues_inspected": ["return_path_mismatch", "spf_dkim_fail"],
+            "risk": 5,
+            "mistakes": 0
+        }
+        res = client.post("/sessions/rpg/complete", headers=auth, json=rpg_payload)
+        assert res.status_code == 200
+        assert res.json()["completed"] is True
+        assert res.json()["score"] == 85
+
+        # 4. Campaigns endpoint must show completed and unlock campaign 2
+        camps_after = client.get("/campaigns", headers=auth).json()
+        assert camps_after[0]["completed"] is True
+        assert camps_after[0]["best_score"] == 85
+        assert camps_after[1]["unlocked"] is True
+
+        # 5. Profile endpoint must reflect score and progress
+        prof = client.get("/profile", headers=auth).json()
+        assert prof["completed_campaigns"] >= 1
+        assert prof["best_score"] >= 85
+
+        # 6. Leaderboard must contain this player with best_score
+        board = client.get("/leaderboard", headers=auth).json()
+        match = next((row for row in board if row["display_name"] == f"RPG Hero {suffix[:4]}"), None)
+        assert match is not None
+        assert match["best_score"] == 85
+

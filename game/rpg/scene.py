@@ -30,10 +30,11 @@ from game.rules import composite_score, security_rank
 
 
 class RPGScene:
-    def __init__(self, api_client=None, campaign_id: str = "phishing", on_return_menu=None):
+    def __init__(self, api_client=None, campaign_id: str = "phishing", on_return_menu=None, on_mission_completed=None):
         self.api = api_client
         self.campaign_id = campaign_id
         self.on_return_menu = on_return_menu
+        self.on_mission_completed = on_mission_completed
 
         # Core Systems
         self.collision = CollisionSystem()
@@ -512,6 +513,12 @@ class RPGScene:
             q.is_completed = True
 
         self.events.show_toast(f"NHIỆM VỤ HOÀN TẤT! XẾP HẠNG: HẠNG {self.mission_result['rank']}", duration=6.0, color=COLOR_GREEN)
+        if self.on_mission_completed:
+            try:
+                self.on_mission_completed(self.mission_result)
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
 
     def handle_event(self, event: pygame.event.Event) -> bool:
         # 1. Modals handle first
