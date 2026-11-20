@@ -397,3 +397,57 @@ def test_cd05_mouse_and_keyboard_interaction():
     ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
     assert ir.submitted is True
     assert ir.is_system_restored is True
+
+
+def test_cd03_pbx_text_layout_and_no_typo():
+    """Verify CD-03 schedule info has no triple typo and labels are properly formatted."""
+    pbx = PbxVoipInspector()
+    for lbl, val in pbx.schedule_info:
+        assert "thoại thoại thoại" not in val, f"Typo found in {lbl}: {val}"
+        assert len(lbl) <= 20, f"Label too long: {lbl}"
+    # Draw Tab 1 and Tab 3 to verify clean rendering without exception
+    surf = pygame.Surface((1280, 720))
+    f_header = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+    pbx.open()
+    pbx.tab = "incoming"
+    pbx.draw(surf, f_header, f_title, f_body)
+    pbx.tab = "schedule"
+    pbx.draw(surf, f_header, f_title, f_body)
+
+
+def test_decision_window_per_campaign_and_click_hitboxes():
+    """Verify RPGScene decision mode renders campaign-specific options and handles clicks on 960x560 modal."""
+    from game.rpg.scene import RPGScene
+
+    campaign_topics = {
+        "phishing": "Báo cáo thư",
+        "account": "Thu hồi phiên lạ",
+        "impersonation": "Từ chối",
+        "wifi": "Ngắt mạng lạ",
+        "data-crisis": "Cô lập máy"
+    }
+
+    surf = pygame.Surface((1280, 720))
+
+    for c_id, expected_keyword in campaign_topics.items():
+        scene = RPGScene(campaign_id=c_id)
+        scene.decision_mode = True
+        # Draw decision window
+        scene.draw(surf)
+
+        # Test mouse click on Option 1 (Green/Recommended)
+        modal_x = (1280 - 960) // 2
+        modal_y = (720 - 560) // 2
+        # Card 0 center
+        click_x = modal_x + 30 + 450
+        click_y = modal_y + 82 + 55
+        click_event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(click_x, click_y))
+        handled = scene.handle_event(click_event)
+        assert handled is True
+        assert scene.decision_mode is False
+        assert scene.mission_completed is True
+        assert scene.mission_result is not None
+        assert expected_keyword in scene.mission_result["action"]["title"]
+

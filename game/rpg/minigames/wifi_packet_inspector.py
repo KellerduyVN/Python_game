@@ -487,11 +487,11 @@ class PacketAnalyzer:
         else:
             surface.blit(f_body.render("Đối chiếu AP, lọc gói tin và chọn biện pháp rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 56))
 
-        # Finalize button
-        btn_sub = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 380, 440, 50)
+        # Finalize button (Widened to 640px so label fits with generous padding)
+        btn_sub = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 372, 640, 52)
         can_sub = bool(self.chosen_remediation and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (20, 30, 44), btn_sub, border_radius=6)
-        pygame.draw.rect(surface, COLOR_GREEN if can_sub else (30, 48, 72), btn_sub, width=2, border_radius=6)
+        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
         lbl = "ĐÃ HOÀN TẤT KHẮC PHỤC" if self.submitted else "XÁC NHẬN BÁO CÁO MẠNG WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))

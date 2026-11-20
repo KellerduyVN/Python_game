@@ -83,10 +83,12 @@ def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
 | **CD-02: IAM Manager** | Tab 1 (Sessions) | Tiêu đề tràn mép phải, Tab 1 đè Tab 2, tên thiết bị đè IP Tor | Rút gọn tiêu đề, rút gọn nhãn tab, căn lề cột IP `x+250` | **PASSED** |
 | **CD-02: IAM Manager** | Tab 2 (Timeline) | 9 sự kiện đè khung gợi ý đáy, văn bản gợi ý bị cắt cụt mép phải | Giảm bước dòng 30px, tích hợp `wrap_text` tự động ngắt dòng | **PASSED** |
 | **CD-02: IAM Manager** | Tab 4 (Actions) | Checkbox và nút Áp dụng không nhận click; phím 1, 2 không nhận | Đăng ký `_clickables`, phím `1`, `2` toggle checkbox, `Enter` nộp kết quả | **PASSED** |
-| **CD-03: PBX Inspector** | Tab 2 & 3 | Lệch hitbox nút gắn cờ và nút đối chiếu 23px | Đăng ký `_clickables`, hỗ trợ phím `Space` và click chuột tức thì | **PASSED** |
+| **CD-03: PBX Inspector** | Tab 1 (Metadata) | Hint text đè nút "Sang Định Tuyến SIP", nhãn `CLAIMED_IDENTITY` dính vào giá trị | Tách nhãn tiếng Việt (`DANH XƯNG:` ở `x+30`, giá trị ở `x+200`), rút gọn hint tránh xa nút | **PASSED** |
+| **CD-03: PBX Inspector** | Tab 2 & 3 | Lệch hitbox; nhãn dính giá trị, typo lặp từ "thoại thoại thoại", giá trị tràn viền | Đăng ký `_clickables`, chuẩn hóa nhãn ngắn gọn, sửa typo, giữ trọn nội dung trong viền | **PASSED** |
 | **CD-03: PBX Inspector** | Tab 4 (Verify) | Lệch hitbox 33px, không nhận phím 1, 2, 3 và Enter | Đăng ký `_clickables`, phím `1, 2, 3` chọn hành động, `Enter` nộp | **PASSED** |
+| **CD-01..05: RPG Decision** | Màn hình [D] | Nội dung bị hardcode CD-01 cho tất cả các CD khác; tiêu đề tràn viền phải modal | Phân bổ thẻ quyết định theo `campaign_id`, mở rộng modal 960x560, đồng bộ hitbox chuột | **PASSED** |
 | **CD-04: Wi-Fi Inspector** | Tab 1, 2, 3, 4 | Lệch hitbox bộ lọc và danh sách gói tin, không nhận phím tắt | Đăng ký `_clickables` toàn bộ card và bộ lọc, bổ sung phím `1..4`, `Space`, `Enter` | **PASSED** |
-| **CD-05: IR Console** | Tab 2, 3, 4 | Lệch hitbox nút cô lập, nút diệt malware và thẻ chọn bản sao lưu 33px | Đăng ký `_clickables`, phím `1, 2, 3` chọn Backup `BK-002`, `Enter` khôi phục | **PASSED** |
+| **CD-05: IR Console** | Tab 1, 2, 3, 4 | Nút khôi phục hẹp 440px tràn chữ, hint đè nút next; lệch hitbox nút cô lập | Mở rộng nút lên 640px, rút gọn hint, đăng ký `_clickables`, phím `1, 2, 3`, `Enter` khôi phục | **PASSED** |
 
 ---
 
@@ -97,7 +99,7 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-**Kết quả:**
+**Kết quả:** 92/92 tests PASSED (100%), bao gồm cả 12 automated tests kiểm thử chi tiết giao diện minigame và màn hình quyết định đa chiến dịch.
 - `tests/test_minigames_redesign.py`: **10/10 PASSED** (Bao gồm 5 test chu trình logic và 5 test tương tác chuột/bàn phím chuyên sâu).
 - `tests/test_campaign_hud_isolation.py`: **8/8 PASSED** (Kiểm tra cách ly NPC, Prop, Dialogue của 5 chiến dịch).
 - `tests/test_rpg_campaigns.py`: **6/6 PASSED** (Kiểm tra hành trình điều tra CD-01 đến CD-05).

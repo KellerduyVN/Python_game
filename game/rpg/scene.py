@@ -940,10 +940,10 @@ class RPGScene:
                     return True
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mx, my = event.pos
-                modal_x = (SCREEN_WIDTH - 840) // 2
-                modal_y = (SCREEN_HEIGHT - 500) // 2
+                modal_x = (SCREEN_WIDTH - 960) // 2
+                modal_y = (SCREEN_HEIGHT - 560) // 2
                 for i in range(3):
-                    btn_r = pygame.Rect(modal_x + 30, modal_y + 95 + i * 115, 780, 95)
+                    btn_r = pygame.Rect(modal_x + 30, modal_y + 82 + i * 130, 900, 115)
                     if btn_r.collidepoint(mx, my):
                         self.make_decision(i)
                         return True
@@ -1145,7 +1145,7 @@ class RPGScene:
         dim.fill((0, 0, 0, 190))
         surface.blit(dim, (0, 0))
 
-        modal_w, modal_h = 840, 500
+        modal_w, modal_h = 960, 560
         modal_x = (SCREEN_WIDTH - modal_w) // 2
         modal_y = (SCREEN_HEIGHT - modal_h) // 2
 
@@ -1155,23 +1155,59 @@ class RPGScene:
         pygame.draw.rect(surface, (30, 55, 90), (modal_x, modal_y, modal_w, modal_h), width=2, border_radius=6)
         pygame.draw.line(surface, COLOR_AMBER, (modal_x + 10, modal_y), (modal_x + 360, modal_y), 3)
 
-        # Header
-        h_s = self.font_header.render("QUYẾT ĐỊNH ỨNG PHÓ SỰ CỐ AN NINH MẠNG (INCIDENT RESPONSE)", True, COLOR_AMBER)
-        surface.blit(h_s, (modal_x + 30, modal_y + 20))
+        # Header - using font_title for clean presentation within boundaries
+        h_s = self.font_title.render("QUYẾT ĐỊNH ỨNG PHÓ SỰ CỐ AN NINH MẠNG (INCIDENT RESPONSE)", True, COLOR_AMBER)
+        surface.blit(h_s, (modal_x + 30, modal_y + 18))
         sub_s = self.font_body.render("Dựa trên bằng chứng đã thu thập, chọn phương án hành động chính xác:", True, COLOR_CYAN)
-        surface.blit(sub_s, (modal_x + 30, modal_y + 55))
+        surface.blit(sub_s, (modal_x + 30, modal_y + 48))
 
-        options = [
-            ("1. BÁO CÁO THƯ & CHẶN TÊN MIỀN GIẢ MẠO [KHUYẾN NGHỊ]",
-             "Quy trình chuẩn SOC: Cách ly thư, cập nhật blacklist DNS, bảo vệ tài khoản của Minh 100%."),
-            ("2. XÁC MINH NỘI BỘ RỒI MỚI CÔ LẬP THƯ",
-             "Chần chừ mất thời gian, tạo cơ hội cho kẻ tấn công brute-force thử OTP."),
-            ("3. MỞ LIÊN KẾT ĐỂ TỰ KIỂM TRA VÀ THỬ NHẬP MÃ OTP",
-             "RỦI RO CAO: Kẻ tấn công đánh cắp mã OTP ngay lập tức và chiếm quyền tài khoản!")
-        ]
+        campaign_decision_cards = {
+            "phishing": [
+                ("1. BÁO CÁO THƯ & CHẶN TÊN MIỀN GIẢ MẠO [KHUYẾN NGHỊ]",
+                 "Quy trình chuẩn SOC: Cách ly thư, cập nhật blacklist DNS, bảo vệ tài khoản kế toán 100%."),
+                ("2. XÁC MINH NỘI BỘ RỒI MỚI CÔ LẬP THƯ",
+                 "Chần chừ mất thời gian, tạo cơ hội cho kẻ tấn công brute-force thử mã xác thực OTP."),
+                ("3. MỞ LIÊN KẾT ĐỂ TỰ KIỂM TRA VÀ THỬ NHẬP MÃ OTP",
+                 "RỦI RO CAO: Kẻ tấn công đánh cắp mã OTP ngay lập tức và chiếm đoạt hoàn toàn tài khoản!")
+            ],
+            "account": [
+                ("1. THU HỒI PHIÊN LẠ & ĐỔI MẬT KHẨU KÈM NUMBER MATCHING [KHUYẾN NGHỊ]",
+                 "Quy trình chuẩn SOC: Ngắt các phiên Tor lạ, vô hiệu hóa credential rò rỉ, chặn đứng MFA Fatigue."),
+                ("2. XÁC MINH CHỦ TÀI KHOẢN QUA QUẢN LÝ RỒI MỚI GIỚI HẠN",
+                 "Bảo vệ tài khoản nhưng thủ tục kéo dài, tạo nguy cơ phiên lạ trích xuất dữ liệu nội bộ."),
+                ("3. CHẤP THUẬN YÊU CẦU MFA ĐỂ DỪNG THÔNG BÁO SPAM",
+                 "RỦI RO CAO: Kẻ tấn công vượt qua xác thực bước hai và truy cập trực tiếp hệ thống quản trị!")
+            ],
+            "impersonation": [
+                ("1. TỪ CHỐI DUYỆT CHI & XÁC MINH ĐỘC LẬP QUA DANH BẠ NỘI BỘ [KHUYẾN NGHỊ]",
+                 "Quy trình chuẩn SOC: Vô hiệu hóa đòn Pretexting, chặn số giả mạo SIP, bảo vệ 500 triệu đồng."),
+                ("2. TẠM GIỮ YÊU CẦU VÀ CHỜ QUẢN LÝ XÁC MINH THỦ CÔNG",
+                 "Tuân thủ quy trình an toàn nhưng xử lý chậm trễ, gây ách tắc công việc tạm thời."),
+                ("3. DUYỆT CHI 500 TRIỆU ĐỒNG VÀ ĐỌC OTP THEO LỆNH NGƯỜI GỌI",
+                 "RỦI RO CAO: Kẻ mạo danh chiếm đoạt tài sản công ty và chiếm quyền tài khoản kế toán!")
+            ],
+            "wifi": [
+                ("1. NGẮT MẠNG LẠ & BẬT ĐƯỜNG HẦM VPN DOANH NGHIỆP [KHUYẾN NGHỊ]",
+                 "Quy trình chuẩn SOC: Mã hóa 100% lưu lượng, chặn đứng đòn tấn công Evil Twin và nghe lén dữ liệu."),
+                ("2. DỪNG TRAO ĐỔI DỮ LIỆU RỒI XÁC MINH ĐIỂM TRUY CẬP VỚI IT",
+                 "Tránh được nguy cơ lộ lọt dữ liệu nhưng công việc từ xa bị tạm dừng chờ xác thực kỹ thuật."),
+                ("3. TIẾP TỤC TRUY CẬP VÀ ĐIỀN THÔNG TIN VÀO CỔNG CAPTIVE PORTAL LẠ",
+                 "RỦI RO CAO: Kẻ tấn công trên cùng mạng Wi-Fi nghe lén và đánh cắp toàn bộ thông tin đăng nhập!")
+            ],
+            "data-crisis": [
+                ("1. CÔ LẬP MÁY TRẠM & KHÔI PHỤC TỪ BẢN SAO LƯU OFFLINE SẠCH [KHUYẾN NGHỊ]",
+                 "Quy trình chuẩn SOC: Ngắt kết nối phân đoạn VLAN, diệt mã độc, phục hồi toàn vẹn hệ thống."),
+                ("2. ĐÀM PHÁN VÀ CHẤP NHẬN TRẢ TIỀN CHUỘC CHO TIN TẶC",
+                 "RỦI RO CAO: Không có gì bảo đảm lấy lại được dữ liệu và vi phạm chính sách bảo mật công ty."),
+                ("3. TẮT NGUỒN ĐỘT NGỘT TOÀN BỘ CỤM MÁY CHỦ CSDL",
+                 "RỦI RO CAO: Gây hỏng cấu trúc cơ sở dữ liệu và làm mất hoàn toàn dấu vết điều tra số học!")
+            ]
+        }
+
+        options = campaign_decision_cards.get(self.campaign_id, campaign_decision_cards["phishing"])
 
         for i, (title, desc) in enumerate(options):
-            card_rect = pygame.Rect(modal_x + 30, modal_y + 95 + i * 115, 780, 95)
+            card_rect = pygame.Rect(modal_x + 30, modal_y + 82 + i * 130, 900, 115)
             card_color = (20, 42, 35) if i == 0 else ((35, 30, 20) if i == 1 else (45, 18, 25))
             pygame.draw.rect(surface, card_color, card_rect, border_radius=4)
             border_c = COLOR_GREEN if i == 0 else (COLOR_AMBER if i == 1 else COLOR_RED)
@@ -1183,9 +1219,9 @@ class RPGScene:
 
             desc_lines = wrap_text(desc, self.font_body, card_rect.w - 32)
             for di, d_line in enumerate(desc_lines[:2]):
-                surface.blit(self.font_body.render(d_line, True, COLOR_WHITE), (card_rect.x + 16, card_rect.y + 42 + di * 22))
+                surface.blit(self.font_body.render(d_line, True, COLOR_WHITE), (card_rect.x + 16, card_rect.y + 45 + di * 24))
 
-        surface.blit(self.font_body.render("Nhấn phím [1], [2], [3] hoặc nhấp chuột để đưa ra quyết định.", True, COLOR_MUTED), (modal_x + 30, modal_y + 455))
+        surface.blit(self.font_body.render("Nhấn phím [1], [2], [3] hoặc nhấp chuột vào khung phương án để đưa ra quyết định.", True, COLOR_MUTED), (modal_x + 30, modal_y + 505))
 
     def _draw_mission_results(self, surface: pygame.Surface):
         res = self.mission_result

@@ -55,10 +55,10 @@ class PbxVoipInspector:
         # Executive Schedule Dossier
         self.schedule_info = [
             ("LÃNH ĐẠO:", "Phó Tổng Giám Đốc NexaTech"),
-            ("LỊCH TRÌNH HÔM NAY:", "Chuyến bay VN384 (Hà Nội → Tokyo Narita)"),
-            ("THỜI GIAN BAY:", "09:30 AM — 16:00 PM (Đang bay trên không phận quốc tế)"),
-            ("TRẠNG THÁI LIÊN LẠC:", "Chế độ trên máy bay (Không thể gọi điện thoại thoại thoại thông thường)"),
-            ("YÊU CẦU TÀI CHÍNH ERP:", "0 đề xuất chuyển tiền phát sinh trong ngày")
+            ("LỊCH TRÌNH:", "Chuyến bay VN384 (Hà Nội → Tokyo Narita)"),
+            ("THỜI GIAN:", "09:30 AM — 16:00 PM (Đang bay trên không phận quốc tế)"),
+            ("LIÊN LẠC:", "Chế độ máy bay (Không thể nghe gọi di động thông thường)"),
+            ("TÀI CHÍNH ERP:", "0 đề xuất chuyển tiền phát sinh trong ngày")
         ]
 
         # Clues
@@ -306,10 +306,20 @@ class PbxVoipInspector:
     def _draw_incoming(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("THÔNG TIN BẢN GHI CUỘC GỌI ĐẾN (INCOMING CALL METADATA)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
 
+        labels_map = {
+            "caller_id": "SỐ GỌI ĐẾN:",
+            "claimed_identity": "DANH XƯNG:",
+            "time": "THỜI ĐIỂM:",
+            "duration": "THỜI LƯỢNG:",
+            "status": "TÌNH TRẠNG:",
+            "urgency": "MỨC ĐỘ KHẨN:"
+        }
+
         y = box.y + 46
         for k, v in self.call_data.items():
-            surface.blit(f_title.render(f"{k.upper()}:", True, COLOR_MUTED), (box.x + 30, y))
-            surface.blit(f_title.render(v, True, COLOR_AMBER if "khẩn" in v or "8888" in v else COLOR_WHITE), (box.x + 240, y))
+            lbl = labels_map.get(k, f"{k.upper()}:")
+            surface.blit(f_title.render(lbl, True, COLOR_MUTED), (box.x + 30, y))
+            surface.blit(f_title.render(v, True, COLOR_AMBER if "khẩn" in v or "8888" in v else COLOR_WHITE), (box.x + 200, y))
             y += 30
 
         pygame.draw.line(surface, (28, 48, 76), (box.x + 20, y + 6), (box.right - 20, y + 6), 1)
@@ -337,7 +347,7 @@ class PbxVoipInspector:
         surface.blit(b_txt, b_txt.get_rect(center=btn_next.center))
         self._register_click(btn_next, lambda: setattr(self, "tab", "sip_trace"))
 
-        hint = f_body.render("💡 Kẻ tấn công dùng chiêu Pretexting gây áp lực tâm lý! Hãy sang Tab 2 để kiểm tra nguồn gốc số điện thoại.", True, COLOR_AMBER)
+        hint = f_body.render("💡 Dấu hiệu Pretexting! Bấm nút bên phải để sang Tab 2 kiểm tra SIP.", True, COLOR_AMBER)
         surface.blit(hint, (box.x + 20, box.bottom - 32))
 
     def _draw_sip_trace(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
@@ -366,7 +376,7 @@ class PbxVoipInspector:
         y = box.y + 52
         for l, v in self.schedule_info:
             surface.blit(f_title.render(l, True, COLOR_MUTED), (box.x + 30, y))
-            surface.blit(f_title.render(v, True, COLOR_AMBER if "VN384" in v or "0 đề xuất" in v else COLOR_WHITE), (box.x + 260, y))
+            surface.blit(f_title.render(v, True, COLOR_AMBER if "VN384" in v or "0 đề xuất" in v else COLOR_WHITE), (box.x + 200, y))
             y += 42
 
         # Check button
@@ -410,11 +420,11 @@ class PbxVoipInspector:
         else:
             surface.blit(f_body.render("Đối chiếu SIP Trace, Lịch trình lãnh đạo và chọn hành động rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 56))
 
-        # Finalize button
-        btn_sub = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 380, 440, 50)
+        # Finalize button (Widened to 640px so label fits with generous padding)
+        btn_sub = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 372, 640, 52)
         can_sub = bool(self.chosen_verification_action and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (20, 30, 44), btn_sub, border_radius=6)
-        pygame.draw.rect(surface, COLOR_CYAN if can_sub else (30, 48, 72), btn_sub, width=2, border_radius=6)
+        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
+        pygame.draw.rect(surface, COLOR_CYAN if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
         lbl = "ĐÃ HOÀN TẤT XÁC MINH" if self.submitted else "XÁC NHẬN BÁO CÁO LỪA ĐẢO & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))

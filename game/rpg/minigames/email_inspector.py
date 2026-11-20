@@ -377,7 +377,7 @@ class EmailHeaderInspector:
         surface.blit(b_txt, b_txt.get_rect(center=btn_next.center))
         self._register_click(btn_next, lambda: setattr(self, "tab", "headers"))
 
-        hint_surf = f_body.render("💡 Hãy bấm tab '2. Soi Raw Header' để đối chiếu xem Return-Path có khớp miền nexatech.com hay không!", True, COLOR_AMBER)
+        hint_surf = f_body.render("💡 Hãy bấm nút bên phải để sang Tab 2 soi chi tiết Return-Path và From!", True, COLOR_AMBER)
         surface.blit(hint_surf, (box.x + 20, box.bottom - 32))
 
     def _draw_headers(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
@@ -533,11 +533,11 @@ class EmailHeaderInspector:
         else:
             surface.blit(f_body.render("Hãy chọn Nhận định (A) và Hành động (B) ở trên rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 52))
 
-        # Finalize button
-        btn_fin = pygame.Rect(box.x + (box.w - 380) // 2, box.y + 375, 380, 48)
+        # Finalize button (Widened to 520px so label fits with generous padding)
+        btn_fin = pygame.Rect(box.x + (box.w - 520) // 2, box.y + 372, 520, 52)
         can_fin = bool(self.investigation_conclusion and self.chosen_action and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_fin else (20, 30, 44), btn_fin, border_radius=6)
-        pygame.draw.rect(surface, COLOR_CYAN if can_fin else (30, 48, 72), btn_fin, width=2, border_radius=6)
+        pygame.draw.rect(surface, (0, 110, 140) if can_fin else (22, 34, 52), btn_fin, border_radius=6)
+        pygame.draw.rect(surface, COLOR_CYAN if can_fin else (35, 55, 85), btn_fin, width=2, border_radius=6)
         lbl = "ĐÃ HOÀN TẤT ĐIỀU TRA" if self.submitted else "XÁC NHẬN KẾT LUẬN ĐIỀU TRA [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_fin or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_fin.center))

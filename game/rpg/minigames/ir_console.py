@@ -376,7 +376,7 @@ class MalwareSandbox:
         surface.blit(b_txt, b_txt.get_rect(center=btn_next.center))
         self._register_click(btn_next, lambda: setattr(self, "tab", "network"))
 
-        hint = f_body.render("⚠️ Hãy sang Tab 2 để ngắt kết nối máy trạm ACC-WS-021 trước khi mã độc chạm tới CSDL máy chủ!", True, COLOR_AMBER)
+        hint = f_body.render("⚠️ Hãy sang Tab 2 ngắt kết nối máy trạm trước khi mã độc chạm tới CSDL!", True, COLOR_AMBER)
         surface.blit(hint, (box.x + 20, box.bottom - 32))
 
     def _draw_network(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
@@ -462,7 +462,7 @@ class MalwareSandbox:
             surface.blit(f_body.render("Chọn bản sao lưu sạch BK-002 (Offline Cold Storage) rồi nhấn nút khôi phục [ENTER].", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 40))
 
         # Restore & Finalize button
-        btn_res = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 385, 440, 50)
+        btn_res = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 385, 640, 50)
         can_res = bool(self.selected_backup_id and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if can_res else (25, 30, 40), btn_res, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if can_res else (35, 45, 60), btn_res, width=2, border_radius=6)
