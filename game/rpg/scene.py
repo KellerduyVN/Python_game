@@ -22,6 +22,8 @@ from game.rpg.evidence import EvidenceBoard, EvidenceItem
 from game.rpg.events import EventDirector
 from game.rpg.threat import ThreatProgression
 from game.rpg.minigames.email_inspector import EmailHeaderInspector
+from game.rpg.minigames.iam_session_manager import IamSessionManager
+from game.rpg.minigames.pbx_inspector import PbxVoipInspector
 from game.rpg.minigames.url_scanner import UrlScanner
 from game.rpg.minigames.packet_analyzer import PacketAnalyzer
 from game.rpg.minigames.sandbox import MalwareSandbox
@@ -51,9 +53,11 @@ class RPGScene:
         self.events = EventDirector()
         self.threat = ThreatProgression()
 
-        # Mini-games
+        # Mini-games for CD-01 to CD-05
         self.email_inspector = EmailHeaderInspector(on_evidence_found=self._on_evidence_extracted)
-        self.url_scanner = UrlScanner(on_evidence_found=self._on_evidence_extracted)
+        self.iam_session_manager = IamSessionManager(on_evidence_found=self._on_evidence_extracted)
+        self.pbx_inspector = PbxVoipInspector(on_evidence_found=self._on_evidence_extracted)
+        self.url_scanner = self.iam_session_manager  # Synchronized with IAM session manager for CD-02
         self.packet_analyzer = PacketAnalyzer(on_evidence_found=self._on_evidence_extracted)
         self.malware_sandbox = MalwareSandbox(on_evidence_found=self._on_evidence_extracted)
 
@@ -231,13 +235,15 @@ class RPGScene:
         self.events.subscribe("ALARM", self._on_alarm_event)
 
     def _on_evidence_extracted(self, clue_dict: dict):
+        ev_id = clue_dict.get("id") or clue_dict.get("evidence_id") or "clue_item"
+        ev_title = clue_dict.get("display_label") or clue_dict.get("title") or "Bằng chứng điều tra"
         item = EvidenceItem(
-            evidence_id=clue_dict["id"],
-            title=clue_dict["display_label"],
-            category=clue_dict.get("app", "SOC"),
-            detail=clue_dict["detail"],
+            evidence_id=ev_id,
+            title=ev_title,
+            category=clue_dict.get("category", clue_dict.get("app", "SOC Forensics")),
+            detail=clue_dict.get("detail", ""),
             signal=clue_dict.get("signal", "CRITICAL"),
-            source_app=clue_dict.get("app", "SOC Forensics")
+            source_app=clue_dict.get("source_app", clue_dict.get("app", "SOC Forensics"))
         )
         added = self.evidence_board.add_evidence(item)
         if added:
@@ -677,17 +683,26 @@ class RPGScene:
                 if q and q.active_objective and q.active_objective.target_prop == "desk_minh":
                     self.quest_mgr.advance_objective()
             elif self.campaign_id == "account":
-                self.events.show_toast("Máy trạm của Minh: Đang nhận dồn dập thông báo MFA! Hãy nói chuyện với Minh hoặc ra Bàn SOC Terminal.", duration=4.0, color=COLOR_AMBER)
+                self.iam_session_manager.open()
+                self.events.show_toast("Máy trạm của Minh: Đang nhận dồn dập thông báo MFA! Mở IAM Session Manager để kiểm tra.", duration=4.0, color=COLOR_AMBER)
                 if q and q.active_objective and q.active_objective.target_prop == "desk_minh":
                     self.quest_mgr.advance_objective()
 
         elif prop.prop_id == "soc_terminal":
-            self.url_scanner.open()
+            if self.campaign_id == "account":
+                self.iam_session_manager.open()
+            elif self.campaign_id == "data-crisis":
+                self.malware_sandbox.tab = "network"
+                self.malware_sandbox.open()
+            else:
+                self.url_scanner.open()
             if q and q.active_objective and q.active_objective.target_prop == "soc_terminal":
                 self.quest_mgr.advance_objective()
 
         elif prop.prop_id == "reception_desk":
             if self.campaign_id == "impersonation":
+                self.pbx_inspector.tab = "sip_trace"
+                self.pbx_inspector.open()
                 call_ev = EvidenceItem(
                     evidence_id="impersonation_caller_id_spoof",
                     title="Nhật ký Tổng đài NexaPhone (Caller ID Giả mạo)",
@@ -697,17 +712,21 @@ class RPGScene:
                     source_app="NexaPhone PBX"
                 )
                 self.evidence_board.add_evidence(call_ev)
-                self.events.show_toast("ĐÃ TRÍCH XUẤT: Nhật ký Caller ID giả mạo từ Tổng đài", duration=3.5, color=COLOR_CYAN)
+                self.events.show_toast("ĐÃ MỞ TỔNG ĐÀI PBX: Kiểm tra định tuyến cuộc gọi giả mạo", duration=3.5, color=COLOR_CYAN)
                 if q and q.active_objective and q.active_objective.target_prop == "reception_desk":
                     self.quest_mgr.advance_objective()
                 if self.evidence_board.collected_count >= 2:
                     self.events.show_toast("ĐÃ XÁC MINH DANH TÍNH! Nhấn [D] để mở Bảng Quyết Định!", duration=5.0, color=COLOR_GREEN)
             else:
+                self.packet_analyzer.tab = "packets"
                 self.packet_analyzer.open()
                 if q and q.active_objective and q.active_objective.target_prop == "reception_desk":
                     self.quest_mgr.advance_objective()
 
         elif prop.prop_id == "exec_schedule_terminal":
+            if self.campaign_id == "impersonation":
+                self.pbx_inspector.tab = "schedule"
+                self.pbx_inspector.open()
             sched_ev = EvidenceItem(
                 evidence_id="impersonation_schedule_proof",
                 title="Lịch trình Đối chiếu Chéo của Ban Điều Hành",
@@ -717,7 +736,7 @@ class RPGScene:
                 source_app="Executive Calendar"
             )
             self.evidence_board.add_evidence(sched_ev)
-            self.events.show_toast("ĐÃ XÁC MINH: Phó TGĐ đang trên chuyến bay quốc tế!", duration=3.5, color=COLOR_GREEN)
+            self.events.show_toast("ĐÃ XÁC MINH: Phó TGĐ đang trên chuyến bay quốc tế VN384!", duration=3.5, color=COLOR_GREEN)
             if q and q.active_objective and q.active_objective.target_prop == "exec_schedule_terminal":
                 self.quest_mgr.advance_objective()
             if self.evidence_board.collected_count >= 2:
@@ -725,6 +744,8 @@ class RPGScene:
                 self.events.show_toast("ĐÃ ĐỦ BẰNG CHỨNG XÁC MINH! Nhấn [D] để ra quyết định!", duration=5.0, color=COLOR_GREEN)
 
         elif prop.prop_id == "ap_scanner_terminal":
+            self.packet_analyzer.tab = "spectrum"
+            self.packet_analyzer.open()
             ap_ev = EvidenceItem(
                 evidence_id="packet_rogue_bssid",
                 title="Điểm phát BSSID Giả mạo (Evil Twin AP)",
@@ -741,6 +762,10 @@ class RPGScene:
                 self.events.show_toast("ĐÃ BẮT TRỌN GÓI TIN! Nhấn [D] để ngắt kết nối mạng lạ và bật VPN!", duration=5.0, color=COLOR_GREEN)
 
         elif prop.prop_id in ("rack_1", "rack_2"):
+            if prop.prop_id == "rack_2":
+                self.malware_sandbox.tab = "backup"
+            else:
+                self.malware_sandbox.tab = "sandbox"
             self.malware_sandbox.open()
             if q and q.active_objective and q.active_objective.target_prop in ("rack_1", "rack_2"):
                 self.quest_mgr.advance_objective()
@@ -887,7 +912,11 @@ class RPGScene:
         # 1. Modals handle first
         if self.email_inspector.is_open:
             return self.email_inspector.handle_event(event)
-        if self.url_scanner.is_open:
+        if self.iam_session_manager.is_open:
+            return self.iam_session_manager.handle_event(event)
+        if self.pbx_inspector.is_open:
+            return self.pbx_inspector.handle_event(event)
+        if self.url_scanner.is_open and not self.iam_session_manager.is_open:
             return self.url_scanner.handle_event(event)
         if self.packet_analyzer.is_open:
             return self.packet_analyzer.handle_event(event)
@@ -996,6 +1025,8 @@ class RPGScene:
         any_modal_open = (
             self.dialogue.is_active or
             self.email_inspector.is_open or
+            self.iam_session_manager.is_open or
+            self.pbx_inspector.is_open or
             self.url_scanner.is_open or
             self.packet_analyzer.is_open or
             self.malware_sandbox.is_open or
@@ -1040,6 +1071,8 @@ class RPGScene:
         any_modal_open = (
             self.dialogue.is_active or
             self.email_inspector.is_open or
+            self.iam_session_manager.is_open or
+            self.pbx_inspector.is_open or
             self.url_scanner.is_open or
             self.packet_analyzer.is_open or
             self.malware_sandbox.is_open or
@@ -1092,7 +1125,10 @@ class RPGScene:
         self.quest_mgr.draw_journal_modal(surface, self.font_header, self.font_title, self.font_body, self.font_small)
         self.evidence_board.draw_board_modal(surface, self.font_header, self.font_title, self.font_body)
         self.email_inspector.draw(surface, self.font_header, self.font_title, self.font_body)
-        self.url_scanner.draw(surface, self.font_header, self.font_title, self.font_body)
+        self.iam_session_manager.draw(surface, self.font_header, self.font_title, self.font_body)
+        self.pbx_inspector.draw(surface, self.font_header, self.font_title, self.font_body)
+        if self.url_scanner.is_open and not self.iam_session_manager.is_open:
+            self.url_scanner.draw(surface, self.font_header, self.font_title, self.font_body)
         self.packet_analyzer.draw(surface, self.font_header, self.font_title, self.font_body)
         self.malware_sandbox.draw(surface, self.font_header, self.font_title, self.font_body)
 
