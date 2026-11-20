@@ -29,8 +29,9 @@ from game.rules import composite_score, security_rank
 
 
 class RPGScene:
-    def __init__(self, api_client=None, on_return_menu=None):
+    def __init__(self, api_client=None, campaign_id: str = "phishing", on_return_menu=None):
         self.api = api_client
+        self.campaign_id = campaign_id
         self.on_return_menu = on_return_menu
 
         # Core Systems
@@ -64,8 +65,20 @@ class RPGScene:
         # Setup Fonts
         self._init_fonts()
 
-        # Build initial mission: CD-01 ("MÃ OTP CUỐI CÙNG")
-        self._setup_cd01_mission()
+        # Build campaign mission
+        self._setup_mission(self.campaign_id)
+
+    def _setup_mission(self, campaign_id: str):
+        if campaign_id == "account":
+            self._setup_cd02_mission()
+        elif campaign_id == "impersonation":
+            self._setup_cd03_mission()
+        elif campaign_id == "wifi":
+            self._setup_cd04_mission()
+        elif campaign_id == "data-crisis":
+            self._setup_cd05_mission()
+        else:
+            self._setup_cd01_mission()
 
     def _init_fonts(self):
         pygame.font.init()
@@ -107,9 +120,93 @@ class RPGScene:
         # 3. Setup Camera bounds
         self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
         self.camera.snap_to(self.player.x)
-
-        # 4. Subscribe to Event Director
         self.events.subscribe("ALARM", self._on_alarm_event)
+
+    def _setup_cd02_mission(self):
+        linh = NPC("linh", "Linh — Trưởng nhóm SOC", "Người hướng dẫn", x=240, facing_right=True)
+        linh.has_quest = True
+        minh = NPC("minh", "Minh — Kế toán nội bộ", "Nạn nhân Rò rỉ", x=820, facing_right=False)
+        minh.state = STATE_WORKING
+        self.npc_mgr.add_npc(linh)
+        self.npc_mgr.add_npc(minh)
+
+        quest = Quest(
+            quest_id="cd02_main",
+            title="TÀI KHOẢN BỊ ĐE DỌA: RÒ RỈ MẬT KHẨU",
+            category="ACCOUNT SECURITY & CREDENTIALS",
+            description="Điều tra thông tin đăng nhập bị rò rỉ trên diễn đàn ngầm và kích hoạt xác thực đa yếu tố MFA.",
+            objectives=[
+                QuestObjective("obj_1", "Nhận cảnh báo từ Linh về việc phát hiện mật khẩu rò rỉ.", target_npc="linh"),
+                QuestObjective("obj_2", "Kiểm tra máy trạm tại Bàn SOC Terminal để soi URL đăng nhập.", target_prop="soc_terminal"),
+                QuestObjective("obj_3", "Thu thập bằng chứng và đưa ra quyết định thu hồi phiên truy cập.")
+            ]
+        )
+        self.quest_mgr.add_quest(quest)
+        self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
+        self.camera.snap_to(self.player.x)
+
+    def _setup_cd03_mission(self):
+        trang = NPC("trang", "Trang — Quản lý Vận hành", "Người yêu cầu gấp", x=400, facing_right=True)
+        trang.has_quest = True
+        self.npc_mgr.add_npc(trang)
+
+        quest = Quest(
+            quest_id="cd03_main",
+            title="KẺ GIẢ DANH: THAO TÚNG TÂM LÝ (PRETEXTING)",
+            category="SOCIAL ENGINEERING DEFENSE",
+            description="Phát hiện và ngăn chặn cuộc tấn công mạo danh ban điều hành đòi cấp quyền truy cập khẩn cấp.",
+            objectives=[
+                QuestObjective("obj_1", "Gặp Trang để xác minh cuộc gọi yêu cầu chuyển tiền/cấp mã OTP.", target_npc="trang"),
+                QuestObjective("obj_2", "Xác minh độc lập qua kênh phụ và đưa ra quyết định bảo vệ dữ liệu.")
+            ]
+        )
+        self.quest_mgr.add_quest(quest)
+        self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
+        self.camera.snap_to(self.player.x)
+
+    def _setup_cd04_mission(self):
+        if self.world.switch_room("corridor"):
+            self.player.x = 100
+        huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Hỗ trợ Mạng", x=800, facing_right=False)
+        huy.has_quest = True
+        self.npc_mgr.add_npc(huy)
+
+        quest = Quest(
+            quest_id="cd04_main",
+            title="MẠNG WI-FI NGUY HIỂM: ĐIỂM TRUY CẬP GIẢ MẠO",
+            category="NETWORK SECURITY & MITM",
+            description="Phát hiện điểm phát sóng Wi-Fi Evil Twin bắt trộm mật khẩu không mã hóa tại sảnh tiếp khách.",
+            objectives=[
+                QuestObjective("obj_1", "Gặp Huy tại Sảnh hành lang để phân tích lưu lượng Wi-Fi.", target_npc="huy"),
+                QuestObjective("obj_2", "Sử dụng Packet Analyzer để bắt gói tin unencrypted HTTP.", target_prop="reception_desk"),
+                QuestObjective("obj_3", "Ngắt kết nối mạng lạ và chuyển sang đường hầm VPN an toàn.")
+            ]
+        )
+        self.quest_mgr.add_quest(quest)
+        self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
+        self.camera.snap_to(self.player.x)
+
+    def _setup_cd05_mission(self):
+        if self.world.switch_room("server_room"):
+            self.player.x = 100
+        huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Ứng phó Mã độc", x=820, facing_right=False)
+        huy.has_quest = True
+        self.npc_mgr.add_npc(huy)
+
+        quest = Quest(
+            quest_id="cd05_main",
+            title="KHỦNG HOẢNG DỮ LIỆU: ĐƯƠNG ĐẦU RANSOMWARE",
+            category="INCIDENT RESPONSE & ISOLATION",
+            description="Ngăn chặn mã độc tống tiền mã hóa hệ thống tệp và cô lập máy chủ an toàn.",
+            objectives=[
+                QuestObjective("obj_1", "Chạy vào Phòng Máy chủ gặp Huy xử lý sự cố ransomware.", target_npc="huy"),
+                QuestObjective("obj_2", "Mở Malware Sandbox để phân tích và cô lập tệp .pdf.exe độc hại.", target_prop="rack_1"),
+                QuestObjective("obj_3", "Đưa ra quyết định cô lập mạng máy chủ giữ nguyên bằng chứng số.")
+            ]
+        )
+        self.quest_mgr.add_quest(quest)
+        self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
+        self.camera.snap_to(self.player.x)
 
     def _on_evidence_extracted(self, clue_dict: dict):
         item = EvidenceItem(
@@ -320,37 +417,80 @@ class RPGScene:
         self.threat.stop_escalation()
         self.world.trigger_alarm(False)
 
-        # 3 Canonical Actions according to CD-01:
-        actions = [
-            {
-                "id": "phishing-01-review",
-                "title": "Báo cáo thư và chặn miền giả mạo",
-                "consequences": "Nhóm chọn quy trình an toàn chuẩn SOC. Thư giả mạo bị chặn toàn diện, bằng chứng được bảo toàn, tài khoản của Minh được bảo vệ an toàn 100%.",
-                "score_effects": {"confidentiality": 2, "integrity": 1, "availability": 0, "hygiene": 3},
-                "risk_delta": 0,
-                "risk": "LOW",
-                "rank": "S"
-            },
-            {
-                "id": "phishing-01-verify",
-                "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
-                "consequences": "Nhóm giảm rủi ro nhưng việc chần chừ xác minh thủ công làm chậm tiến độ và tạo cơ hội để kẻ tấn công thử brute-force OTP.",
-                "score_effects": {"confidentiality": 1, "integrity": 1, "availability": -1, "hygiene": 2},
-                "risk_delta": 8,
-                "risk": "MEDIUM",
-                "rank": "B"
-            },
-            {
-                "id": "phishing-01-shortcut",
-                "title": "Mở liên kết để tự kiểm tra và thử nhập mã OTP",
-                "consequences": "Sai lầm nghiêm trọng! Kẻ tấn công thu thập được mã OTP theo thời gian thực và chiếm đoạt hoàn toàn tài khoản nội bộ của Minh.",
-                "score_effects": {"confidentiality": -12, "integrity": -8, "availability": -5, "hygiene": -14},
-                "risk_delta": 24,
-                "risk": "HIGH",
-                "rank": "D"
-            }
-        ]
+        campaign_actions = {
+            "phishing": [
+                {"id": "phishing-01-review", "title": "Báo cáo thư và chặn miền giả mạo",
+                 "consequences": "Nhóm chọn quy trình an toàn chuẩn SOC. Thư giả mạo bị chặn toàn diện, bằng chứng được bảo toàn, tài khoản của Minh được bảo vệ an toàn 100%.",
+                 "score_effects": {"confidentiality": 2, "integrity": 1, "availability": 0, "hygiene": 3}, "risk_delta": 0, "risk": "LOW", "rank": "S",
+                 "learning_explanation": "Nhận diện thư giả mạo (Phishing): Luôn đối chiếu địa chỉ Return-Path với From, kiểm tra bản ghi SPF/DKIM và tuyệt đối không bao giờ chia sẻ mã OTP qua liên kết lạ!"},
+                {"id": "phishing-01-verify", "title": "Xác minh qua kênh nội bộ rồi cô lập thư",
+                 "consequences": "Nhóm giảm rủi ro nhưng việc chần chừ xác minh thủ công làm chậm tiến độ và tạo cơ hội để kẻ tấn công thử brute-force OTP.",
+                 "score_effects": {"confidentiality": 1, "integrity": 1, "availability": -1, "hygiene": 2}, "risk_delta": 8, "risk": "MEDIUM", "rank": "B",
+                 "learning_explanation": "Xác minh nội bộ là cần thiết nhưng cần cô lập thư độc hại song song để tránh kẻ tấn công kịp khai thác."},
+                {"id": "phishing-01-shortcut", "title": "Mở liên kết để tự kiểm tra và thử nhập mã OTP",
+                 "consequences": "Sai lầm nghiêm trọng! Kẻ tấn công thu thập được mã OTP theo thời gian thực và chiếm đoạt hoàn toàn tài khoản nội bộ của Minh.",
+                 "score_effects": {"confidentiality": -12, "integrity": -8, "availability": -5, "hygiene": -14}, "risk_delta": 24, "risk": "HIGH", "rank": "D",
+                 "learning_explanation": "Tuyệt đối không bao giờ nhập mã xác thực OTP vào các trang web lạ hoặc qua liên kết được gửi từ email chưa được kiểm chứng!"}
+            ],
+            "account": [
+                {"id": "account-01-review", "title": "Thu hồi phiên lạ và đặt lại thông tin xác thực",
+                 "consequences": "Các phiên đăng nhập từ IP lạ bị hủy bỏ ngay lập tức, mật khẩu được đổi mới qua kênh an toàn, kích hoạt thành công MFA.",
+                 "score_effects": {"confidentiality": 3, "integrity": 2, "availability": 0, "hygiene": 3}, "risk_delta": 0, "risk": "LOW", "rank": "S",
+                 "learning_explanation": "Khi phát hiện rò rỉ tài khoản, hành động đầu tiên phải là thu hồi token phiên (Revoke Sessions) và kích hoạt MFA."},
+                {"id": "account-01-verify", "title": "Xác minh chủ tài khoản qua quản lý rồi giới hạn phiên",
+                 "consequences": "Bảo vệ được tài khoản nhưng thời gian xác minh kéo dài làm gián đoạn công việc của bộ phận kế toán.",
+                 "score_effects": {"confidentiality": 1, "integrity": 1, "availability": -1, "hygiene": 2}, "risk_delta": 8, "risk": "MEDIUM", "rank": "B",
+                 "learning_explanation": "Cần có cơ chế tự động tạm khóa tài khoản khi có cảnh báo rò rỉ thay vì chờ phê duyệt thủ công."},
+                {"id": "account-01-shortcut", "title": "Chấp thuận yêu cầu MFA để dừng thông báo",
+                 "consequences": "Hacker vượt qua xác thực bước hai và truy cập trực tiếp vào hệ thống quản trị nội bộ!",
+                 "score_effects": {"confidentiality": -10, "integrity": -8, "availability": -4, "hygiene": -12}, "risk_delta": 22, "risk": "HIGH", "rank": "D",
+                 "learning_explanation": "MFA Fatigue Attack: Kẻ tấn công spam yêu cầu MFA để người dùng bấm chấp thuận trong vô thức. Tuyệt đối không phê duyệt nếu không phải do mình thao tác!"}
+            ],
+            "impersonation": [
+                {"id": "impersonation-01-review", "title": "Từ chối chia sẻ mã và gọi lại số nội bộ đã xác thực",
+                 "consequences": "Đòn tấn công tâm lý bị vô hiệu hóa hoàn toàn, kẻ mạo danh bị nhận diện và đưa vào danh sách đen.",
+                 "score_effects": {"confidentiality": 3, "integrity": 2, "availability": 0, "hygiene": 3}, "risk_delta": 0, "risk": "LOW", "rank": "S",
+                 "learning_explanation": "Social Engineering / Pretexting: Luôn xác minh chéo qua kênh chính thức (Out-of-band verification) trước bất kỳ yêu cầu khẩn cấp nào."},
+                {"id": "impersonation-01-verify", "title": "Tạm giữ yêu cầu và nhờ quản lý xác minh độc lập",
+                 "consequences": "Quy trình an toàn được tuân thủ nhưng việc chuyển tiếp xử lý thủ công gây ách tắc công việc tạm thời.",
+                 "score_effects": {"confidentiality": 1, "integrity": 1, "availability": -1, "hygiene": 2}, "risk_delta": 8, "risk": "MEDIUM", "rank": "B",
+                 "learning_explanation": "Chủ động kiểm tra danh bạ nội bộ thay vì phụ thuộc hoàn toàn vào phê duyệt của cấp quản lý."},
+                {"id": "impersonation-01-shortcut", "title": "Đọc OTP để xác nhận nhanh danh tính",
+                 "consequences": "Kẻ mạo danh chiếm quyền tài khoản và trích xuất danh sách khách hàng doanh nghiệp ra bên ngoài!",
+                 "score_effects": {"confidentiality": -14, "integrity": -9, "availability": -4, "hygiene": -15}, "risk_delta": 25, "risk": "HIGH", "rank": "D",
+                 "learning_explanation": "Nhân viên IT hoặc lãnh đạo thật sự không bao giờ yêu cầu nhân viên đọc mã OTP cá nhân!"}
+            ],
+            "wifi": [
+                {"id": "wifi-01-review", "title": "Ngắt mạng lạ và kết nối qua VPN đã xác thực",
+                 "consequences": "Lưu lượng truy cập được mã hóa toàn diện qua đường hầm an toàn, ngăn chặn 100% cuộc tấn công nghe lén (Sniffing).",
+                 "score_effects": {"confidentiality": 3, "integrity": 2, "availability": 1, "hygiene": 3}, "risk_delta": 0, "risk": "LOW", "rank": "S",
+                 "learning_explanation": "Wi-Fi công cộng luôn tiềm ẩn rủi ro Evil Twin. Luôn luôn bật VPN trước khi truy cập bất kỳ tài nguyên nội bộ nào!"},
+                {"id": "wifi-01-verify", "title": "Dừng trao đổi dữ liệu rồi xác minh điểm truy cập với IT",
+                 "consequences": "Tránh được rủi ro lộ lọt dữ liệu nhạy cảm nhưng công việc từ xa bị tạm dừng chờ xác thực kỹ thuật.",
+                 "score_effects": {"confidentiality": 1, "integrity": 1, "availability": -2, "hygiene": 2}, "risk_delta": 6, "risk": "MEDIUM", "rank": "B",
+                 "learning_explanation": "Dừng truyền dữ liệu là đúng đắn, nhưng cần có sẵn mạng 4G/5G dự phòng an toàn."},
+                {"id": "wifi-01-shortcut", "title": "Tiếp tục dùng mạng mạnh nhất vì có trang đăng nhập",
+                 "consequences": "Mật khẩu và session cookies bị kẻ tấn công trên điểm Wi-Fi Evil Twin bắt trọn dạng plaintext!",
+                 "score_effects": {"confidentiality": -12, "integrity": -8, "availability": -5, "hygiene": -14}, "risk_delta": 24, "risk": "HIGH", "rank": "D",
+                 "learning_explanation": "Portal đăng nhập Wi-Fi giả mạo rất dễ bị làm nhái. Không bao giờ tin tưởng tên mạng Wi-Fi chỉ vì nó trùng tên quán cafe hay công ty!"}
+            ],
+            "data-crisis": [
+                {"id": "data-crisis-01-review", "title": "Cô lập máy qua công cụ quản trị và giữ nguyên bằng chứng",
+                 "consequences": "Mã độc tống tiền bị chặn đứng lây lan qua mạng nội bộ, máy chủ dữ liệu chính được bảo toàn nguyên vẹn 100%.",
+                 "score_effects": {"confidentiality": 3, "integrity": 3, "availability": 1, "hygiene": 3}, "risk_delta": 0, "risk": "LOW", "rank": "S",
+                 "learning_explanation": "Phản ứng sự cố Ransomware: Cô lập máy trạm ngay lập tức (Disconnect Network) nhưng KHÔNG tắt nguồn để bảo toàn dữ liệu trên RAM phục vụ điều tra số (Forensics)."},
+                {"id": "data-crisis-01-verify", "title": "Ngắt kết nối mạng có kiểm soát rồi báo đội ứng cứu",
+                 "consequences": "Ngăn được lây nhiễm diện rộng nhưng một số thư mục tạm thời bị khóa do phản ứng chậm hơn vài phút.",
+                 "score_effects": {"confidentiality": 1, "integrity": 0, "availability": -2, "hygiene": 1}, "risk_delta": 10, "risk": "MEDIUM", "rank": "B",
+                 "learning_explanation": "Tốc độ là yếu tố sống còn khi xử lý mã độc mã hóa dữ liệu. Mỗi giây chậm trễ đều có thể dẫn đến mất mát dữ liệu."},
+                {"id": "data-crisis-01-shortcut", "title": "Khởi động lại máy và xóa tệp đáng ngờ",
+                 "consequences": "Thảm họa! Khởi động lại kích hoạt tiến trình mã hóa toàn bộ ổ đĩa và xóa sạch các bản sao lưu Shadow Copies!",
+                 "score_effects": {"confidentiality": -15, "integrity": -15, "availability": -12, "hygiene": -16}, "risk_delta": 30, "risk": "HIGH", "rank": "D",
+                 "learning_explanation": "Tuyệt đối không tự ý khởi động lại máy khi bị nhiễm mã độc vì có thể kích hoạt các payload mã hóa khởi động cùng hệ thống (Persistence)."}
+            ]
+        }
 
+        actions = campaign_actions.get(self.campaign_id, campaign_actions["phishing"])
         action = actions[min(choice_idx, len(actions) - 1)]
         self.threat.apply_action_effect(action["score_effects"], action["risk_delta"])
         final_score = composite_score(self.threat.scores)
@@ -362,7 +502,7 @@ class RPGScene:
             "rank": security_rank(final_score),
             "scores": dict(self.threat.scores),
             "risk_score": int(self.threat.threat_level),
-            "learning_explanation": "Nhận diện thư giả mạo (Phishing): Luôn đối chiếu địa chỉ Return-Path với From, kiểm tra bản ghi SPF/DKIM và tuyệt đối không bao giờ chia sẻ mã OTP qua bất kỳ liên kết lạ nào!"
+            "learning_explanation": action.get("learning_explanation", "")
         }
 
         # Advance quest to completion

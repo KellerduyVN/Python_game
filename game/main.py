@@ -249,7 +249,8 @@ class CyberGuard:
 
     def start_rpg_mode(self):
         from game.rpg.scene import RPGScene
-        self.rpg_scene = RPGScene(api_client=self.api, on_return_menu=lambda: setattr(self, "scene", "campaigns"))
+        cid = self.selected_campaign.get("id", "phishing") if self.selected_campaign else "phishing"
+        self.rpg_scene = RPGScene(api_client=self.api, campaign_id=cid, on_return_menu=lambda: setattr(self, "scene", "campaigns"))
         self.scene = "rpg"
 
     def handle_event(self, event):
