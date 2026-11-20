@@ -499,7 +499,14 @@ class CyberGuard:
 
             def _on_rpg_return():
                 self.scene = "campaigns"
-                self.run_async(self.refresh_campaigns())
+                async def _refresh_and_advance():
+                    await self.refresh_campaigns()
+                    # Tự động chọn chiến dịch tiếp theo đã mở khóa nhưng chưa hoàn thành
+                    for camp in (self.campaigns or []):
+                        if camp.get("unlocked") and not camp.get("completed"):
+                            self.selected_campaign = camp
+                            break
+                self.run_async(_refresh_and_advance())
 
             self.rpg_scene = RPGScene(
                 api_client=self.api,

@@ -138,9 +138,10 @@ class RPGScene:
             category="ACCOUNT SECURITY & CREDENTIALS",
             description="Điều tra thông tin đăng nhập bị rò rỉ trên diễn đàn ngầm và kích hoạt xác thực đa yếu tố MFA.",
             objectives=[
-                QuestObjective("obj_1", "Nhận cảnh báo từ Linh về việc phát hiện mật khẩu rò rỉ.", target_npc="linh"),
-                QuestObjective("obj_2", "Kiểm tra máy trạm tại Bàn SOC Terminal để soi URL đăng nhập.", target_prop="soc_terminal"),
-                QuestObjective("obj_3", "Thu thập bằng chứng và đưa ra quyết định thu hồi phiên truy cập.")
+                QuestObjective("obj_1", "Nhận cảnh báo từ Linh về việc phát hiện tài khoản bị rò rỉ.", target_npc="linh"),
+                QuestObjective("obj_2", "Đến gặp Minh để ngăn chặn chiêu trò tấn công làm kiệt sức (MFA Fatigue).", target_npc="minh"),
+                QuestObjective("obj_3", "Kiểm tra máy trạm tại Bàn SOC Terminal để soi URL đăng nhập giả mạo.", target_prop="soc_terminal"),
+                QuestObjective("obj_4", "Thu thập đủ bằng chứng số và nhấn [D] đưa ra quyết định thu hồi phiên truy cập.")
             ]
         )
         self.quest_mgr.add_quest(quest)
@@ -148,18 +149,21 @@ class RPGScene:
         self.camera.snap_to(self.player.x)
 
     def _setup_cd03_mission(self):
-        trang = NPC("trang", "Trang — Quản lý Vận hành", "Người yêu cầu gấp", x=400, facing_right=True)
+        trang = NPC("trang", "Trang — Quản lý Vận hành", "Người yêu cầu gấp", x=480, facing_right=True)
         trang.has_quest = True
+        linh = NPC("linh", "Linh — Trưởng nhóm SOC", "Xác minh lãnh đạo", x=240, facing_right=True)
         self.npc_mgr.add_npc(trang)
+        self.npc_mgr.add_npc(linh)
 
         quest = Quest(
             quest_id="cd03_main",
             title="KẺ GIẢ DANH: THAO TÚNG TÂM LÝ (PRETEXTING)",
             category="SOCIAL ENGINEERING DEFENSE",
-            description="Phát hiện và ngăn chặn cuộc tấn công mạo danh ban điều hành đòi cấp quyền truy cập khẩn cấp.",
+            description="Phát hiện và ngăn chặn cuộc tấn công mạo danh ban điều hành đòi cấp quyền truy cập và chuyển tiền khẩn.",
             objectives=[
-                QuestObjective("obj_1", "Gặp Trang để xác minh cuộc gọi yêu cầu chuyển tiền/cấp mã OTP.", target_npc="trang"),
-                QuestObjective("obj_2", "Xác minh độc lập qua kênh phụ và đưa ra quyết định bảo vệ dữ liệu.")
+                QuestObjective("obj_1", "Gặp Quản lý Trang để xác minh cuộc gọi yêu cầu chuyển tiền/cấp mã OTP khẩn.", target_npc="trang"),
+                QuestObjective("obj_2", "Phối hợp cùng Trưởng nhóm Linh đối chiếu lịch trình lãnh đạo qua kênh phụ.", target_npc="linh"),
+                QuestObjective("obj_3", "Đưa ra quyết định bảo vệ dữ liệu và từ chối cung cấp thông tin cho kẻ mạo danh.")
             ]
         )
         self.quest_mgr.add_quest(quest)
@@ -180,8 +184,8 @@ class RPGScene:
             description="Phát hiện điểm phát sóng Wi-Fi Evil Twin bắt trộm mật khẩu không mã hóa tại sảnh tiếp khách.",
             objectives=[
                 QuestObjective("obj_1", "Gặp Huy tại Sảnh hành lang để phân tích lưu lượng Wi-Fi.", target_npc="huy"),
-                QuestObjective("obj_2", "Sử dụng Packet Analyzer để bắt gói tin unencrypted HTTP.", target_prop="reception_desk"),
-                QuestObjective("obj_3", "Ngắt kết nối mạng lạ và chuyển sang đường hầm VPN an toàn.")
+                QuestObjective("obj_2", "Sử dụng Packet Analyzer tại Bàn Lễ tân để bắt gói tin unencrypted HTTP.", target_prop="reception_desk"),
+                QuestObjective("obj_3", "Thu thập đủ bằng chứng và nhấn [D] để ngắt kết nối mạng lạ, kích hoạt VPN an toàn.")
             ]
         )
         self.quest_mgr.add_quest(quest)
@@ -201,150 +205,313 @@ class RPGScene:
             category="INCIDENT RESPONSE & ISOLATION",
             description="Ngăn chặn mã độc tống tiền mã hóa hệ thống tệp và cô lập máy chủ an toàn.",
             objectives=[
-                QuestObjective("obj_1", "Chạy vào Phòng Máy chủ gặp Huy xử lý sự cố ransomware.", target_npc="huy"),
-                QuestObjective("obj_2", "Mở Malware Sandbox để phân tích và cô lập tệp .pdf.exe độc hại.", target_prop="rack_1"),
-                QuestObjective("obj_3", "Đưa ra quyết định cô lập mạng máy chủ giữ nguyên bằng chứng số.")
+                QuestObjective("obj_1", "Chạy vào Phòng Máy chủ gặp Huy xử lý tình huống ransomware đang lây lan.", target_npc="huy"),
+                QuestObjective("obj_2", "Mở Malware Sandbox tại Tủ máy chủ để phân tích và cô lập tệp .pdf.exe độc hại.", target_prop="rack_1"),
+                QuestObjective("obj_3", "Thu thập bằng chứng số và nhấn [D] ra quyết định cô lập mạng máy chủ an toàn.")
             ]
         )
         self.quest_mgr.add_quest(quest)
         self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
         self.camera.snap_to(self.player.x)
+        self.events.subscribe("ALARM", self._on_alarm_event)
 
     def _on_evidence_extracted(self, clue_dict: dict):
         item = EvidenceItem(
             evidence_id=clue_dict["id"],
             title=clue_dict["display_label"],
-            category=clue_dict.get("app", "EMAIL"),
+            category=clue_dict.get("app", "SOC"),
             detail=clue_dict["detail"],
             signal=clue_dict.get("signal", "CRITICAL"),
-            source_app=clue_dict.get("app", "NexaMail")
+            source_app=clue_dict.get("app", "SOC Forensics")
         )
         added = self.evidence_board.add_evidence(item)
         if added:
             self.events.show_toast(f"ĐÃ THU THẬP: {item.title}", duration=3.5, color=COLOR_GREEN)
 
-        # Advance objective if 2 clues collected
+        # Check evidence progression
         if self.evidence_board.collected_count >= 2:
             q = self.quest_mgr.active_quest
-            if q and q.current_objective_idx == 3:
+            if q and q.active_objective and not q.active_objective.target_npc and not q.active_objective.target_prop:
                 self.quest_mgr.advance_objective()
-                # Trigger Emergency Event!
+
+            if self.campaign_id == "phishing":
+                if q and q.current_objective_idx == 3:
+                    self.quest_mgr.advance_objective()
                 self.events.trigger("ALARM", {"source": "unauthorized_login"})
+            elif self.campaign_id == "account":
+                if q and q.active_objective and not q.active_objective.target_npc and not q.active_objective.target_prop:
+                    self.quest_mgr.advance_objective()
+                self.events.show_toast("ĐÃ ĐỦ BẰNG CHỨNG! Nhấn [D] để mở Bảng Quyết Định thu hồi phiên!", duration=5.0, color=COLOR_CYAN)
+            elif self.campaign_id == "wifi":
+                self.events.show_toast("ĐÃ BẮT TRỌN GÓI TIN! Nhấn [D] để ngắt kết nối mạng lạ và bật VPN!", duration=5.0, color=COLOR_GREEN)
+            elif self.campaign_id == "data-crisis":
+                self.events.trigger("ALARM", {"source": "ransomware_propagation"})
+                self.events.show_toast("🚨 BÁO ĐỘNG ĐỎ: Mã độc đang lây lan! Nhấn [D] để cô lập máy chủ ngay!", duration=5.0, color=COLOR_RED)
+            elif self.campaign_id == "impersonation":
+                self.events.show_toast("ĐÃ XÁC MINH DANH TÍNH! Nhấn [D] để đưa ra quyết định!", duration=5.0, color=COLOR_CYAN)
 
     def _on_alarm_event(self, data: dict):
         self.world.trigger_alarm(True)
         self.camera.trigger_shake(duration=1.4, magnitude=12.0)
         self.threat.start_escalation(rate=2.5)
 
-        # Minh panics!
+        # Minh panics in CD-01 or CD-02!
         minh = self.npc_mgr.get_npc("minh")
         if minh:
             minh.state = STATE_PANICKING
             minh.has_alert = True
 
-        self.events.show_toast("🚨 BÁO ĐỘNG ĐỎ: Phát hiện đăng nhập trái phép vào tài khoản của Minh!", duration=5.0, color=COLOR_RED)
+        src = data.get("source", "unauthorized_login")
+        if src == "ransomware_propagation":
+            self.events.show_toast("🚨 BÁO ĐỘNG ĐỎ: Ransomware đang mã hóa dữ liệu máy chủ!", duration=5.0, color=COLOR_RED)
+        else:
+            self.events.show_toast("🚨 BÁO ĐỘNG ĐỎ: Phát hiện đăng nhập trái phép vào tài khoản của Minh!", duration=5.0, color=COLOR_RED)
 
     def handle_npc_interaction(self, npc: NPC):
         q = self.quest_mgr.active_quest
-        if not q:
-            return
 
+        # 1. LINH
         if npc.npc_id == "linh":
-            nodes = [
-                DialogueNode(
-                    node_id="start",
-                    speaker_name="Linh — Trưởng nhóm SOC",
-                    speaker_id="linh",
-                    text="Chào bạn! Nhóm SOC vừa nhận cảnh báo thư đáng ngờ gửi tới phòng kế toán. Minh đang rất bối rối vì email yêu cầu OTP gấp.",
-                    choices=[
-                        DialogueChoice(text="Tôi sẽ qua bàn của Minh kiểm tra ngay.", next_node_id="accept"),
-                        DialogueChoice(text="Có dấu hiệu gì bất thường trong email không chị?", next_node_id="details")
-                    ]
-                ),
-                DialogueNode(
-                    node_id="details",
-                    speaker_name="Linh — Trưởng nhóm SOC",
-                    speaker_id="linh",
-                    text="Kẻ tấn công mạo danh Tổng Giám Đốc, tạo áp lực 15 phút. Hãy kiểm tra kỹ Return-Path và kết quả SPF/DKIM!",
-                    choices=[
-                        DialogueChoice(text="Rõ, tôi sẽ điều tra máy trạm của Minh.", next_node_id="accept")
-                    ]
-                ),
-                DialogueNode(
-                    node_id="accept",
-                    speaker_name="Linh — Trưởng nhóm SOC",
-                    speaker_id="linh",
-                    text="Tốt lắm. Hãy đến máy trạm của Minh và nhấn [E] để soi email header. Cẩn thận đừng nhấp vào link!",
-                    choices=[
-                        DialogueChoice(text="Bắt đầu nhiệm vụ.", next_node_id=None)
-                    ]
-                )
-            ]
-            self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_linh_talked)
+            if self.campaign_id == "account":
+                nodes = [
+                    DialogueNode(
+                        node_id="start",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Chào bạn! SOC vừa nhận thông tin có danh sách tài khoản NexaTech bị rao bán trên diễn đàn ngầm (Dark Web). Minh cũng đang nhận được nhiều thông báo MFA bất thường!",
+                        choices=[
+                            DialogueChoice(text="Tôi sẽ qua cảnh báo Minh và kiểm tra SOC Terminal ngay.", next_node_id="advice")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="advice",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Hãy dặn Minh tuyệt đối không phê duyệt thông báo MFA lạ (đòn MFA Fatigue), sau đó kiểm tra Bàn SOC Terminal để soi URL đăng nhập!",
+                        choices=[
+                            DialogueChoice(text="Rõ, tôi đi ngay!", next_node_id=None)
+                        ]
+                    )
+                ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_linh_talked_cd02)
 
+            elif self.campaign_id == "impersonation":
+                nodes = [
+                    DialogueNode(
+                        node_id="start",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Trang vừa báo có cuộc gọi khẩn cấp tự xưng là Phó Tổng Giám Đốc à? Tôi vừa kiểm tra lịch trình chính thức: Phó TGĐ hiện đang trên chuyến bay quốc tế và không hề thực hiện cuộc gọi nào!",
+                        choices=[
+                            DialogueChoice(text="Vậy chắc chắn đây là cuộc tấn công Pretexting mạo danh lãnh đạo!", next_node_id="confirm")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="confirm",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Chính xác! Tôi đã ghi nhận lịch trình đối chiếu chéo vào hồ sơ bằng chứng. Hãy mở Bảng Điều Tra hoặc nhấn [D] để ra quyết định từ chối và chặn số ngay!",
+                        choices=[
+                            DialogueChoice(text="Ra Quyết Định Ngay [D].", next_node_id=None)
+                        ]
+                    )
+                ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_linh_talked_cd03)
+
+            else: # CD-01 Phishing
+                nodes = [
+                    DialogueNode(
+                        node_id="start",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Chào bạn! Nhóm SOC vừa nhận cảnh báo thư đáng ngờ gửi tới phòng kế toán. Minh đang rất bối rối vì email yêu cầu OTP gấp.",
+                        choices=[
+                            DialogueChoice(text="Tôi sẽ qua bàn của Minh kiểm tra ngay.", next_node_id="accept"),
+                            DialogueChoice(text="Có dấu hiệu gì bất thường trong email không chị?", next_node_id="details")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="details",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Kẻ tấn công mạo danh Tổng Giám Đốc, tạo áp lực 15 phút. Hãy kiểm tra kỹ Return-Path và kết quả SPF/DKIM!",
+                        choices=[
+                            DialogueChoice(text="Rõ, tôi sẽ điều tra máy trạm của Minh.", next_node_id="accept")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="accept",
+                        speaker_name="Linh — Trưởng nhóm SOC",
+                        speaker_id="linh",
+                        text="Tốt lắm. Hãy đến máy trạm của Minh và nhấn [E] để soi email header. Cẩn thận đừng nhấp vào link!",
+                        choices=[
+                            DialogueChoice(text="Bắt đầu nhiệm vụ.", next_node_id=None)
+                        ]
+                    )
+                ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_linh_talked_cd01)
+
+        # 2. MINH
         elif npc.npc_id == "minh":
-            if minh_is_panicking := (npc.state == STATE_PANICKING):
+            if self.campaign_id == "account":
                 nodes = [
                     DialogueNode(
                         node_id="start",
                         speaker_name="Minh — Kế toán nội bộ",
                         speaker_id="minh",
-                        text="Trời ơi! Máy tôi vừa hiện thông báo có người đang đăng nhập từ một địa chỉ IP lạ ở nước ngoài! Tôi phải làm sao đây?!",
+                        text="Bạn ơi cứu tôi! Điện thoại của tôi cứ 2 phút lại rung lên yêu cầu chấp thuận đăng nhập MFA! Tôi đang định bấm Đồng ý cho nó đỡ rung đây...",
                         choices=[
-                            DialogueChoice(text="Bình tĩnh, không cung cấp thêm OTP! Tôi sẽ qua phòng IT gặp Huy phối hợp cô lập tài khoản.", next_node_id="calm")
+                            DialogueChoice(text="Tuyệt đối KHÔNG được bấm! Kẻ tấn công đang dùng chiêu MFA Fatigue để ép bạn đồng ý!", next_node_id="warn")
                         ]
                     ),
                     DialogueNode(
-                        node_id="calm",
+                        node_id="warn",
                         speaker_name="Minh — Kế toán nội bộ",
                         speaker_id="minh",
-                        text="Cảm ơn bạn! Hãy chạy ngay qua cửa bên phải để sang phòng Máy chủ gặp Huy nhé!",
-                        choices=[DialogueChoice(text="Tôi đi ngay!", next_node_id=None)]
-                    )
-                ]
-            else:
-                nodes = [
-                    DialogueNode(
-                        node_id="start",
-                        speaker_name="Minh — Kế toán nội bộ",
-                        speaker_id="minh",
-                        text="May quá có bạn ở đây! Tôi vừa nhận email này từ Giám đốc bảo cập nhật OTP nội bộ gấp, nếu không sẽ bị khóa tài khoản trong 15 phút.",
+                        text="Nguy hiểm vậy sao?! Tôi vừa nhận được thông báo IP đăng nhập từ một cổng SSO lạ. Bạn kiểm tra giúp tôi tại Bàn SOC Terminal với!",
                         choices=[
-                            DialogueChoice(text="Đừng bấm gì cả! Để tôi mở máy trạm của bạn kiểm tra Email Header.", next_node_id="check")
+                            DialogueChoice(text="Để tôi ra Bàn SOC Terminal phân tích ngay.", next_node_id=None)
                         ]
-                    ),
-                    DialogueNode(
-                        node_id="check",
-                        speaker_name="Minh — Kế toán nội bộ",
-                        speaker_id="minh",
-                        text="Vâng, máy trạm của tôi đang mở sẵn ứng dụng NexaMail đấy. Bạn nhấn [E] vào máy tính để kiểm tra nhé!",
-                        choices=[DialogueChoice(text="Kiểm tra máy trạm của Minh.", next_node_id=None)]
                     )
                 ]
-            self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_minh_talked)
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_minh_talked_cd02)
 
-        elif npc.npc_id == "huy":
+            else: # CD-01 Phishing
+                if npc.state == STATE_PANICKING:
+                    nodes = [
+                        DialogueNode(
+                            node_id="start",
+                            speaker_name="Minh — Kế toán nội bộ",
+                            speaker_id="minh",
+                            text="Trời ơi! Máy tôi vừa hiện thông báo có người đang đăng nhập từ một địa chỉ IP lạ ở nước ngoài! Tôi phải làm sao đây?!",
+                            choices=[
+                                DialogueChoice(text="Bình tĩnh, không cung cấp thêm OTP! Tôi sẽ qua phòng IT gặp Huy phối hợp cô lập tài khoản.", next_node_id="calm")
+                            ]
+                        ),
+                        DialogueNode(
+                            node_id="calm",
+                            speaker_name="Minh — Kế toán nội bộ",
+                            speaker_id="minh",
+                            text="Cảm ơn bạn! Hãy chạy ngay qua cửa bên phải để sang phòng Máy chủ gặp Huy nhé!",
+                            choices=[DialogueChoice(text="Tôi đi ngay!", next_node_id=None)]
+                        )
+                    ]
+                else:
+                    nodes = [
+                        DialogueNode(
+                            node_id="start",
+                            speaker_name="Minh — Kế toán nội bộ",
+                            speaker_id="minh",
+                            text="May quá có bạn ở đây! Tôi vừa nhận email này từ Giám đốc bảo cập nhật OTP nội bộ gấp, nếu không sẽ bị khóa tài khoản trong 15 phút.",
+                            choices=[
+                                DialogueChoice(text="Đừng bấm gì cả! Để tôi mở máy trạm của bạn kiểm tra Email Header.", next_node_id="check")
+                            ]
+                        ),
+                        DialogueNode(
+                            node_id="check",
+                            speaker_name="Minh — Kế toán nội bộ",
+                            speaker_id="minh",
+                            text="Vâng, máy trạm của tôi đang mở sẵn ứng dụng NexaMail đấy. Bạn nhấn [E] vào máy tính để kiểm tra nhé!",
+                            choices=[DialogueChoice(text="Kiểm tra máy trạm của Minh.", next_node_id=None)]
+                        )
+                    ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_minh_talked_cd01)
+
+        # 3. TRANG (CD-03)
+        elif npc.npc_id == "trang":
             nodes = [
                 DialogueNode(
                     node_id="start",
-                    speaker_name="Huy — Kỹ thuật viên IT",
-                    speaker_id="huy",
-                    text="Tôi vừa bắt được gói tin và log đăng nhập từ IP 194.26.29.11! Kẻ tấn công đang cố vượt qua xác thực bước hai. Chúng ta cần quyết định phương án xử lý ngay!",
+                    speaker_name="Trang — Quản lý Vận hành",
+                    speaker_id="trang",
+                    text="Chào bạn! Vừa có cuộc gọi khẩn cấp tự xưng là Phó Tổng Giám Đốc giục tôi đọc mã OTP và chuyển gấp 500 triệu cho đối tác! Họ đe dọa sẽ đình chỉ công tác nếu tôi chậm trễ!",
                     choices=[
-                        DialogueChoice(text="Mở Bảng Bằng Chứng [B] để chọn phương án ứng cứu sự cố.", next_node_id="decision")
+                        DialogueChoice(text="Chị giữ bình tĩnh! Đây là thủ đoạn Pretexting thao túng tâm lý. Để tôi đối chiếu với Linh!", next_node_id="save")
                     ]
                 ),
                 DialogueNode(
-                    node_id="decision",
-                    speaker_name="Huy — Kỹ thuật viên IT",
-                    speaker_id="huy",
-                    text="Được rồi! Bạn hãy cân nhắc giữa: (1) Báo cáo & Chặn miền lập tức, (2) Xác minh nội bộ chậm rãi, hoặc (3) Thử nhấp link để test.",
-                    choices=[DialogueChoice(text="Ra Quyết Định Ngay [D].", next_node_id=None)]
+                    node_id="save",
+                    speaker_name="Trang — Quản lý Vận hành",
+                    speaker_id="trang",
+                    text="Tôi đã ghi lại số điện thoại gọi đến và log cuộc gọi. Bạn hãy sang gặp Linh kiểm tra lịch trình chính thức của Ban Điều Hành nhé!",
+                    choices=[
+                        DialogueChoice(text="Tôi sẽ sang xác minh với Linh ngay.", next_node_id=None)
+                    ]
                 )
             ]
-            self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_huy_talked)
+            self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_trang_talked_cd03)
 
-    def _on_linh_talked(self):
+        # 4. HUY
+        elif npc.npc_id == "huy":
+            if self.campaign_id == "wifi":
+                nodes = [
+                    DialogueNode(
+                        node_id="start",
+                        speaker_name="Huy — Kỹ thuật viên IT",
+                        speaker_id="huy",
+                        text="Chào bạn! Tôi phát hiện tại sảnh tiếp khách có 2 mạng Wi-Fi cùng phát tên 'NexaTech_Guest'. Một mạng có tín hiệu mạnh bất thường nhưng không hề có mã hóa WPA3!",
+                        choices=[
+                            DialogueChoice(text="Có khả năng kẻ xấu dựng điểm phát sóng giả mạo (Evil Twin) để bắt lén mật khẩu!", next_node_id="sniff")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="sniff",
+                        speaker_name="Huy — Kỹ thuật viên IT",
+                        speaker_id="huy",
+                        text="Chính xác! Bạn hãy lại Bàn Lễ tân bật Packet Analyzer lên để bắt các gói tin HTTP không mã hóa xem kẻ tấn công đang làm gì!",
+                        choices=[
+                            DialogueChoice(text="Tôi sang Bàn Lễ tân kiểm tra ngay.", next_node_id=None)
+                        ]
+                    )
+                ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_huy_talked_cd04)
+
+            elif self.campaign_id == "data-crisis":
+                nodes = [
+                    DialogueNode(
+                        node_id="start",
+                        speaker_name="Huy — Kỹ thuật viên IT",
+                        speaker_id="huy",
+                        text="Báo động khẩn! Vừa có máy trạm tải về tệp hóa đơn độc hại và xuất hiện các tệp bị mã hóa thành đuôi '.locked'! Mã độc Ransomware đang cố gắng lây lan sang ổ mạng chung!",
+                        choices=[
+                            DialogueChoice(text="Bình tĩnh, không tắt máy! Để tôi kiểm tra Tủ Máy chủ Chính và mở Sandbox cách ly!", next_node_id="sandbox")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="sandbox",
+                        speaker_name="Huy — Kỹ thuật viên IT",
+                        speaker_id="huy",
+                        text="Nhanh lên bạn! Bạn hãy nhấn [E] vào Tủ Rack 1 để mở Malware Sandbox phân tích tệp và cô lập ngay trước khi nó mã hóa toàn bộ máy chủ!",
+                        choices=[
+                            DialogueChoice(text="Tiến hành cô lập tệp tại Tủ Máy chủ.", next_node_id=None)
+                        ]
+                    )
+                ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_huy_talked_cd05)
+
+            else: # CD-01 Phishing
+                nodes = [
+                    DialogueNode(
+                        node_id="start",
+                        speaker_name="Huy — Kỹ thuật viên IT",
+                        speaker_id="huy",
+                        text="Tôi vừa bắt được gói tin và log đăng nhập từ IP 194.26.29.11! Kẻ tấn công đang cố vượt qua xác thực bước hai. Chúng ta cần quyết định phương án xử lý ngay!",
+                        choices=[
+                            DialogueChoice(text="Mở Bảng Bằng Chứng [B] để chọn phương án ứng cứu sự cố.", next_node_id="decision")
+                        ]
+                    ),
+                    DialogueNode(
+                        node_id="decision",
+                        speaker_name="Huy — Kỹ thuật viên IT",
+                        speaker_id="huy",
+                        text="Được rồi! Bạn hãy cân nhắc giữa: (1) Báo cáo & Chặn miền lập tức, (2) Xác minh nội bộ chậm rãi, hoặc (3) Thử nhấp link để test.",
+                        choices=[DialogueChoice(text="Ra Quyết Định Ngay [D].", next_node_id=None)]
+                    )
+                ]
+                self.dialogue.start_dialogue(nodes, "start", on_finish=self._on_huy_talked_cd01)
+
+    # Finish callbacks
+    def _on_linh_talked_cd01(self):
         q = self.quest_mgr.active_quest
         if q and q.current_objective_idx == 0:
             self.quest_mgr.advance_objective()
@@ -355,7 +522,7 @@ class RPGScene:
             if minh:
                 minh.has_quest = True
 
-    def _on_minh_talked(self):
+    def _on_minh_talked_cd01(self):
         q = self.quest_mgr.active_quest
         if q and q.current_objective_idx == 1:
             self.quest_mgr.advance_objective()
@@ -363,8 +530,7 @@ class RPGScene:
             if minh:
                 minh.has_quest = False
 
-    def _on_huy_talked(self):
-        # Add network log evidence
+    def _on_huy_talked_cd01(self):
         log_ev = EvidenceItem(
             evidence_id="phishing-01-log-ip",
             title="Nhật ký Đăng nhập Bất thường (IP 194.26.29.11)",
@@ -380,14 +546,139 @@ class RPGScene:
         if q and q.current_objective_idx == 4:
             self.quest_mgr.advance_objective()
 
-        # Open Decision Mode
         self.decision_mode = True
+
+    def _on_linh_talked_cd02(self):
+        q = self.quest_mgr.active_quest
+        if q and q.current_objective_idx == 0:
+            self.quest_mgr.advance_objective()
+            linh = self.npc_mgr.get_npc("linh")
+            if linh:
+                linh.has_quest = False
+            minh = self.npc_mgr.get_npc("minh")
+            if minh:
+                minh.has_quest = True
+
+    def _on_minh_talked_cd02(self):
+        mfa_ev = EvidenceItem(
+            evidence_id="account-01-mfa-fatigue",
+            title="Nhật ký Spam Yêu cầu Xác thực MFA (MFA Fatigue)",
+            category="AUTH LOG",
+            detail="Hệ thống xác thực ghi nhận hơn 25 yêu cầu push notification MFA gửi liên tiếp tới máy nạn nhân trong 10 phút.",
+            signal="CRITICAL",
+            source_app="SSO Identity Portal"
+        )
+        self.evidence_board.add_evidence(mfa_ev)
+        self.events.show_toast("ĐÃ NHẬN: Bằng chứng tấn công MFA Fatigue từ Minh", duration=3.0, color=COLOR_CYAN)
+
+        q = self.quest_mgr.active_quest
+        if q and q.current_objective_idx == 1:
+            self.quest_mgr.advance_objective()
+            minh = self.npc_mgr.get_npc("minh")
+            if minh:
+                minh.has_quest = False
+
+    def _on_trang_talked_cd03(self):
+        call_ev = EvidenceItem(
+            evidence_id="impersonation_vishing_log",
+            title="Bản ghi Cuộc gọi Mạo danh Lãnh đạo (Pretexting)",
+            category="CALL LOG",
+            detail="Số máy ngoài giả mạo Caller ID gọi vào bộ phận vận hành tạo áp lực chuyển 500 triệu đồng và đòi mã OTP khẩn.",
+            signal="CRITICAL",
+            source_app="NexaPhone Voice"
+        )
+        self.evidence_board.add_evidence(call_ev)
+        self.events.show_toast("ĐÃ NHẬN: Bản ghi cuộc gọi đáng ngờ từ Trang", duration=3.0, color=COLOR_CYAN)
+
+        q = self.quest_mgr.active_quest
+        if q and q.current_objective_idx == 0:
+            self.quest_mgr.advance_objective()
+            trang = self.npc_mgr.get_npc("trang")
+            if trang:
+                trang.has_quest = False
+            linh = self.npc_mgr.get_npc("linh")
+            if linh:
+                linh.has_quest = True
+
+    def _on_linh_talked_cd03(self):
+        sched_ev = EvidenceItem(
+            evidence_id="impersonation_schedule_proof",
+            title="Lịch trình Đối chiếu Chéo của Ban Điều Hành",
+            category="CROSS VERIFY",
+            detail="Xác minh chính thức qua trợ lý và lịch bay: Phó TGĐ hiện đang trên chuyến bay quốc tế, hoàn toàn không gọi điện.",
+            signal="CRITICAL",
+            source_app="Executive Calendar"
+        )
+        self.evidence_board.add_evidence(sched_ev)
+        self.events.show_toast("ĐÃ NHẬN: Bằng chứng đối chiếu chéo lịch trình từ Linh", duration=3.0, color=COLOR_GREEN)
+
+        q = self.quest_mgr.active_quest
+        if q and q.current_objective_idx == 1:
+            self.quest_mgr.advance_objective()
+
+        self.decision_mode = True
+
+    def _on_huy_talked_cd04(self):
+        ap_ev = EvidenceItem(
+            evidence_id="wifi-01-rogue-ap-log",
+            title="Nhật ký BSSID Giả mạo tại Sảnh Hành lang",
+            category="WI-FI AUDIT",
+            detail="Bộ lọc AP nội bộ phát hiện địa chỉ MAC lạ phát sóng SSID 'NexaTech_Guest' với cường độ -32dBm bất thường.",
+            signal="CRITICAL",
+            source_app="Wireless Controller"
+        )
+        self.evidence_board.add_evidence(ap_ev)
+        self.events.show_toast("ĐÃ NHẬN: Nhật ký phát hiện AP lạ từ Huy", duration=3.0, color=COLOR_CYAN)
+
+        q = self.quest_mgr.active_quest
+        if q and q.current_objective_idx == 0:
+            self.quest_mgr.advance_objective()
+            huy = self.npc_mgr.get_npc("huy")
+            if huy:
+                huy.has_quest = False
+
+    def _on_huy_talked_cd05(self):
+        alert_ev = EvidenceItem(
+            evidence_id="data-crisis-ransomware-alert",
+            title="Cảnh báo Mã hóa Tệp tin Tốc độ Cao",
+            category="EDR ALERT",
+            detail="EDR ghi nhận tiến trình mã hóa hàng loạt tệp .xlsx và đổi tên thành .locked trên ổ chia sẻ kế toán.",
+            signal="CRITICAL",
+            source_app="SOC EDR Agent"
+        )
+        self.evidence_board.add_evidence(alert_ev)
+        self.events.show_toast("ĐÃ NHẬN: Cảnh báo EDR từ Huy", duration=3.0, color=COLOR_RED)
+
+        q = self.quest_mgr.active_quest
+        if q and q.current_objective_idx == 0:
+            self.quest_mgr.advance_objective()
+            huy = self.npc_mgr.get_npc("huy")
+            if huy:
+                huy.has_quest = False
 
     def handle_prop_interaction(self, prop: InteractiveProp):
         if prop.prop_id == "desk_minh":
             self.email_inspector.open()
             q = self.quest_mgr.active_quest
-            if q and q.current_objective_idx == 2:
+            if q and q.active_objective and q.active_objective.target_prop == "desk_minh":
+                self.quest_mgr.advance_objective()
+
+        elif prop.prop_id == "soc_terminal":
+            self.url_scanner.open()
+            q = self.quest_mgr.active_quest
+            if q and q.active_objective and q.active_objective.target_prop == "soc_terminal":
+                self.quest_mgr.advance_objective()
+
+        elif prop.prop_id == "reception_desk":
+            self.packet_analyzer.open()
+            q = self.quest_mgr.active_quest
+            if q and q.active_objective and q.active_objective.target_prop == "reception_desk":
+                self.quest_mgr.advance_objective()
+
+        elif prop.prop_id in ("rack_1", "rack_2"):
+            self.malware_sandbox.open()
+            q = self.quest_mgr.active_quest
+            if q and q.active_objective and q.active_objective.target_prop in ("rack_1", "rack_2"):
                 self.quest_mgr.advance_objective()
 
         elif prop.prop_id == "door_to_server":
@@ -404,15 +695,23 @@ class RPGScene:
                 else:
                     self.npc_mgr.get_npc("huy").has_quest = True
 
-        elif prop.prop_id == "door_to_office":
+        elif prop.prop_id in ("door_to_office", "door_to_office_2"):
             # Switch back to office
             if self.world.switch_room("office"):
-                self.player.x = 1950
+                self.player.x = 1950 if prop.prop_id == "door_to_office" else 150
                 self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
                 self.camera.snap_to(self.player.x)
 
-        elif prop.prop_id == "soc_terminal":
-            self.url_scanner.open()
+        elif prop.prop_id == "door_to_corridor":
+            # Switch room to Corridor
+            if self.world.switch_room("corridor"):
+                self.player.x = 1550
+                self.camera.set_bounds(self.world.current_room.width, SCREEN_HEIGHT)
+                self.camera.snap_to(self.player.x)
+                if not self.npc_mgr.get_npc("huy"):
+                    huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Hỗ trợ Mạng", x=800, facing_right=False)
+                    huy.has_quest = (self.campaign_id == "wifi")
+                    self.npc_mgr.add_npc(huy)
 
     def make_decision(self, choice_idx: int):
         self.decision_mode = False
@@ -589,6 +888,11 @@ class RPGScene:
                 return True
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             mx, my = event.pos
+            if self.evidence_board.collected_count >= 2:
+                dec_btn = pygame.Rect(SCREEN_WIDTH - 360, SCREEN_HEIGHT - 38, 195, 28)
+                if dec_btn.collidepoint(mx, my):
+                    self.decision_mode = True
+                    return True
             btn_rect = pygame.Rect(SCREEN_WIDTH - 150, SCREEN_HEIGHT - 38, 130, 28)
             if btn_rect.collidepoint(mx, my) and self.on_return_menu:
                 self.on_return_menu()
@@ -603,11 +907,20 @@ class RPGScene:
         self.events.update(dt)
         self.threat.update(dt)
 
-        # Player input & motion
+        # Player input & motion (Lock when any modal is open)
         keys = pygame.key.get_pressed()
-        self.player.can_move = not (self.dialogue.is_active or self.email_inspector.is_open or
-                                    self.decision_mode or self.mission_completed or
-                                    self.quest_mgr.is_journal_open or self.evidence_board.is_board_open)
+        any_modal_open = (
+            self.dialogue.is_active or
+            self.email_inspector.is_open or
+            self.url_scanner.is_open or
+            self.packet_analyzer.is_open or
+            self.malware_sandbox.is_open or
+            self.decision_mode or
+            self.mission_completed or
+            self.quest_mgr.is_journal_open or
+            self.evidence_board.is_board_open
+        )
+        self.player.can_move = not any_modal_open
         self.player.handle_input(keys)
         self.player.update(dt, collision_system=self.collision)
 
@@ -645,8 +958,21 @@ class RPGScene:
         self.events.draw_toast(surface, self.font_title)
 
         # Bottom Controls Hint Bar & Return Button
-        hint_surf = self.font_small.render("[A/D] Di chuyển  ·  [Shift] Chạy nhanh  ·  [E] Tương tác  ·  [J] Nhiệm vụ  ·  [B] Bằng chứng", True, COLOR_MUTED)
+        has_decision = self.evidence_board.collected_count >= 2
+        hint_text = "[A/D] Di chuyển  ·  [Shift] Chạy nhanh  ·  [E] Tương tác  ·  [J] Nhiệm vụ  ·  [B] Bằng chứng"
+        if has_decision:
+            hint_text += "  ·  [D] RA QUYẾT ĐỊNH"
+        hint_surf = self.font_small.render(hint_text, True, COLOR_GREEN if has_decision else COLOR_MUTED)
         surface.blit(hint_surf, (20, SCREEN_HEIGHT - 30))
+
+        # Decision button on HUD if ready
+        if has_decision and not (self.dialogue.is_active or self.decision_mode or self.mission_completed):
+            dec_btn = pygame.Rect(SCREEN_WIDTH - 360, SCREEN_HEIGHT - 38, 195, 28)
+            pygame.draw.rect(surface, (15, 45, 30), dec_btn, border_radius=4)
+            pygame.draw.rect(surface, COLOR_GREEN, dec_btn, width=1, border_radius=4)
+            dec_text = self.font_small.render("⚖ [D] RA QUYẾT ĐỊNH", True, COLOR_GREEN)
+            surface.blit(dec_text, dec_text.get_rect(center=dec_btn.center))
+
         btn_rect = pygame.Rect(SCREEN_WIDTH - 150, SCREEN_HEIGHT - 38, 130, 28)
         pygame.draw.rect(surface, (14, 27, 51), btn_rect, border_radius=4)
         pygame.draw.rect(surface, COLOR_CYAN, btn_rect, width=1, border_radius=4)

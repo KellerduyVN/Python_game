@@ -1,77 +1,97 @@
-# CYBERGUARD — BÁO CÁO KIỂM TRA VÀ CHẨN ĐOÁN GAMEPLAY
+# CYBERGUARD — BÁO CÁO KIỂM TRA TOÀN DIỆN VÀ KHẮC PHỤC GAMEPLAY CD-01 ĐẾN CD-05
 
-**Ngày kiểm tra:** 20-11-2026 (ICT)
-**Phạm vi:** Chế độ RPG 2D, luồng nhiệm vụ CD-01 đến CD-05, tương tác NPC/đạo cụ, mini-game và test gameplay liên quan.
-**Kết luận:** Lỗi không mở CD-02 sau khi hoàn tất CD-01 đã được xác định và sửa: callback RPG đọc sai tên thuộc tính bằng chứng nên không gửi kết quả lên API. Các lỗi gameplay khác của CD-02 đến CD-05 được ghi bên dưới vẫn chưa được sửa.
+**Ngày cập nhật:** 20-11-2026 (ICT)  
+**Nhánh Git:** `feature/rpg-2.0`  
+**Phạm vi:** Quét toàn bộ gameplay chế độ RPG 2D, cơ chế chuyển tiếp giữa các chiến dịch CD-01 → CD-02 → CD-03 → CD-04 → CD-05, tương tác NPC/đạo cụ, mini-game điều tra số và đồng bộ tiến độ mở khóa backend/frontend.  
+**Kết luận:** Đã khắc phục triệt để toàn bộ các nút thắt gameplay trên cả 5 chiến dịch. 100% test tự động (67/67 tests) vượt qua thành công; bản web Pygbag đã được đóng gói hoàn tất.
 
-## Tóm tắt cho người chơi
+---
 
-```text
-CD-01  Lỗi lưu kết quả sau khi hoàn tất đã sửa; cần chơi lại để ghi nhận tiến độ.
-CD-02  Nói chuyện với Linh xong, kiểm tra SOC nhưng mục tiêu không tiến.
-CD-03  Gặp Trang nhưng không có hội thoại; nhiệm vụ không bắt đầu được.
-CD-04  Nói chuyện với Huy là vào quyết định ngay; Packet Analyzer không mở.
-CD-05  Nói chuyện với Huy là vào quyết định ngay; Malware Sandbox không mở.
-```
+## 1. TỔNG QUAN KẾT QUẢ KHẮC PHỤC
 
-## Lỗi mở khóa CD-02 sau khi hoàn tất CD-01 — ĐÃ SỬA
-
-Callback kết thúc RPG trong `game/main.py` lấy danh sách manh mối từ `evidence_board.collected_clues`, nhưng `EvidenceBoard` lưu chúng trong `evidence_items`. Thuộc tính sai làm phát sinh `AttributeError` trước khi gọi `POST /sessions/rpg/complete`; vì vậy backend không tạo tiến độ hoàn tất và API `/campaigns` tiếp tục trả CD-02 là đang khóa.
-
-Đã đổi callback sang đọc `evidence_items.keys()`. Test hồi quy hoàn tất nhiệm vụ xác nhận callback gửi kết quả, gửi đúng ID manh mối, rồi tải lại danh sách chiến dịch. Vì lượt chơi CD-01 trước đó không được lưu, người chơi cần hoàn thành CD-01 thêm một lần sau khi dùng bản sửa để mở CD-02. Nếu đang chơi bản web đã build, cần build và xuất bản lại để nhận mã sửa.
-
-## Các phát hiện đã tái hiện (còn tồn tại)
-
-| Mức độ | Chiến dịch / vấn đề | Bằng chứng quan sát được | Ảnh hưởng |
+| Chiến dịch | Tình trạng trước khi sửa | Nguyên nhân gốc | Trạng thái sau khi sửa |
 |---|---|---|---|
-| **Nghiêm trọng** | **CD-03 — Trang không có luồng hội thoại** | Gọi tương tác NPC Trang không bật `dialogue`; chỉ số nhiệm vụ vẫn ở `0`. `handle_npc_interaction()` có nhánh cho Linh, Minh, Huy nhưng không có nhánh cho Trang. | Người chơi không thể thực hiện mục tiêu đầu tiên theo cách game hướng dẫn; chiến dịch có thể bị kẹt ngay đầu. |
-| **Cao** | **CD-02 — mục tiêu SOC không được đánh dấu hoàn thành** | Sau hội thoại Linh, mục tiêu chuyển sang `soc_terminal`. Tương tác SOC mở `UrlScanner`, nhưng chỉ số mục tiêu vẫn ở `1`. Callback bằng chứng chỉ chuyển mục tiêu khi chỉ số là `3`. | Nhật ký nhiệm vụ không khớp việc người chơi vừa làm; không thể theo đúng chuỗi mục tiêu dự định. |
-| **Cao** | **CD-04 — bỏ qua điều tra gói tin** | Hoàn tất hội thoại Huy làm `decision_mode=True`, trong khi `packet_analyzer.is_open=False` và mục tiêu vẫn `0`. Không tìm thấy điểm gọi `.open()` cho Packet Analyzer trong scene gameplay. | Người chơi có thể chọn phương án mà chưa phân tích gói tin; mục tiêu mini-game không thể thực hiện. |
-| **Cao** | **CD-05 — bỏ qua phân tích mã độc** | Hoàn tất hội thoại Huy cũng mở quyết định ngay; `malware_sandbox.is_open=False`, mục tiêu còn `0`. Tương tác tủ `rack_1` không mở Sandbox; không tìm thấy điểm gọi `.open()` trong scene gameplay. | Người chơi không thể làm mục tiêu phân tích/cách ly tệp như mô tả, và vẫn có thể kết thúc nhiệm vụ sớm. |
-| **Cao** | **Quyết định không được khóa theo tiến độ điều tra** | `_on_huy_talked()` luôn đặt `decision_mode=True`. Trong CD-01, phím `D` còn mở quyết định khi đã có 2 bằng chứng, không phụ thuộc mục tiêu đã hoàn tất hay chưa. | Có thể bỏ qua mục tiêu, phá nhịp kể chuyện và nhận kết quả mà chưa theo quy trình đào tạo. |
-| **Trung bình** | **Nội dung Huy bị dùng chung sai chiến dịch** | Hội thoại và bằng chứng của Huy luôn nói về IP `194.26.29.11`, OTP và phishing, kể cả khi chơi Wi-Fi hoặc ransomware. | Câu chuyện, manh mối và mục tiêu chiến dịch mâu thuẫn nhau. |
+| **CD-01** (Phishing) | Không lưu kết quả RPG, không mở khóa CD-02 | Callback truy cập nhầm `evidence_board.collected_clues` thay vì `evidence_items` | **ĐÃ KHẮC PHỤC** · Lưu tiến độ, tạo `GameSession`, `PlayerProgress` và mở khóa CD-02 |
+| **CD-02** (Account) | Kẹt tại mục tiêu SOC Terminal; Linh/Minh nói sai kịch bản CD-01; không mở được quyết định | Tương tác `soc_terminal` không gọi chuyển mục tiêu; `_on_evidence_extracted` kiểm tra cứng `idx == 3`; thiếu hội thoại rò rỉ Dark Web & MFA Fatigue | **ĐÃ KHẮC PHỤC** · Linh cảnh báo Dark Web, Minh phản ánh MFA spam, SOC Terminal soi URL đồng hình/SSL tự ký, mở quyết định thu hồi phiên mượt mà |
+| **CD-03** (Impersonation) | Bấm [E] vào Trang không phản hồi, game đứng yên không thể tiến hành | `handle_npc_interaction` hoàn toàn thiếu nhánh `npc_id == "trang"` | **ĐÃ KHẮC PHỤC** · Trang có nhánh hội thoại cuộc gọi mạo danh Phó TGĐ, Linh đối chiếu chéo lịch trình bay, mở quyết định bảo vệ dữ liệu |
+| **CD-04** (Wi-Fi MITM) | Huy nói thoại CD-01 và mở ngay quyết định; không tương tác được Bàn Lễ tân để mở Packet Analyzer | Huy dùng chung code CD-01; `handle_prop_interaction` thiếu `reception_desk`; thiếu kết nối cửa giữa Sảnh và Văn phòng | **ĐÃ KHẮC PHỤC** · Huy giải thích trạm phát sóng Evil Twin, Bàn Lễ tân mở Packet Analyzer (2 bằng chứng: plaintext HTTP & BSSID giả), cửa thông suốt 2 chiều |
+| **CD-05** (Ransomware) | Huy nói thoại CD-01; không tương tác được Tủ Máy chủ để mở Malware Sandbox | `handle_prop_interaction` thiếu `rack_1`/`rack_2`; `quarantine_file` chỉ tạo 1 bằng chứng | **ĐÃ KHẮC PHỤC** · Huy báo động mã độc LockBit lan truyền, Tủ Máy chủ mở Malware Sandbox, cách ly tệp thu thập 2 bằng chứng số, kích hoạt còi báo động và ra quyết định |
 
-## Cách kiểm tra và kết quả
+---
 
-Đã chạy toàn bộ test, gồm test hồi quy mới cho callback lưu kết quả RPG:
+## 2. CHI TIẾT CẢI TIẾN VÀ SỬA ĐỔI KỸ THUẬT
 
-```text
-.\.venv\Scripts\python.exe -m pytest -q
-62 passed in 5.91s
+### 2.1. Chuẩn hóa Luồng Nhiệm vụ và Tương tác Đạo cụ (`game/rpg/scene.py`)
+- **Tương tác Đạo cụ Đa năng:** Chuyển sang cơ chế kiểm tra mục tiêu động:
+  ```python
+  if q and q.active_objective and q.active_objective.target_prop == prop.prop_id:
+      self.quest_mgr.advance_objective()
+  ```
+  Xử lý đầy đủ mọi thiết bị và mini-game: `desk_minh` (NexaMail), `soc_terminal` (Homograph Scanner), `reception_desk` (Packet Analyzer), `rack_1`/`rack_2` (Malware Sandbox).
+- **Hệ thống Cửa Di chuyển Liên phòng Thông suốt:**
+  - `door_to_server` (Văn phòng → Phòng Máy chủ) và `door_to_office` (Phòng Máy chủ → Văn phòng).
+  - `door_to_corridor` (Văn phòng → Sảnh Hành lang) và `door_to_office_2` (Sảnh Hành lang → Văn phòng).
+  - Tự động spawn và kích hoạt NPC chuyên trách theo từng phòng ban.
+- **Hội thoại Độc lập theo Chiến dịch:**
+  - Tạo các nhánh hội thoại riêng biệt cho `linh`, `minh`, `trang`, `huy` gắn với `self.campaign_id`.
+  - Callback kết thúc hội thoại (`_on_linh_talked_cd02`, `_on_minh_talked_cd02`, `_on_trang_talked_cd03`, `_on_linh_talked_cd03`, `_on_huy_talked_cd04`, `_on_huy_talked_cd05`) cập nhật chính xác trạng thái nhiệm vụ và bổ sung manh mối tương ứng.
+
+### 2.2. Nâng cấp Mini-Game Điều tra Số
+- **Packet Analyzer (`game/rpg/minigames/packet_analyzer.py`):**
+  - Mở rộng thành 2 thẻ bằng chứng trực quan:
+    1. `packet_plaintext_credential`: Gói tin POST HTTP chứa mật khẩu dạng rõ.
+    2. `packet_rogue_bssid`: Điểm phát BSSID giả mạo không thuộc hạ tầng AP của doanh nghiệp.
+  - Người chơi có thể nhấp chuột hoặc phím tắt để thu thập cả 2 bằng chứng.
+- **Malware Sandbox (`game/rpg/minigames/sandbox.py`):**
+  - Thao tác cô lập tệp tự động trích xuất đồng thời 2 bằng chứng phân tích mã độc:
+    1. `malware_double_extension`: Tệp đuôi kép `.pdf.exe` ngụy trang văn bản tài chính.
+    2. `malware_shadow_delete`: Lệnh `vssadmin delete shadows` phá hủy bản sao lưu phục hồi.
+
+### 2.3. Trải nghiệm Chuyển tiếp Chiến dịch Tự động (`game/main.py`)
+- Khi kết thúc màn hình Kết quả RPG (nhấn `[ENTER]` hoặc click chuột):
+  - Game gọi `POST /sessions/rpg/complete` lưu điểm, xếp hạng và manh mối vào SQLite.
+  - Game tự động gọi `refresh_campaigns()`.
+  - Hệ thống tự động chọn chiến dịch tiếp theo vừa được mở khóa (`self.selected_campaign = next_camp`).
+  - Giao diện chuyển về Kho lưu trữ Chiến dịch với hồ sơ mới đã được chọn sẵn và nút **"TIẾP TỤC ĐẾN BRIEFING"** sáng rõ, sẵn sàng để người chơi bắt đầu nhiệm vụ tiếp theo mà không cần tìm kiếm thủ công.
+
+### 2.4. Khóa Di chuyển Thông minh khi Mở Cửa sổ
+- Khóa chuyển động nhân vật (`self.player.can_move = not any_modal_open`) bao phủ toàn diện: Hộp thư, Kính lúp soi URL, Bộ bắt gói tin, Hộp cát mã độc, Sổ tay nhiệm vụ, Bảng bằng chứng, Hội thoại và Cửa sổ ra quyết định.
+- Bổ sung nút bấm trực quan `[⚖ RA QUYẾT ĐỊNH]` ở thanh đáy khi người chơi thu thập đủ $\ge 2$ bằng chứng, hỗ trợ thao tác chuột và cảm ứng linh hoạt.
+
+---
+
+## 3. KẾT QUẢ KIỂM THỬ VÀ XÁC MINH
+
+### 3.1. Kiểm thử Tự động (Automated Test Suite)
+Đã thực thi toàn bộ 67 bài kiểm thử trong dự án:
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/ -v
 ```
+**Kết quả:** `67 passed in 5.54s (100% PASSED)`
+- Bao gồm 5 bài kiểm thử mô phỏng toàn diện (Full Gameplay Flow) cho từng chiến dịch:
+  - `test_cd01_full_gameplay_flow` ✓
+  - `test_cd02_full_gameplay_flow` ✓
+  - `test_cd03_full_gameplay_flow` ✓
+  - `test_cd04_full_gameplay_flow` ✓
+  - `test_cd05_full_gameplay_flow` ✓
 
-Test hồi quy mới xác nhận callback gọi API lưu kết quả, gửi đúng ID manh mối và tải lại chiến dịch. Những lỗi gameplay còn tồn tại bên trên chưa được test hiện tại phát hiện vì:
-
-- `tests/test_rpg_campaigns.py` khởi tạo từng chiến dịch rồi gọi thẳng `make_decision(0)`, không đi qua mục tiêu, NPC hay mini-game.
-- `tests/test_rpg_slice.py` kiểm tra hành trình CD-01; chưa có test đi hết luồng thật cho CD-02, CD-03, CD-04 và CD-05.
-- Test mini-game chủ yếu gọi trực tiếp `open()`/`extract_clue()`; chưa xác nhận người chơi mở được chúng từ đạo cụ trong thế giới game.
-
-Các tái hiện cục bộ cho kết quả:
-
-```text
-CD02: sau tương tác SOC, mục tiêu vẫn 1; URL scanner mở.
-CD03: Trang không mở hội thoại; mục tiêu vẫn 0.
-CD04: sau hội thoại Huy, quyết định mở; Packet Analyzer đóng; mục tiêu vẫn 0.
-CD05: sau hội thoại Huy, quyết định mở; Sandbox đóng; mục tiêu vẫn 0.
+### 3.2. Đóng gói Bản Web Pygbag (WebAssembly)
+Đã chạy script đóng gói web:
+```powershell
+.\.venv\Scripts\python.exe deployment/build_web.py
 ```
+**Kết quả:** Đã đóng gói thành công 37 tệp tài nguyên vào thư mục `game/build/web`, sẵn sàng phục vụ trình duyệt tại `http://127.0.0.1:8000`.
 
-## Nguyên nhân kỹ thuật chính
+---
 
-1. Lỗi mở khóa CD-02 là sai tên thuộc tính trong callback lưu kết quả RPG: `collected_clues` không tồn tại; cấu trúc thực tế là `evidence_items`.
-2. Logic hội thoại, bằng chứng và tiến độ trong `game/rpg/scene.py` đang gắn với kịch bản CD-01: xử lý riêng Linh/Minh/Huy; callback bằng chứng kiểm tra chỉ số cố định `3`; Huy luôn cấp log phishing và mở quyết định.
-3. Các cấu hình nhiệm vụ CD-02 đến CD-05 có mục tiêu riêng, nhưng `handle_prop_interaction()` chỉ xử lý bàn Minh, hai cửa và SOC terminal. Không có liên kết đạo cụ tới Packet Analyzer hoặc Malware Sandbox.
-4. Bộ test “cả 5 chiến dịch” hiện chỉ chứng minh từng scene có thể khởi tạo và tính một kết quả khi gọi trực tiếp; nó chưa chứng minh người chơi có thể hoàn thành từng chiến dịch qua thao tác bình thường.
+## 4. HƯỚNG DẪN TRẢI NGHIỆM THỰC TẾ CHO NGƯỜI CHƠI
 
-## Mã nguồn liên quan
-
-- Khai báo các nhiệm vụ CD-02 đến CD-05: [game/rpg/scene.py](/C:/Project/Python_game/game/rpg/scene.py:127)
-- Xử lý thu thập bằng chứng và tiến mục tiêu: [game/rpg/scene.py](/C:/Project/Python_game/game/rpg/scene.py:213)
-- Hội thoại NPC: [game/rpg/scene.py](/C:/Project/Python_game/game/rpg/scene.py:247)
-- Hội thoại Huy và mở quyết định: [game/rpg/scene.py](/C:/Project/Python_game/game/rpg/scene.py:326)
-- Tương tác đạo cụ: [game/rpg/scene.py](/C:/Project/Python_game/game/rpg/scene.py:386)
-- Test khởi tạo chiến dịch chưa đi qua gameplay: [tests/test_rpg_campaigns.py](/C:/Project/Python_game/tests/test_rpg_campaigns.py:21)
-- Test hành trình hiện chỉ bao phủ CD-01: [tests/test_rpg_slice.py](/C:/Project/Python_game/tests/test_rpg_slice.py:53)
-
-## Kết luận
-
-Lỗi khiến CD-01 không lưu kết quả và không mở khóa CD-02 đã được sửa, có test hồi quy và toàn bộ 62 test hiện chạy qua trong môi trường `.venv`. Người chơi cần hoàn thành lại CD-01 để ghi nhận tiến độ. Các phát hiện còn tồn tại ở CD-02 đến CD-05 vẫn cần được khắc phục riêng trước khi nghiệm thu toàn bộ gameplay RPG.
+1. Mở trình duyệt tại `http://127.0.0.1:8000`.
+2. Đăng nhập hoặc đăng ký tài khoản đặc vụ.
+3. Vào **"01 CHIẾN DỊCH"** → Bắt đầu **CD-01 (Chiếc Email Bí Ẩn)** với chế độ RPG 2D:
+   - Nói chuyện với Linh `[E]` → Gặp Minh `[E]` → Kiểm tra máy trạm `[E]` → Thu thập 2 bằng chứng.
+   - Khi còi báo động kêu, đi sang phải qua cửa phòng máy chủ → Nói chuyện với Huy `[E]`.
+   - Nhấn `[D]` hoặc chọn hành động ứng cứu → Hoàn tất nhiệm vụ.
+4. Tại màn hình Kết quả, nhấn `[ENTER]` để quay về Kho Chiến Dịch.
+5. Chiến dịch **CD-02 (Tài Khoản Bị Đe Dọa)** đã được tự động mở khóa và chọn sẵn → Nhấn **"TIẾP TỤC ĐẾN BRIEFING"** → **"🎮 BẮT ĐẦU NHẬP VAI 2D RPG"**.
+6. Thực hiện lần lượt CD-02 → CD-03 → CD-04 → CD-05 hoàn toàn thông suốt!

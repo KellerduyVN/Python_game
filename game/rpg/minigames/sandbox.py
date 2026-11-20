@@ -25,16 +25,26 @@ class MalwareSandbox:
 
     def quarantine_file(self):
         self.is_quarantined = True
-        clue = {
-            "id": "malware_double_extension",
-            "display_label": "Mã độc Đuôi Kép .pdf.exe (Ransomware Dropper)",
-            "detail": "Tệp tin ngụy trang dưới dạng 'Bao_cao_tai_chinh.pdf.exe', hash SHA-256 trùng khớp với mẫu LockBit 3.0.",
-            "signal": "CRITICAL",
-            "app": "Sandbox"
-        }
-        self.extracted_clues.add(clue["id"])
-        if self.on_evidence_found:
-            self.on_evidence_found(clue)
+        clues = [
+            {
+                "id": "malware_double_extension",
+                "display_label": "Mã độc Đuôi Kép .pdf.exe (Ransomware Dropper)",
+                "detail": "Tệp tin ngụy trang dưới dạng 'Bao_cao_tai_chinh.pdf.exe', hash SHA-256 trùng khớp với mẫu LockBit 3.0.",
+                "signal": "CRITICAL",
+                "app": "Sandbox"
+            },
+            {
+                "id": "malware_shadow_delete",
+                "display_label": "Lệnh vssadmin xóa toàn bộ bản sao lưu Shadow Copies",
+                "detail": "Tiến trình malware gọi 'vssadmin.exe delete shadows /all /quiet' để vô hiệu hóa hoàn toàn cơ chế phục hồi tệp của hệ thống.",
+                "signal": "CRITICAL",
+                "app": "Sandbox"
+            }
+        ]
+        for clue in clues:
+            self.extracted_clues.add(clue["id"])
+            if self.on_evidence_found:
+                self.on_evidence_found(clue)
 
     def handle_event(self, event: pygame.event.Event) -> bool:
         if not self.is_open:

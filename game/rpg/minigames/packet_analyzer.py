@@ -22,6 +22,13 @@ class PacketAnalyzer:
                 "detail": "Bắt được gói tin POST /api/login mang payload 'user=minh&pass=Secret2026' trên mạng Wi-Fi không có WPA3/VPN.",
                 "signal": "CRITICAL",
                 "app": "Wi-Fi Analyzer"
+            },
+            {
+                "id": "packet_rogue_bssid",
+                "display_label": "Điểm phát BSSID Giả mạo (Evil Twin AP)",
+                "detail": "BSSID 00:14:22:01:23:45 phát tên 'NexaTech_Guest' với tín hiệu lạ, không thuộc danh sách hạ tầng AP hợp lệ của SOC.",
+                "signal": "CRITICAL",
+                "app": "Wi-Fi Analyzer"
             }
         ]
 
@@ -51,10 +58,11 @@ class PacketAnalyzer:
             if pygame.Rect(modal_x + 820, modal_y + 15, 24, 24).collidepoint(mx, my):
                 self.close()
                 return True
-            btn_rect = pygame.Rect(modal_x + 30, modal_y + 390, 800, 70)
-            if btn_rect.collidepoint(mx, my):
-                self.extract_clue(0)
-                return True
+            for i in range(len(self.clues)):
+                btn_rect = pygame.Rect(modal_x + 30 + i * 405, modal_y + 390, 395, 75)
+                if btn_rect.collidepoint(mx, my):
+                    self.extract_clue(i)
+                    return True
         return True
 
     def draw(self, surface: pygame.Surface, font_header: pygame.font.Font,
@@ -114,14 +122,16 @@ class PacketAnalyzer:
             d_surf = font_body.render(d_line, True, COLOR_AMBER)
             surface.blit(d_surf, (table_rect.x + 12, table_rect.y + 240 + di * 20))
 
-        # Extract button
-        btn = pygame.Rect(modal_x + 30, modal_y + 390, modal_w - 60, 80)
-        is_ext = self.clues[0]["id"] in self.extracted_clues
-        pygame.draw.rect(surface, (20, 45, 35) if is_ext else (18, 30, 52), btn, border_radius=4)
-        pygame.draw.rect(surface, COLOR_GREEN if is_ext else COLOR_AMBER, btn, width=2 if is_ext else 1, border_radius=4)
+        # Extract buttons (2 clues)
+        for i, clue in enumerate(self.clues):
+            btn = pygame.Rect(modal_x + 30 + i * 405, modal_y + 390, 395, 75)
+            is_ext = clue["id"] in self.extracted_clues
+            pygame.draw.rect(surface, (20, 45, 35) if is_ext else (18, 30, 52), btn, border_radius=4)
+            pygame.draw.rect(surface, COLOR_GREEN if is_ext else COLOR_AMBER, btn, width=2 if is_ext else 1, border_radius=4)
 
-        t_lbl = "✓ ĐÃ LƯU BẰNG CHỨNG GÓI TIN" if is_ext else "BẤM ĐỂ LƯU BẰNG CHỨNG: Bắt được mật khẩu không mã hóa trên mạng Wi-Fi"
-        btn_lines = wrap_text(t_lbl, font_title, btn.w - 32)[:2]
-        btn_start_y = btn.y + (btn.h - len(btn_lines) * 24) // 2
-        for bi, b_line in enumerate(btn_lines):
-            surface.blit(font_title.render(b_line, True, COLOR_WHITE), (btn.x + 16, btn_start_y + bi * 24))
+            t_lbl = f"[✓ ĐÃ LƯU] {clue['display_label']}" if is_ext else f"[{i + 1}] BẤM LƯU BẰNG CHỨNG:\n{clue['display_label']}"
+            btn_lines = wrap_text(t_lbl, font_title, btn.w - 24)[:2]
+            btn_start_y = btn.y + (btn.h - len(btn_lines) * 22) // 2
+            for bi, b_line in enumerate(btn_lines):
+                c_lbl = COLOR_GREEN if is_ext else COLOR_WHITE
+                surface.blit(font_title.render(b_line, True, c_lbl), (btn.x + 14, btn_start_y + bi * 22))
