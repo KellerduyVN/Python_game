@@ -121,6 +121,10 @@ def test_cd03_full_gameplay_flow():
     pygame.init()
     scene = RPGScene(campaign_id="impersonation")
 
+    # Verify Linh is NOT present in CD-03
+    assert scene.npc_mgr.get_npc("linh") is None
+    assert scene.world.current_room_id == "corridor"
+
     # 1. Talk to Trang
     trang = scene.npc_mgr.get_npc("trang")
     assert trang is not None
@@ -130,15 +134,19 @@ def test_cd03_full_gameplay_flow():
     assert scene.evidence_board.collected_count == 1
     assert scene.quest_mgr.active_quest.current_objective_idx == 1
 
-    # 2. Talk to Linh
-    linh = scene.npc_mgr.get_npc("linh")
-    scene.handle_npc_interaction(linh)
-    scene.dialogue.select_choice(0)
-    scene.dialogue.select_choice(0)
+    # 2. Check PBX logs at reception_desk
+    desk = next(p for p in scene.world.current_room.props if p.prop_id == "reception_desk")
+    scene.handle_prop_interaction(desk)
     assert scene.evidence_board.collected_count == 2
+    assert scene.quest_mgr.active_quest.current_objective_idx == 2
+
+    # 3. Check executive schedule terminal
+    term = next(p for p in scene.world.current_room.props if p.prop_id == "exec_schedule_terminal")
+    scene.handle_prop_interaction(term)
+    assert scene.evidence_board.collected_count == 3
     assert scene.decision_mode is True
 
-    # 3. Make decision
+    # 4. Make decision
     scene.make_decision(0)
     assert scene.mission_completed is True
     assert scene.mission_result["rank"] in ("S", "A", "B")
@@ -158,17 +166,23 @@ def test_cd04_full_gameplay_flow():
     assert scene.evidence_board.collected_count == 1
     assert scene.quest_mgr.active_quest.current_objective_idx == 1
 
-    # 2. Inspect reception_desk
+    # 2. Scan AP BSSID at ap_scanner_terminal
+    scanner = next(p for p in scene.world.current_room.props if p.prop_id == "ap_scanner_terminal")
+    scene.handle_prop_interaction(scanner)
+    assert scene.evidence_board.collected_count == 2
+    assert scene.quest_mgr.active_quest.current_objective_idx == 2
+
+    # 3. Inspect reception_desk with Packet Analyzer
     desk = next(p for p in scene.world.current_room.props if p.prop_id == "reception_desk")
     scene.handle_prop_interaction(desk)
     assert scene.packet_analyzer.is_open is True
-    assert scene.quest_mgr.active_quest.current_objective_idx == 2
+    assert scene.quest_mgr.active_quest.current_objective_idx == 3
 
-    # 3. Extract clue in packet_analyzer
+    # 4. Extract clue in packet_analyzer
     scene.packet_analyzer.extract_clue(0)
     assert scene.evidence_board.collected_count >= 2
 
-    # 4. Make decision
+    # 5. Make decision
     scene.make_decision(0)
     assert scene.mission_completed is True
     assert scene.mission_result["rank"] in ("S", "A", "B")

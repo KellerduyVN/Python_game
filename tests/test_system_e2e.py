@@ -235,13 +235,13 @@ async def test_e2e_02_sequential_progression_cd01_to_cd05():
             scene.handle_npc_interaction(scene.npc_mgr.get_npc("trang"))
             scene.dialogue.select_choice(0)
             scene.dialogue.select_choice(0)
-            scene.handle_npc_interaction(scene.npc_mgr.get_npc("linh"))
-            scene.dialogue.select_choice(0)
-            scene.dialogue.select_choice(0)
+            scene.handle_prop_interaction(next(p for p in scene.world.current_room.props if p.prop_id == "reception_desk"))
+            scene.handle_prop_interaction(next(p for p in scene.world.current_room.props if p.prop_id == "exec_schedule_terminal"))
         elif cid == "wifi":
             scene.handle_npc_interaction(scene.npc_mgr.get_npc("huy"))
             scene.dialogue.select_choice(0)
             scene.dialogue.select_choice(0)
+            scene.handle_prop_interaction(next(p for p in scene.world.current_room.props if p.prop_id == "ap_scanner_terminal"))
             scene.handle_prop_interaction(next(p for p in scene.world.current_room.props if p.prop_id == "reception_desk"))
             scene.packet_analyzer.extract_clue(0)
         elif cid == "data-crisis":

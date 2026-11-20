@@ -96,6 +96,20 @@ class InteractiveProp:
                     led_color = random.choice([COLOR_CYAN, COLOR_GREEN, (10, 80, 120)])
                     pygame.draw.circle(surface, led_color, (screen_x + 14 + led * 8, sy + (slot_h - 4) // 2), 2)
 
+        elif self.prop_type == "terminal":
+            # Sleek Security Kiosk / Verification Terminal
+            term_bg = (18, 28, 44)
+            pygame.draw.rect(surface, (14, 22, 34), (screen_x + 15, screen_y + 40, self.w - 30, self.h - 40), border_radius=3)
+            pygame.draw.rect(surface, term_bg, (screen_x, screen_y, self.w, 46), border_radius=4)
+            pygame.draw.rect(surface, COLOR_CYAN, (screen_x, screen_y, self.w, 46), width=1, border_radius=4)
+            pygame.draw.rect(surface, (8, 20, 32), (screen_x + 4, screen_y + 4, self.w - 8, 38))
+            # Glowing terminal screen
+            pulse_c = COLOR_GREEN if int(self.anim_time * 3) % 2 == 0 else COLOR_CYAN
+            for i in range(3):
+                pygame.draw.line(surface, pulse_c, (screen_x + 8, screen_y + 10 + i * 8), (screen_x + int((self.w - 16) * 0.8), screen_y + 10 + i * 8), 1)
+            # Keypad
+            pygame.draw.rect(surface, (25, 38, 58), (screen_x + 10, screen_y + 50, self.w - 20, 16), border_radius=2)
+
         elif self.prop_type == "door":
             # Electronic Sliding Door
             door_color = (25, 42, 65)
@@ -120,6 +134,9 @@ class Room:
 
     def add_prop(self, prop: InteractiveProp):
         self.props.append(prop)
+
+    def clear_props(self):
+        self.props.clear()
 
     def update(self, dt: float):
         for p in self.props:
@@ -234,6 +251,67 @@ class WorldManager:
         corridor.add_prop(InteractiveProp("door_to_office_2", "Cửa vào Văn phòng", 1680, GROUND_Y - 140, 70, 140,
                                            "Vào Văn phòng NexaTech", prop_type="door"))
         self.rooms["corridor"] = corridor
+
+        self._rebuild_collisions_for_room()
+
+    def setup_campaign_props(self, campaign_id: str):
+        """Configure room props strictly isolated for each campaign scenario."""
+        for room in self.rooms.values():
+            room.clear_props()
+
+        if campaign_id == "phishing":
+            # Office (CD-01)
+            self.rooms["office"].add_prop(InteractiveProp("desk_linh", "Bàn Trưởng nhóm SOC Linh", 240, GROUND_Y - 80, 140, 80,
+                                                          "Nói chuyện với Linh", prop_type="workstation"))
+            self.rooms["office"].add_prop(InteractiveProp("desk_minh", "Máy trạm của Minh (NexaMail)", 780, GROUND_Y - 80, 140, 80,
+                                                          "Kiểm tra máy trạm của Minh", prop_type="workstation"))
+            self.rooms["office"].add_prop(InteractiveProp("soc_terminal", "Bảng giám sát an ninh NexaTech", 1320, GROUND_Y - 90, 160, 90,
+                                                          "Kiểm tra nhật ký SOC", prop_type="workstation"))
+            self.rooms["office"].add_prop(InteractiveProp("door_to_server", "Cửa phòng Máy chủ IT", 2050, GROUND_Y - 140, 70, 140,
+                                                          "Đi vào Phòng Máy chủ", prop_type="door"))
+            self.rooms["office"].add_prop(InteractiveProp("door_to_corridor", "Cửa ra Sảnh Hành lang", 50, GROUND_Y - 140, 70, 140,
+                                                          "Đi ra Sảnh Hành lang", prop_type="door"))
+            # Server Room (CD-01)
+            self.rooms["server_room"].add_prop(InteractiveProp("rack_1", "Tủ máy chủ Chính (Core Alpha)", 260, GROUND_Y - 180, 90, 180,
+                                                               "Kiểm tra trạng thái Tủ Rack", prop_type="server_rack"))
+            self.rooms["server_room"].add_prop(InteractiveProp("rack_2", "Tủ máy chủ Sao lưu (Backup Beta)", 420, GROUND_Y - 180, 90, 180,
+                                                               "Kiểm tra ổ sao lưu", prop_type="server_rack"))
+            self.rooms["server_room"].add_prop(InteractiveProp("desk_huy", "Bàn kỹ thuật IT của Huy", 850, GROUND_Y - 80, 140, 80,
+                                                               "Trao đổi với kỹ thuật viên Huy", prop_type="workstation"))
+            self.rooms["server_room"].add_prop(InteractiveProp("door_to_office", "Cửa về Văn phòng", 60, GROUND_Y - 140, 70, 140,
+                                                               "Quay lại Văn phòng", prop_type="door"))
+
+        elif campaign_id == "account":
+            # Office (CD-02 - Dedicated Credential Leak & URL Scanner investigation)
+            self.rooms["office"].add_prop(InteractiveProp("desk_linh", "Bàn Trưởng nhóm SOC Linh", 240, GROUND_Y - 80, 140, 80,
+                                                          "Nói chuyện với Linh", prop_type="workstation"))
+            self.rooms["office"].add_prop(InteractiveProp("desk_minh", "Máy trạm xác thực của Minh", 750, GROUND_Y - 80, 140, 80,
+                                                          "Xem thông báo MFA trên máy trạm của Minh", prop_type="workstation"))
+            self.rooms["office"].add_prop(InteractiveProp("soc_terminal", "Máy trạm SOC: Phân tích URL & SSL", 1200, GROUND_Y - 90, 160, 90,
+                                                          "Mở công cụ URL Scanner", prop_type="workstation"))
+
+        elif campaign_id == "impersonation":
+            # Corridor / Sảnh Tiếp tân (CD-03 - Social Engineering / Vishing investigation)
+            self.rooms["corridor"].add_prop(InteractiveProp("reception_desk", "Hệ thống Tổng đài NexaPhone", 600, GROUND_Y - 80, 160, 80,
+                                                            "Kiểm tra nhật ký cuộc gọi lạ (Caller ID)", prop_type="workstation"))
+            self.rooms["corridor"].add_prop(InteractiveProp("exec_schedule_terminal", "Màn hình Lịch trình Ban Điều Hành", 1150, GROUND_Y - 120, 120, 120,
+                                                            "Tra cứu lịch công tác của lãnh đạo", prop_type="terminal"))
+
+        elif campaign_id == "wifi":
+            # Corridor / Sảnh Tiếp khách (CD-04 - Evil Twin / Packet Sniffing investigation)
+            self.rooms["corridor"].add_prop(InteractiveProp("ap_scanner_terminal", "Trạm Quét Điểm Phát Wi-Fi", 700, GROUND_Y - 120, 120, 120,
+                                                            "Quét và đối chiếu BSSID mạng khách", prop_type="terminal"))
+            self.rooms["corridor"].add_prop(InteractiveProp("reception_desk", "Bàn Lễ tân: Bộ Bắt Gói Tin", 1250, GROUND_Y - 80, 160, 80,
+                                                            "Mở Packet Analyzer bắt gói tin HTTP", prop_type="workstation"))
+
+        elif campaign_id == "data-crisis":
+            # Server Room (CD-05 - Ransomware Incident Response)
+            self.rooms["server_room"].add_prop(InteractiveProp("rack_1", "Tủ máy chủ Chính (Core Alpha)", 260, GROUND_Y - 180, 90, 180,
+                                                               "Mở Malware Sandbox phân tích tệp", prop_type="server_rack"))
+            self.rooms["server_room"].add_prop(InteractiveProp("rack_2", "Tủ máy chủ Sao lưu (Backup Beta)", 420, GROUND_Y - 180, 90, 180,
+                                                               "Kiểm tra trạng thái ổ sao lưu", prop_type="server_rack"))
+            self.rooms["server_room"].add_prop(InteractiveProp("desk_huy", "Bàn kỹ thuật IT của Huy", 850, GROUND_Y - 80, 140, 80,
+                                                               "Trao đổi với kỹ thuật viên Huy", prop_type="workstation"))
 
         self._rebuild_collisions_for_room()
 

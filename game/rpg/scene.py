@@ -91,6 +91,9 @@ class RPGScene:
         self.font_small = font(13, bold=False)
 
     def _setup_cd01_mission(self):
+        self.world.switch_room("office")
+        self.world.setup_campaign_props("phishing")
+
         # 1. Spawn NPCs
         linh = NPC("linh", "Linh — Trưởng nhóm SOC", "Người hướng dẫn", x=240, facing_right=True)
         linh.has_quest = True
@@ -125,9 +128,13 @@ class RPGScene:
         self.events.subscribe("ALARM", self._on_alarm_event)
 
     def _setup_cd02_mission(self):
+        self.world.switch_room("office")
+        self.player.x = 100
+        self.world.setup_campaign_props("account")
+
         linh = NPC("linh", "Linh — Trưởng nhóm SOC", "Người hướng dẫn", x=240, facing_right=True)
         linh.has_quest = True
-        minh = NPC("minh", "Minh — Kế toán nội bộ", "Nạn nhân Rò rỉ", x=820, facing_right=False)
+        minh = NPC("minh", "Minh — Kế toán nội bộ", "Nạn nhân Rò rỉ", x=750, facing_right=False)
         minh.state = STATE_WORKING
         self.npc_mgr.add_npc(linh)
         self.npc_mgr.add_npc(minh)
@@ -138,7 +145,7 @@ class RPGScene:
             category="ACCOUNT SECURITY & CREDENTIALS",
             description="Điều tra thông tin đăng nhập bị rò rỉ trên diễn đàn ngầm và kích hoạt xác thực đa yếu tố MFA.",
             objectives=[
-                QuestObjective("obj_1", "Nhận cảnh báo từ Linh về việc phát hiện tài khoản bị rò rỉ.", target_npc="linh"),
+                QuestObjective("obj_1", "Nhận cảnh báo từ Linh về việc phát hiện tài khoản bị rò rỉ trên Dark Web.", target_npc="linh"),
                 QuestObjective("obj_2", "Đến gặp Minh để ngăn chặn chiêu trò tấn công làm kiệt sức (MFA Fatigue).", target_npc="minh"),
                 QuestObjective("obj_3", "Kiểm tra máy trạm tại Bàn SOC Terminal để soi URL đăng nhập giả mạo.", target_prop="soc_terminal"),
                 QuestObjective("obj_4", "Thu thập đủ bằng chứng số và nhấn [D] đưa ra quyết định thu hồi phiên truy cập.")
@@ -149,11 +156,13 @@ class RPGScene:
         self.camera.snap_to(self.player.x)
 
     def _setup_cd03_mission(self):
-        trang = NPC("trang", "Trang — Quản lý Vận hành", "Người yêu cầu gấp", x=480, facing_right=True)
+        self.world.switch_room("corridor")
+        self.player.x = 100
+        self.world.setup_campaign_props("impersonation")
+
+        trang = NPC("trang", "Trang — Quản lý Vận hành", "Người tiếp nhận cuộc gọi", x=450, facing_right=True)
         trang.has_quest = True
-        linh = NPC("linh", "Linh — Trưởng nhóm SOC", "Xác minh lãnh đạo", x=240, facing_right=True)
         self.npc_mgr.add_npc(trang)
-        self.npc_mgr.add_npc(linh)
 
         quest = Quest(
             quest_id="cd03_main",
@@ -162,8 +171,9 @@ class RPGScene:
             description="Phát hiện và ngăn chặn cuộc tấn công mạo danh ban điều hành đòi cấp quyền truy cập và chuyển tiền khẩn.",
             objectives=[
                 QuestObjective("obj_1", "Gặp Quản lý Trang để xác minh cuộc gọi yêu cầu chuyển tiền/cấp mã OTP khẩn.", target_npc="trang"),
-                QuestObjective("obj_2", "Phối hợp cùng Trưởng nhóm Linh đối chiếu lịch trình lãnh đạo qua kênh phụ.", target_npc="linh"),
-                QuestObjective("obj_3", "Đưa ra quyết định bảo vệ dữ liệu và từ chối cung cấp thông tin cho kẻ mạo danh.")
+                QuestObjective("obj_2", "Kiểm tra Nhật ký Tổng đài NexaPhone tại Bàn Lễ tân để trích xuất số máy gọi đến.", target_prop="reception_desk"),
+                QuestObjective("obj_3", "Tra cứu Lịch trình Ban Điều Hành tại Trạm Xác minh để đối chiếu chuyến bay của lãnh đạo.", target_prop="exec_schedule_terminal"),
+                QuestObjective("obj_4", "Thu thập đủ bằng chứng và nhấn [D] đưa ra quyết định bảo vệ dữ liệu, chặn số kẻ mạo danh.")
             ]
         )
         self.quest_mgr.add_quest(quest)
@@ -171,9 +181,11 @@ class RPGScene:
         self.camera.snap_to(self.player.x)
 
     def _setup_cd04_mission(self):
-        if self.world.switch_room("corridor"):
-            self.player.x = 100
-        huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Hỗ trợ Mạng", x=800, facing_right=False)
+        self.world.switch_room("corridor")
+        self.player.x = 100
+        self.world.setup_campaign_props("wifi")
+
+        huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Hỗ trợ Mạng Không dây", x=400, facing_right=True)
         huy.has_quest = True
         self.npc_mgr.add_npc(huy)
 
@@ -184,8 +196,9 @@ class RPGScene:
             description="Phát hiện điểm phát sóng Wi-Fi Evil Twin bắt trộm mật khẩu không mã hóa tại sảnh tiếp khách.",
             objectives=[
                 QuestObjective("obj_1", "Gặp Huy tại Sảnh hành lang để phân tích lưu lượng Wi-Fi.", target_npc="huy"),
-                QuestObjective("obj_2", "Sử dụng Packet Analyzer tại Bàn Lễ tân để bắt gói tin unencrypted HTTP.", target_prop="reception_desk"),
-                QuestObjective("obj_3", "Thu thập đủ bằng chứng và nhấn [D] để ngắt kết nối mạng lạ, kích hoạt VPN an toàn.")
+                QuestObjective("obj_2", "Kiểm tra Trạm Quét AP để đối chiếu địa chỉ BSSID của các điểm phát sóng NexaTech_Guest.", target_prop="ap_scanner_terminal"),
+                QuestObjective("obj_3", "Sử dụng Packet Analyzer tại Bàn Lễ tân để bắt gói tin HTTP không mã hóa.", target_prop="reception_desk"),
+                QuestObjective("obj_4", "Thu thập đủ bằng chứng và nhấn [D] để ngắt kết nối mạng lạ, kích hoạt VPN an toàn.")
             ]
         )
         self.quest_mgr.add_quest(quest)
@@ -193,8 +206,10 @@ class RPGScene:
         self.camera.snap_to(self.player.x)
 
     def _setup_cd05_mission(self):
-        if self.world.switch_room("server_room"):
-            self.player.x = 100
+        self.world.switch_room("server_room")
+        self.player.x = 100
+        self.world.setup_campaign_props("data-crisis")
+
         huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Ứng phó Mã độc", x=820, facing_right=False)
         huy.has_quest = True
         self.npc_mgr.add_npc(huy)
@@ -426,16 +441,16 @@ class RPGScene:
                     speaker_id="trang",
                     text="Chào bạn! Vừa có cuộc gọi khẩn cấp tự xưng là Phó Tổng Giám Đốc giục tôi đọc mã OTP và chuyển gấp 500 triệu cho đối tác! Họ đe dọa sẽ đình chỉ công tác nếu tôi chậm trễ!",
                     choices=[
-                        DialogueChoice(text="Chị giữ bình tĩnh! Đây là thủ đoạn Pretexting thao túng tâm lý. Để tôi đối chiếu với Linh!", next_node_id="save")
+                        DialogueChoice(text="Chị giữ bình tĩnh! Đây là thủ đoạn Pretexting thao túng tâm lý. Để tôi xác minh độc lập ngay!", next_node_id="save")
                     ]
                 ),
                 DialogueNode(
                     node_id="save",
                     speaker_name="Trang — Quản lý Vận hành",
                     speaker_id="trang",
-                    text="Tôi đã ghi lại số điện thoại gọi đến và log cuộc gọi. Bạn hãy sang gặp Linh kiểm tra lịch trình chính thức của Ban Điều Hành nhé!",
+                    text="Tôi đã ghi lại cuộc gọi. Bạn hãy kiểm tra nhật ký tổng đài tại Bàn Lễ tân và đối chiếu lịch trình tại Màn hình Xác minh nhé!",
                     choices=[
-                        DialogueChoice(text="Tôi sẽ sang xác minh với Linh ngay.", next_node_id=None)
+                        DialogueChoice(text="Tôi đi đối chiếu chéo ngay.", next_node_id=None)
                     ]
                 )
             ]
@@ -550,7 +565,7 @@ class RPGScene:
 
     def _on_linh_talked_cd02(self):
         q = self.quest_mgr.active_quest
-        if q and q.current_objective_idx == 0:
+        if q and q.active_objective and (q.active_objective.target_npc == "linh" or q.current_objective_idx == 0):
             self.quest_mgr.advance_objective()
             linh = self.npc_mgr.get_npc("linh")
             if linh:
@@ -572,7 +587,7 @@ class RPGScene:
         self.events.show_toast("ĐÃ NHẬN: Bằng chứng tấn công MFA Fatigue từ Minh", duration=3.0, color=COLOR_CYAN)
 
         q = self.quest_mgr.active_quest
-        if q and q.current_objective_idx == 1:
+        if q and q.active_objective and (q.active_objective.target_npc == "minh" or q.current_objective_idx == 1):
             self.quest_mgr.advance_objective()
             minh = self.npc_mgr.get_npc("minh")
             if minh:
@@ -591,14 +606,11 @@ class RPGScene:
         self.events.show_toast("ĐÃ NHẬN: Bản ghi cuộc gọi đáng ngờ từ Trang", duration=3.0, color=COLOR_CYAN)
 
         q = self.quest_mgr.active_quest
-        if q and q.current_objective_idx == 0:
+        if q and q.active_objective and (q.active_objective.target_npc == "trang" or q.current_objective_idx == 0):
             self.quest_mgr.advance_objective()
             trang = self.npc_mgr.get_npc("trang")
             if trang:
                 trang.has_quest = False
-            linh = self.npc_mgr.get_npc("linh")
-            if linh:
-                linh.has_quest = True
 
     def _on_linh_talked_cd03(self):
         sched_ev = EvidenceItem(
@@ -631,7 +643,7 @@ class RPGScene:
         self.events.show_toast("ĐÃ NHẬN: Nhật ký phát hiện AP lạ từ Huy", duration=3.0, color=COLOR_CYAN)
 
         q = self.quest_mgr.active_quest
-        if q and q.current_objective_idx == 0:
+        if q and q.active_objective and (q.active_objective.target_npc == "huy" or q.current_objective_idx == 0):
             self.quest_mgr.advance_objective()
             huy = self.npc_mgr.get_npc("huy")
             if huy:
@@ -650,34 +662,86 @@ class RPGScene:
         self.events.show_toast("ĐÃ NHẬN: Cảnh báo EDR từ Huy", duration=3.0, color=COLOR_RED)
 
         q = self.quest_mgr.active_quest
-        if q and q.current_objective_idx == 0:
+        if q and q.active_objective and (q.active_objective.target_npc == "huy" or q.current_objective_idx == 0):
             self.quest_mgr.advance_objective()
             huy = self.npc_mgr.get_npc("huy")
             if huy:
                 huy.has_quest = False
 
     def handle_prop_interaction(self, prop: InteractiveProp):
+        q = self.quest_mgr.active_quest
+
         if prop.prop_id == "desk_minh":
-            self.email_inspector.open()
-            q = self.quest_mgr.active_quest
-            if q and q.active_objective and q.active_objective.target_prop == "desk_minh":
-                self.quest_mgr.advance_objective()
+            if self.campaign_id == "phishing":
+                self.email_inspector.open()
+                if q and q.active_objective and q.active_objective.target_prop == "desk_minh":
+                    self.quest_mgr.advance_objective()
+            elif self.campaign_id == "account":
+                self.events.show_toast("Máy trạm của Minh: Đang nhận dồn dập thông báo MFA! Hãy nói chuyện với Minh hoặc ra Bàn SOC Terminal.", duration=4.0, color=COLOR_AMBER)
+                if q and q.active_objective and q.active_objective.target_prop == "desk_minh":
+                    self.quest_mgr.advance_objective()
 
         elif prop.prop_id == "soc_terminal":
             self.url_scanner.open()
-            q = self.quest_mgr.active_quest
             if q and q.active_objective and q.active_objective.target_prop == "soc_terminal":
                 self.quest_mgr.advance_objective()
 
         elif prop.prop_id == "reception_desk":
-            self.packet_analyzer.open()
-            q = self.quest_mgr.active_quest
-            if q and q.active_objective and q.active_objective.target_prop == "reception_desk":
+            if self.campaign_id == "impersonation":
+                call_ev = EvidenceItem(
+                    evidence_id="impersonation_caller_id_spoof",
+                    title="Nhật ký Tổng đài NexaPhone (Caller ID Giả mạo)",
+                    category="PBX LOG",
+                    detail="Hệ thống tổng đài ghi nhận cuộc gọi đến từ dịch vụ VoIP ảo nước ngoài, mạo danh đầu số nội bộ của Ban Điều Hành.",
+                    signal="CRITICAL",
+                    source_app="NexaPhone PBX"
+                )
+                self.evidence_board.add_evidence(call_ev)
+                self.events.show_toast("ĐÃ TRÍCH XUẤT: Nhật ký Caller ID giả mạo từ Tổng đài", duration=3.5, color=COLOR_CYAN)
+                if q and q.active_objective and q.active_objective.target_prop == "reception_desk":
+                    self.quest_mgr.advance_objective()
+                if self.evidence_board.collected_count >= 2:
+                    self.events.show_toast("ĐÃ XÁC MINH DANH TÍNH! Nhấn [D] để mở Bảng Quyết Định!", duration=5.0, color=COLOR_GREEN)
+            else:
+                self.packet_analyzer.open()
+                if q and q.active_objective and q.active_objective.target_prop == "reception_desk":
+                    self.quest_mgr.advance_objective()
+
+        elif prop.prop_id == "exec_schedule_terminal":
+            sched_ev = EvidenceItem(
+                evidence_id="impersonation_schedule_proof",
+                title="Lịch trình Đối chiếu Chéo của Ban Điều Hành",
+                category="CROSS VERIFY",
+                detail="Xác minh chính thức qua trợ lý và lịch bay: Phó TGĐ hiện đang trên chuyến bay quốc tế, hoàn toàn không gọi điện thoại.",
+                signal="CRITICAL",
+                source_app="Executive Calendar"
+            )
+            self.evidence_board.add_evidence(sched_ev)
+            self.events.show_toast("ĐÃ XÁC MINH: Phó TGĐ đang trên chuyến bay quốc tế!", duration=3.5, color=COLOR_GREEN)
+            if q and q.active_objective and q.active_objective.target_prop == "exec_schedule_terminal":
                 self.quest_mgr.advance_objective()
+            if self.evidence_board.collected_count >= 2:
+                self.decision_mode = True
+                self.events.show_toast("ĐÃ ĐỦ BẰNG CHỨNG XÁC MINH! Nhấn [D] để ra quyết định!", duration=5.0, color=COLOR_GREEN)
+
+        elif prop.prop_id == "ap_scanner_terminal":
+            ap_ev = EvidenceItem(
+                evidence_id="packet_rogue_bssid",
+                title="Điểm phát BSSID Giả mạo (Evil Twin AP)",
+                category="WI-FI AUDIT",
+                detail="BSSID 00:14:22:01:23:45 phát tên 'NexaTech_Guest' với tín hiệu -32dBm bất thường, không thuộc danh sách hạ tầng AP hợp lệ của SOC.",
+                signal="CRITICAL",
+                source_app="Wireless Controller"
+            )
+            self.evidence_board.add_evidence(ap_ev)
+            self.events.show_toast("ĐÃ PHÁT HIỆN: BSSID 00:14:22:01:23:45 giả mạo mạng NexaTech_Guest!", duration=3.5, color=COLOR_CYAN)
+            if q and q.active_objective and q.active_objective.target_prop == "ap_scanner_terminal":
+                self.quest_mgr.advance_objective()
+            if self.evidence_board.collected_count >= 2:
+                self.events.show_toast("ĐÃ BẮT TRỌN GÓI TIN! Nhấn [D] để ngắt kết nối mạng lạ và bật VPN!", duration=5.0, color=COLOR_GREEN)
 
         elif prop.prop_id in ("rack_1", "rack_2"):
             self.malware_sandbox.open()
-            q = self.quest_mgr.active_quest
             if q and q.active_objective and q.active_objective.target_prop in ("rack_1", "rack_2"):
                 self.quest_mgr.advance_objective()
 
@@ -875,10 +939,12 @@ class RPGScene:
                     on_prop_interact=self.handle_prop_interaction
                 )
             elif event.key == pygame.K_j:
-                self.quest_mgr.is_journal_open = True
+                self.quest_mgr.is_journal_open = not self.quest_mgr.is_journal_open
+                if self.quest_mgr.is_journal_open:
+                    self.quest_mgr.scroll_y = 0.0
                 return True
             elif event.key == pygame.K_b:
-                self.evidence_board.is_board_open = True
+                self.evidence_board.is_board_open = not self.evidence_board.is_board_open
                 return True
             elif event.key == pygame.K_d and self.evidence_board.collected_count >= 2:
                 self.decision_mode = True
@@ -888,11 +954,29 @@ class RPGScene:
                 return True
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             mx, my = event.pos
+            # 1. Click on Quest Tracker HUD rect
+            if hasattr(self.quest_mgr, "hud_tracker_rect") and self.quest_mgr.hud_tracker_rect.collidepoint(mx, my):
+                self.quest_mgr.is_journal_open = not self.quest_mgr.is_journal_open
+                if self.quest_mgr.is_journal_open:
+                    self.quest_mgr.scroll_y = 0.0
+                return True
+            # 2. Click on bottom bar [J] Nhiệm vụ
+            if hasattr(self, "_btn_journal_rect") and self._btn_journal_rect.collidepoint(mx, my):
+                self.quest_mgr.is_journal_open = not self.quest_mgr.is_journal_open
+                if self.quest_mgr.is_journal_open:
+                    self.quest_mgr.scroll_y = 0.0
+                return True
+            # 3. Click on bottom bar [B] Bằng chứng
+            if hasattr(self, "_btn_evidence_rect") and self._btn_evidence_rect.collidepoint(mx, my):
+                self.evidence_board.is_board_open = not self.evidence_board.is_board_open
+                return True
+            # 4. Decision button
             if self.evidence_board.collected_count >= 2:
                 dec_btn = pygame.Rect(SCREEN_WIDTH - 360, SCREEN_HEIGHT - 38, 195, 28)
                 if dec_btn.collidepoint(mx, my):
                     self.decision_mode = True
                     return True
+            # 5. Esc button
             btn_rect = pygame.Rect(SCREEN_WIDTH - 150, SCREEN_HEIGHT - 38, 130, 28)
             if btn_rect.collidepoint(mx, my) and self.on_return_menu:
                 self.on_return_menu()
@@ -953,20 +1037,44 @@ class RPGScene:
             self.interaction.draw_prompt(surface, self.font_body, cam_to_screen)
 
         # 6. HUD elements (Quest Tracker, Threat Meter, Toast)
-        self.quest_mgr.draw_hud_tracker(surface, self.font_title, self.font_body)
-        self.threat.draw_threat_meter(surface, self.font_small, x=SCREEN_WIDTH - 400, y=20)
-        self.events.draw_toast(surface, self.font_title)
+        any_modal_open = (
+            self.dialogue.is_active or
+            self.email_inspector.is_open or
+            self.url_scanner.is_open or
+            self.packet_analyzer.is_open or
+            self.malware_sandbox.is_open or
+            self.decision_mode or
+            self.mission_completed or
+            self.quest_mgr.is_journal_open or
+            self.evidence_board.is_board_open
+        )
+        if not any_modal_open:
+            self.quest_mgr.draw_hud_tracker(surface, self.font_title, self.font_body, max_width=420)
+            self.threat.draw_threat_meter(surface, self.font_small, x=surface.get_width() - 380, y=20)
+            self.events.draw_toast(surface, self.font_title)
 
-        # Bottom Controls Hint Bar & Return Button
+        # Bottom Controls Hint Bar & Clickable Buttons
         has_decision = self.evidence_board.collected_count >= 2
-        hint_text = "[A/D] Di chuyển  ·  [Shift] Chạy nhanh  ·  [E] Tương tác  ·  [J] Nhiệm vụ  ·  [B] Bằng chứng"
-        if has_decision:
-            hint_text += "  ·  [D] RA QUYẾT ĐỊNH"
-        hint_surf = self.font_small.render(hint_text, True, COLOR_GREEN if has_decision else COLOR_MUTED)
+        hint_text = "[A/D] Di chuyển  ·  [Shift] Chạy nhanh  ·  [E] Tương tác"
+        hint_surf = self.font_small.render(hint_text, True, COLOR_MUTED)
         surface.blit(hint_surf, (20, SCREEN_HEIGHT - 30))
 
+        # Clickable Buttons on Bottom Bar:
+        self._btn_journal_rect = pygame.Rect(440, SCREEN_HEIGHT - 38, 135, 28)
+        pygame.draw.rect(surface, (18, 30, 48), self._btn_journal_rect, border_radius=4)
+        pygame.draw.rect(surface, COLOR_AMBER if self.quest_mgr.is_journal_open else (35, 60, 95), self._btn_journal_rect, width=1, border_radius=4)
+        j_text = self.font_small.render("📋 [J] NHIỆM VỤ", True, COLOR_AMBER)
+        surface.blit(j_text, j_text.get_rect(center=self._btn_journal_rect.center))
+
+        self._btn_evidence_rect = pygame.Rect(590, SCREEN_HEIGHT - 38, 145, 28)
+        pygame.draw.rect(surface, (18, 30, 48), self._btn_evidence_rect, border_radius=4)
+        pygame.draw.rect(surface, COLOR_CYAN if self.evidence_board.is_board_open else (35, 60, 95), self._btn_evidence_rect, width=1, border_radius=4)
+        b_count = self.evidence_board.collected_count
+        b_text = self.font_small.render(f"🗂 [B] BẰNG CHỨNG ({b_count})", True, COLOR_CYAN)
+        surface.blit(b_text, b_text.get_rect(center=self._btn_evidence_rect.center))
+
         # Decision button on HUD if ready
-        if has_decision and not (self.dialogue.is_active or self.decision_mode or self.mission_completed):
+        if has_decision and not any_modal_open:
             dec_btn = pygame.Rect(SCREEN_WIDTH - 360, SCREEN_HEIGHT - 38, 195, 28)
             pygame.draw.rect(surface, (15, 45, 30), dec_btn, border_radius=4)
             pygame.draw.rect(surface, COLOR_GREEN, dec_btn, width=1, border_radius=4)

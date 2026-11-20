@@ -43,8 +43,12 @@ class ThreatProgression:
                 self.scores[k] = max(0, min(100, self.scores[k] + v))
         self.add_threat(risk_delta)
 
-    def draw_threat_meter(self, surface: pygame.Surface, font_small: pygame.font.Font, x: int = 880, y: int = 20):
-        box_w, box_h = 380, 52
+    def draw_threat_meter(self, surface: pygame.Surface, font_small: pygame.font.Font, x: int | None = None, y: int = 20):
+        box_w, box_h = 360, 52
+        if x is None:
+            x = surface.get_width() - box_w - 20
+        # Safeguard: prevent overlap with Quest Tracker on the left (keep at least 460px from left)
+        x = max(int(x), 460)
         bg = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
         bg.fill((12, 22, 38, 210))
         surface.blit(bg, (x, y))

@@ -67,6 +67,7 @@ class QuestManager:
         self.on_quest_complete: Callable[[str], None] | None = None
         self._close_btn_rect: pygame.Rect = pygame.Rect(0, 0, 0, 0)
         self._scrollbar_track: pygame.Rect = pygame.Rect(0, 0, 0, 0)
+        self.hud_tracker_rect: pygame.Rect = pygame.Rect(0, 0, 0, 0)
 
     def add_quest(self, quest: Quest, set_active: bool = True):
         self.quests[quest.quest_id] = quest
@@ -142,20 +143,24 @@ class QuestManager:
             return True
         return False
 
-    def draw_hud_tracker(self, surface: pygame.Surface, font_title: pygame.font.Font, font_body: pygame.font.Font):
+    def draw_hud_tracker(self, surface: pygame.Surface, font_title: pygame.font.Font, font_body: pygame.font.Font, max_width: int = 420):
         """Draw active quest objective in top-left HUD corner with auto-wrapping."""
         quest = self.active_quest
         if not quest or quest.is_completed or not quest.active_objective:
+            self.hud_tracker_rect = pygame.Rect(0, 0, 0, 0)
             return
 
-        box_w = 420
+        screen_w = surface.get_width()
+        box_w = min(max_width, max(260, screen_w - 420))
         box_x, box_y = 20, 20
 
         # Wrap quest title and active objective description
         title_lines = wrap_text(f"NHIỆM VỤ: {quest.title}", font_title, box_w - 28)[:2]
         obj_text = f"▶ {quest.active_objective.description}"
         desc_lines = wrap_text(obj_text, font_body, box_w - 28)[:3]  # Max 3 lines in HUD
-        box_h = max(68, 12 + len(title_lines) * 22 + len(desc_lines) * 20 + 8)
+        box_h = max(68, 14 + len(title_lines) * 22 + len(desc_lines) * 20 + 8)
+
+        self.hud_tracker_rect = pygame.Rect(box_x, box_y, box_w, box_h)
 
         bg = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
         bg.fill((12, 22, 38, 220))
@@ -181,16 +186,17 @@ class QuestManager:
             return
 
         f_small = font_small or font_body
+        sw, sh = surface.get_width(), surface.get_height()
 
         # 1. Dim background
-        dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-        dim.fill((0, 0, 0, 185))
+        dim = pygame.Surface((sw, sh), pygame.SRCALPHA)
+        dim.fill((0, 0, 0, 205))
         surface.blit(dim, (0, 0))
 
         # 2. Modal window frame
-        modal_w, modal_h = 880, 560
-        modal_x = (SCREEN_WIDTH - modal_w) // 2
-        modal_y = (SCREEN_HEIGHT - modal_h) // 2
+        modal_w, modal_h = min(880, sw - 40), min(560, sh - 40)
+        modal_x = (sw - modal_w) // 2
+        modal_y = (sh - modal_h) // 2
 
         bg = pygame.Surface((modal_w, modal_h), pygame.SRCALPHA)
         bg.fill((11, 20, 34, 252))
