@@ -199,3 +199,40 @@ Chạy tự động kiểm tra trên nền tảng Pygbag WebAssembly (`http://12
 - **Trải nghiệm đọc:** Bố cục rõ ràng, typography chuẩn CyberGuard, tương phản màu sắc cao, hỗ trợ tiếng Việt có dấu hoàn hảo.
 - **Tính năng mở rộng:** Danh sách nhiệm vụ có thể chứa không giới hạn số lượng bước mà vẫn duy trì tính ổn định nhờ cơ chế viewport clipping và cuộn dọc.
 - **Vấn đề còn tồn tại:** Không có. Hệ thống hoạt động trơn tru trên cả môi trường Desktop Python và trình duyệt WebAssembly.
+
+---
+
+## 7. KHẮC PHỤC TRIỆT ĐỂ LỖI TRÀN CHỮ TRONG MINIGAMES & MISSION RESULTS OVERLAY
+
+Dựa trên hình ảnh chụp lỗi thực tế từ người dùng (`media_1795168580190_8ecef827.jpg` và `media_1795168882267_a497e23c.jpg`):
+
+### 7.1. Lỗi tại Công cụ phân tích Email Header (`EmailHeaderInspector`)
+- **Triệu chứng ảnh 1:**
+  1. Ba nút bấm thu thập bằng chứng ở đáy modal có nhãn tiếng Việt dài ("Người gửi thực tế (Return-Path)", "Xác thực SPF / DKIM Thất bại", "Tên miền giả mạo & Áp lực 15 phút") được render font lớn trên 1 dòng đơn, dẫn đến chữ tràn ra khỏi thẻ 290px và đâm sang thẻ lân cận.
+  2. Bảng thông tin email metadata có thể tràn nếu giá trị chuỗi dài.
+  3. Hitbox chuột tại `handle_event` (`modal_y + 360`) lệch với vị trí vẽ thực tế (`modal_y + 390`).
+- **Giải pháp xử lý:**
+  - Tách hàm `wrap_text` dùng chung ra module `game/rpg/text_util.py`.
+  - Nhãn nút bấm được bọc tự động qua `wrap_text` với `font_body`, hỗ trợ tối đa 2 dòng, căn giữa thẩm mỹ.
+  - Tăng chiều cao thẻ nút từ 110px lên 115px, đưa nhãn rủi ro xuống `btn_rect.bottom - 24`.
+  - Đồng bộ chuẩn xác hitbox chuột ở `handle_event` (`modal_x + 30 + i * 310, modal_y + 390, 290, 115`).
+  - Áp dụng `wrap_text` cho cả các dòng email metadata.
+
+### 7.2. Lỗi tại Màn hình Kết quả Chiến dịch (`_draw_mission_results`)
+- **Triệu chứng ảnh 2:**
+  1. Dòng tiêu đề `"KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH: MÃ OTP CUỐI CÙNG"` kéo dài 720px, va chạm và đè thẳng lên Huy hiệu xếp hạng `[HẠNG B / 72 ĐIỂM]` nằm ở góc phải (`modal_x + 710`).
+  2. Dòng `"BÀI HỌC KINH NGHIỆM:"` render chuỗi giải thích dài hơn 165 ký tự trên 1 dòng duy nhất, đâm xuyên qua đường viền mép phải của khung modal 860px.
+- **Giải pháp xử lý:**
+  - Tách dòng tiêu đề thành 2 tầng phân cấp rõ ràng:
+    - Hàng 1: `"KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH"` (chiều rộng ~360px, cách xa Huy hiệu hạng).
+    - Hàng 2: `"▶ {mission_name}"` (chiều rộng ~420px, nằm bên dưới).
+  - Áp dụng `wrap_text(res["learning_explanation"], self.font_body, modal_w - 60)` với tối đa 3 dòng hiển thị an toàn 100% bên trong khung.
+  - Áp dụng `wrap_text` cho phần `"HẬU QUẢ VẬN HÀNH THỰC TẾ"`.
+  - Căn chỉnh lại khoảng cách khối CIA Triad và nút `TIẾP TỤC [ENTER]`.
+
+### 7.3. Đồng bộ toàn bộ các minigames còn lại
+- **`UrlScanner`:** Bọc dòng nhãn tên miền & Punycode, đồng bộ hitbox `handle_event` và `draw`.
+- **`PacketAnalyzer`:** Bọc dòng payload gói tin và nút lưu bằng chứng Wi-Fi.
+- **`MalwareSandbox`:** Bọc dòng thông tin mã độc LockBit và nút cô lập tệp tin.
+- **`DecisionWindow`:** Bọc dòng mô tả phương án hành động, loại bỏ tiền tố số trùng lặp `[1] 1.` và đồng bộ hitbox nút bấm.
+
