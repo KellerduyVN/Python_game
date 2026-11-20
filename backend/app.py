@@ -509,7 +509,10 @@ def leaderboard(limit: int = 20, user: User = Depends(current_user), db: Session
                                 func.count(PlayerProgress.id).desc(), User.display_name.asc())
                       .limit(limit)).all()
     result = []
+    user_included = False
     for index, row in enumerate(rows, start=1):
+        if row.id == user.id:
+            user_included = True
         completed = db.scalar(select(func.count(PlayerProgress.id)).where(PlayerProgress.user_id == row.id,
                                                                            PlayerProgress.completed.is_(True))) or 0
         clean_run = db.scalar(select(GameSession.id).where(GameSession.user_id == row.id,
@@ -518,6 +521,26 @@ def leaderboard(limit: int = 20, user: User = Depends(current_user), db: Session
         result.append({"rank": index, "display_name": row.display_name, "best_score": row.best_score,
                        "completed_campaigns": row.completed_campaigns or 0,
                        "achievements": (int(completed >= 1) + int(bool(clean_run)) + int(completed >= 5) + int(decision_count >= 20))})
+
+    if not user_included and user.active:
+        user_progress = db.execute(select(func.max(PlayerProgress.best_score).label("best_score"),
+                                          func.count(PlayerProgress.id).label("completed_campaigns"))
+                                   .where(PlayerProgress.user_id == user.id, PlayerProgress.completed.is_(True))).first()
+        if user_progress and user_progress.completed_campaigns:
+            higher_count = db.scalar(
+                select(func.count(func.distinct(PlayerProgress.user_id)))
+                .join(User, User.id == PlayerProgress.user_id)
+                .where(User.active.is_(True), PlayerProgress.completed.is_(True),
+                       PlayerProgress.best_score > user_progress.best_score)
+            ) or 0
+            user_rank = higher_count + 1
+            clean_run = db.scalar(select(GameSession.id).where(GameSession.user_id == user.id,
+                                                               GameSession.completed.is_(True), GameSession.mistakes == 0).limit(1))
+            decision_count = db.scalar(select(func.count(PlayerDecision.id)).where(PlayerDecision.user_id == user.id)) or 0
+            result.append({"rank": user_rank, "display_name": user.display_name, "best_score": user_progress.best_score,
+                           "completed_campaigns": user_progress.completed_campaigns or 0,
+                           "achievements": (int(user_progress.completed_campaigns >= 1) + int(bool(clean_run)) + int(user_progress.completed_campaigns >= 5) + int(decision_count >= 20))})
+
     return result
 
 
