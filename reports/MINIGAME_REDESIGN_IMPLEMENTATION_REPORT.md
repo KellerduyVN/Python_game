@@ -86,8 +86,10 @@ def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
 | **CD-03: PBX Inspector** | Tab 1 (Metadata) | Hint text đè nút "Sang Định Tuyến SIP", nhãn `CLAIMED_IDENTITY` dính vào giá trị | Tách nhãn tiếng Việt (`DANH XƯNG:` ở `x+30`, giá trị ở `x+200`), rút gọn hint tránh xa nút | **PASSED** |
 | **CD-03: PBX Inspector** | Tab 2 & 3 | Lệch hitbox; nhãn dính giá trị, typo lặp từ "thoại thoại thoại", giá trị tràn viền | Đăng ký `_clickables`, chuẩn hóa nhãn ngắn gọn, sửa typo, giữ trọn nội dung trong viền | **PASSED** |
 | **CD-03: PBX Inspector** | Tab 4 (Verify) | Lệch hitbox 33px, không nhận phím 1, 2, 3 và Enter | Đăng ký `_clickables`, phím `1, 2, 3` chọn hành động, `Enter` nộp | **PASSED** |
-| **CD-01..05: RPG Decision** | Màn hình [D] | Nội dung bị hardcode CD-01 cho tất cả các CD khác; tiêu đề tràn viền phải modal | Phân bổ thẻ quyết định theo `campaign_id`, mở rộng modal 960x560, đồng bộ hitbox chuột | **PASSED** |
-| **CD-04: Wi-Fi Inspector** | Tab 1, 2, 3, 4 | Lệch hitbox bộ lọc và danh sách gói tin, không nhận phím tắt | Đăng ký `_clickables` toàn bộ card và bộ lọc, bổ sung phím `1..4`, `Space`, `Enter` | **PASSED** |
+| **CD-04: Wi-Fi Inspector** | Tab 1 (Spectrum) | Dòng RSSI và Bảo mật tràn thẻ 480px, tiêu đề cắt cụt, nút gắn cờ thò chữ ra ngoài | Rút ngắn nhãn `security`/`rssi`, dùng `f_body` cho nút 350px để viền bao trọn chữ | **PASSED** |
+| **CD-04: Wi-Fi Inspector** | Tab 3 (Payload) | Nút "Đánh dấu dữ liệu không mã hóa" hẹp 480px, chữ thò ra 2 bên viền xanh lá | Mở rộng nút lên 680px, bao bọc 100% dòng chữ với lề cân đối hai bên | **PASSED** |
+| **CD-04: Wi-Fi Inspector** | Tab 4 (Remediation) | Nút "XÁC NHẬN BÁO CÁO WI-FI" dài 59 ký tự chớm tràn viền hitbox | Mở rộng nút lên 720px, rút gọn nhãn 53 ký tự, lề hai bên hơn 100px | **PASSED** |
+| **CD-01..05: RPG Decision** | Màn hình [D] | Nội dung bị hardcode CD-01 cho tất cả các CD khác; tiêu đề tràn viền phải modal | Chuẩn hóa `campaign_id` đa tầng (alias `cd04`, `CD-04`), mở rộng modal 960x560 | **PASSED** |
 | **CD-05: IR Console** | Tab 1, 2, 3, 4 | Nút khôi phục hẹp 440px tràn chữ, hint đè nút next; lệch hitbox nút cô lập | Mở rộng nút lên 640px, rút gọn hint, đăng ký `_clickables`, phím `1, 2, 3`, `Enter` khôi phục | **PASSED** |
 
 ---

@@ -34,7 +34,18 @@ from game.rules import composite_score, security_rank
 class RPGScene:
     def __init__(self, api_client=None, campaign_id: str = "phishing", on_return_menu=None, on_mission_completed=None):
         self.api = api_client
-        self.campaign_id = campaign_id
+        raw_cid = str(campaign_id or "phishing").lower().strip().replace("_", "-")
+        if any(k in raw_cid for k in ("wifi", "cd-04", "cd04", "wireless", "rogue", "ap")):
+            self.campaign_id = "wifi"
+        elif any(k in raw_cid for k in ("account", "cd-02", "cd02", "iam", "fatigue", "mfa")):
+            self.campaign_id = "account"
+        elif any(k in raw_cid for k in ("impersonation", "cd-03", "cd03", "vishing", "pbx", "pretexting")):
+            self.campaign_id = "impersonation"
+        elif any(k in raw_cid for k in ("data-crisis", "data_crisis", "cd-05", "cd05", "ransomware", "crisis")):
+            self.campaign_id = "data-crisis"
+        else:
+            self.campaign_id = "phishing"
+
         self.on_return_menu = on_return_menu
         self.on_mission_completed = on_mission_completed
 
@@ -880,6 +891,13 @@ class RPGScene:
             ]
         }
 
+        # Multi-layer defensive alias mapping for campaign IDs
+        campaign_actions["cd-01"] = campaign_actions["cd01"] = campaign_actions["CD-01"] = campaign_actions["phishing"]
+        campaign_actions["cd-02"] = campaign_actions["cd02"] = campaign_actions["CD-02"] = campaign_actions["account"]
+        campaign_actions["cd-03"] = campaign_actions["cd03"] = campaign_actions["CD-03"] = campaign_actions["impersonation"]
+        campaign_actions["cd-04"] = campaign_actions["cd04"] = campaign_actions["CD-04"] = campaign_actions["wifi"]
+        campaign_actions["cd-05"] = campaign_actions["cd05"] = campaign_actions["CD-05"] = campaign_actions["data-crisis"]
+
         actions = campaign_actions.get(self.campaign_id, campaign_actions["phishing"])
         action = actions[min(choice_idx, len(actions) - 1)]
         self.threat.apply_action_effect(action["score_effects"], action["risk_delta"])
@@ -1203,6 +1221,13 @@ class RPGScene:
                  "RỦI RO CAO: Gây hỏng cấu trúc cơ sở dữ liệu và làm mất hoàn toàn dấu vết điều tra số học!")
             ]
         }
+
+        # Multi-layer defensive alias mapping for campaign IDs
+        campaign_decision_cards["cd-01"] = campaign_decision_cards["cd01"] = campaign_decision_cards["CD-01"] = campaign_decision_cards["phishing"]
+        campaign_decision_cards["cd-02"] = campaign_decision_cards["cd02"] = campaign_decision_cards["CD-02"] = campaign_decision_cards["account"]
+        campaign_decision_cards["cd-03"] = campaign_decision_cards["cd03"] = campaign_decision_cards["CD-03"] = campaign_decision_cards["impersonation"]
+        campaign_decision_cards["cd-04"] = campaign_decision_cards["cd04"] = campaign_decision_cards["CD-04"] = campaign_decision_cards["wifi"]
+        campaign_decision_cards["cd-05"] = campaign_decision_cards["cd05"] = campaign_decision_cards["CD-05"] = campaign_decision_cards["data-crisis"]
 
         options = campaign_decision_cards.get(self.campaign_id, campaign_decision_cards["phishing"])
 

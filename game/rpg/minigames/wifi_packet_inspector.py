@@ -41,7 +41,7 @@ class PacketAnalyzer:
                 "bssid": "00:1A:2B:3C:4D:5E",
                 "rssi": "-65 dBm (Tiêu chuẩn)",
                 "channel": "6 (2.4 GHz)",
-                "security": "WPA3-Enterprise",
+                "security": "WPA3-Enterprise (802.1X)",
                 "status": "Approved (Hạ tầng hợp lệ NexaTech)",
                 "is_rogue": False,
                 "notes": "Điểm phát sóng chính thức được IT quản lý qua Wireless Controller."
@@ -50,9 +50,9 @@ class PacketAnalyzer:
                 "id": "AP-02",
                 "ssid": "NexaTech_Guest",
                 "bssid": "00:14:22:01:23:45",
-                "rssi": "-30 dBm (Cực mạnh bất thường)",
+                "rssi": "-30 dBm (Sóng cực mạnh)",
                 "channel": "11 (2.4 GHz)",
-                "security": "Open (Hoàn toàn không có mật khẩu/mã hóa)",
+                "security": "Open (Không có mã hóa/mật khẩu)",
                 "status": "Unknown (Điểm phát lạ / Evil Twin AP)",
                 "is_rogue": True,
                 "notes": "Kẻ tấn công mang thiết bị phát Wi-Fi giả vào sảnh để dụ nạn nhân kết nối!"
@@ -314,7 +314,7 @@ class PacketAnalyzer:
             self._draw_remediation(surface, content_box, font_title, font_body)
 
     def _draw_spectrum(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_body.render("DANH SÁCH ĐIỂM TRUY CẬP WI-FI (Click để chọn AP, Space để đánh dấu Rogue):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
+        surface.blit(f_body.render("DANH SÁCH ĐIỂM TRUY CẬP WI-FI (Space để gắn cờ Rogue):", True, COLOR_CYAN), (box.x + 16, box.y + 14))
 
         y = box.y + 44
         for i, ap in enumerate(self.access_points):
@@ -359,13 +359,13 @@ class PacketAnalyzer:
         for idx, line in enumerate(wrap_text(sel_ap["notes"], f_body, p_rect.w - 32)):
             surface.blit(f_body.render(line, True, COLOR_MUTED), (p_x + 16, yy + 30 + idx * 20))
 
-        # Flag button
-        btn = pygame.Rect(p_x + 16, p_rect.bottom - 56, p_rect.w - 32, 44)
+        # Flag button - using f_body so label fits generously inside 350px hitbox
+        btn = pygame.Rect(p_x + 16, p_rect.bottom - 54, p_rect.w - 32, 42)
         is_f = self.flagged_rogue_ap
         pygame.draw.rect(surface, (20, 40, 24) if is_f else (48, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_f else COLOR_RED, btn, width=1, border_radius=4)
         lbl = "✓ ĐÃ XÁC NHẬN: EVIL TWIN ROGUE AP" if is_f else "ĐÁNH DẤU AP NÀY LÀ EVIL TWIN [SPACE]"
-        t = f_title.render(lbl, True, COLOR_GREEN if is_f else COLOR_RED)
+        t = f_body.render(lbl, True, COLOR_GREEN if is_f else COLOR_WHITE)
         surface.blit(t, t.get_rect(center=btn.center))
         self._register_click(btn, self.flag_rogue)
 
@@ -446,8 +446,8 @@ class PacketAnalyzer:
             surface.blit(f_body.render(line, True, col), (box.x + 30, y))
             y += 23
 
-        # Flag button
-        btn = pygame.Rect(box.x + 40, box.bottom - 65, 480, 44)
+        # Flag button (Widened to 680px to safely enclose full Vietnamese label without overflow)
+        btn = pygame.Rect(box.x + (box.w - 680) // 2, box.bottom - 65, 680, 46)
         is_f = self.flagged_cleartext_payload
         pygame.draw.rect(surface, (20, 40, 24) if is_f else (48, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_f else COLOR_RED, btn, width=1, border_radius=4)
@@ -487,12 +487,12 @@ class PacketAnalyzer:
         else:
             surface.blit(f_body.render("Đối chiếu AP, lọc gói tin và chọn biện pháp rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 56))
 
-        # Finalize button (Widened to 640px so label fits with generous padding)
-        btn_sub = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 372, 640, 52)
+        # Finalize button (Widened to 720px so label fits with generous padding)
+        btn_sub = pygame.Rect(box.x + (box.w - 720) // 2, box.y + 372, 720, 52)
         can_sub = bool(self.chosen_remediation and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT KHẮC PHỤC" if self.submitted else "XÁC NHẬN BÁO CÁO MẠNG WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
+        lbl = "ĐÃ HOÀN TẤT KHẮC PHỤC" if self.submitted else "XÁC NHẬN BÁO CÁO WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
 

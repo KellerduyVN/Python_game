@@ -451,3 +451,16 @@ def test_decision_window_per_campaign_and_click_hitboxes():
         assert scene.mission_result is not None
         assert expected_keyword in scene.mission_result["action"]["title"]
 
+    # Verify case-insensitive and code-based aliases like "CD-04", "cd04"
+    for alt_id in ("CD-04", "cd04", "wireless", "rogue_ap"):
+        scene_alt = RPGScene(campaign_id=alt_id)
+        assert scene_alt.campaign_id == "wifi"
+        scene_alt.decision_mode = True
+        scene_alt.draw(surf)
+        click_x = modal_x + 30 + 450
+        click_y = modal_y + 82 + 55
+        click_event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(click_x, click_y))
+        assert scene_alt.handle_event(click_event) is True
+        assert "Ngắt mạng lạ" in scene_alt.mission_result["action"]["title"]
+
+
