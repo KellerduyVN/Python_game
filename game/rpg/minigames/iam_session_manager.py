@@ -352,7 +352,7 @@ class IamSessionManager:
             self._draw_actions(surface, content_box, font_title, font_body)
 
     def _draw_sessions(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_body.render("DANH SÁCH PHIÊN ĐĂNG NHẬP (Click ô/dòng để chọn, Space để thu hồi):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
+        surface.blit(f_body.render("DANH SÁCH PHIÊN ĐĂNG NHẬP (Click chọn / Phím Space):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
 
         list_y = box.y + 44
         for i, s in enumerate(self.sessions):
@@ -397,9 +397,9 @@ class IamSessionManager:
             self._register_click(chk_rect, lambda sid=s["id"]: self.revoke_session(sid))
 
         # Right pane: Detail of selected session
-        pane_x = box.x + 535
+        pane_x = box.x + 530
         pane_y = box.y + 14
-        pane_rect = pygame.Rect(pane_x, pane_y, box.w - 550, 450)
+        pane_rect = pygame.Rect(pane_x, pane_y, box.w - 544, 452)
         pygame.draw.rect(surface, (16, 26, 42), pane_rect, border_radius=6)
         pygame.draw.rect(surface, (28, 48, 78), pane_rect, width=1, border_radius=6)
 
@@ -422,12 +422,12 @@ class IamSessionManager:
         for idx, line in enumerate(wrap_text(sel["notes"], f_body, pane_rect.w - 32)):
             surface.blit(f_body.render(line, True, COLOR_MUTED), (pane_x + 16, y + 28 + idx * 20))
 
-        # Revoke Button
+        # Revoke Button (Concise label so text stays 100% inside border with ample padding)
         is_rev = (sel["id"] in self.revoked_sessions)
-        btn_rev = pygame.Rect(pane_x + 16, pane_rect.bottom - 56, pane_rect.w - 32, 44)
+        btn_rev = pygame.Rect(pane_x + 14, pane_rect.bottom - 56, pane_rect.w - 28, 44)
         pygame.draw.rect(surface, (36, 18, 24) if is_rev else (48, 24, 18), btn_rev, border_radius=4)
         pygame.draw.rect(surface, COLOR_AMBER if is_rev else COLOR_RED, btn_rev, width=1, border_radius=4)
-        btn_lbl = "HỦY THU HỒI PHIÊN NÀY [SPACE]" if is_rev else "THU HỒI PHIÊN TRUY CẬP (REVOKE) [SPACE]"
+        btn_lbl = "HỦY THU HỒI [SPACE]" if is_rev else "THU HỒI PHIÊN [SPACE]"
         btn_surf = f_title.render(btn_lbl, True, COLOR_AMBER if is_rev else COLOR_RED)
         surface.blit(btn_surf, btn_surf.get_rect(center=btn_rev.center))
         self._register_click(btn_rev, lambda sid=sel["id"]: self.revoke_session(sid))
@@ -527,12 +527,13 @@ class IamSessionManager:
                 surface.blit(f_body.render(nl, True, COLOR_MUTED), (rev_box.x + 16, ny))
                 ny += 22
 
-        # Finalize button (Widened to 640px so the 520px text fits with 60px padding on each side!)
-        btn_sub = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 368, 640, 52)
+        # Finalize button (Widened to 740px with balanced padding to ensure 0% text spill!)
+        btn_w = 740
+        btn_sub = pygame.Rect(box.x + (box.w - btn_w) // 2, box.y + 368, btn_w, 52)
         can_sub = bool(self.revoked_sessions and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
         pygame.draw.rect(surface, COLOR_AMBER if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ ÁP DỤNG BẢO VỆ TÀI KHOẢN" if self.submitted else "ÁP DỤNG CHÍNH SÁCH BẢO MẬT & THU THẬP BẰNG CHỨNG [ENTER]"
+        lbl = "ĐÃ ÁP DỤNG BẢO VỆ TÀI KHOẢN" if self.submitted else "ÁP DỤNG BẢO VỆ TÀI KHOẢN & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
 

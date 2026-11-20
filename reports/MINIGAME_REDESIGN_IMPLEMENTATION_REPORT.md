@@ -80,9 +80,9 @@ def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
 | :--- | :--- | :--- | :--- | :---: |
 | **CD-01: Email Inspector** | Tab 2 (Headers) | Tiêu đề tràn viền, `Authentication-Results` đè lên giá trị, nút `[SPACE]` tràn viền | Rút gọn tiêu đề, căn lề cột giá trị `x+165`, rút gọn nhãn nút `[SPACE]` | **PASSED** |
 | **CD-01: Email Inspector** | Tab 4 (Conclusion) | Click chuột tùy chọn 1, 2, 3 và nút Enter không nhận; phím 123/Enter liệt | Đăng ký `_clickables`, bổ sung xử lý `K_1..6`, `K_RETURN`, `K_SPACE` | **PASSED** |
-| **CD-02: IAM Manager** | Tab 1 (Sessions) | Tiêu đề tràn mép phải, Tab 1 đè Tab 2, tên thiết bị đè IP Tor | Rút gọn tiêu đề, rút gọn nhãn tab, căn lề cột IP `x+250` | **PASSED** |
+| **CD-02: IAM Manager** | Tab 1 (Sessions) | Tiêu đề tràn mép phải, Tab 1 đè Tab 2, tên thiết bị đè IP Tor; nút Thu hồi phiên tràn 65px ra ngoài viền đỏ | Rút gọn tiêu đề, căn lề IP `x+250`, chuẩn hóa nhãn nút `THU HỒI PHIÊN [SPACE]` (padding 66px hai bên), mở rộng pane 368px | **PASSED** |
 | **CD-02: IAM Manager** | Tab 2 (Timeline) | 9 sự kiện đè khung gợi ý đáy, văn bản gợi ý bị cắt cụt mép phải | Giảm bước dòng 30px, tích hợp `wrap_text` tự động ngắt dòng | **PASSED** |
-| **CD-02: IAM Manager** | Tab 4 (Actions) | Checkbox và nút Áp dụng không nhận click; phím 1, 2 không nhận | Đăng ký `_clickables`, phím `1`, `2` toggle checkbox, `Enter` nộp kết quả | **PASSED** |
+| **CD-02: IAM Manager** | Tab 4 (Actions) | Checkbox và nút Áp dụng không nhận click; chữ nút Xác nhận tràn ra ngoài hitbox | Đăng ký `_clickables`, mở rộng nút lên 740px, tinh chỉnh nhãn `ÁP DỤNG BẢO VỆ TÀI KHOẢN & THU THẬP BẰNG CHỨNG [ENTER]` (padding 87px cân đối) | **PASSED** |
 | **CD-03: PBX Inspector** | Tab 1 (Metadata) | Hint text đè nút "Sang Định Tuyến SIP", nhãn `CLAIMED_IDENTITY` dính vào giá trị | Tách nhãn tiếng Việt (`DANH XƯNG:` ở `x+30`, giá trị ở `x+200`), rút gọn hint tránh xa nút | **PASSED** |
 | **CD-03: PBX Inspector** | Tab 2 & 3 | Lệch hitbox; nhãn dính giá trị, typo lặp từ "thoại thoại thoại", giá trị tràn viền | Đăng ký `_clickables`, chuẩn hóa nhãn ngắn gọn, sửa typo, giữ trọn nội dung trong viền | **PASSED** |
 | **CD-03: PBX Inspector** | Tab 4 (Verify) | Lệch hitbox 33px, không nhận phím 1, 2, 3 và Enter | Đăng ký `_clickables`, phím `1, 2, 3` chọn hành động, `Enter` nộp | **PASSED** |
