@@ -1,9 +1,11 @@
 """Tests for RPG 2D Mode Selection, Transition, Return to Menu, and Exception Handling."""
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 from pathlib import Path
+from unittest.mock import AsyncMock
 import pygame
 import pytest
 
@@ -12,6 +14,7 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"
 
 from game.main import CyberGuard
 from game.rpg.scene import RPGScene
+from game.rpg.evidence import EvidenceItem
 
 
 @pytest.fixture
@@ -116,3 +119,29 @@ def test_rpg_draw_and_update_without_exceptions(game_instance):
 
     # Should stay in rpg scene
     assert game_instance.scene == "rpg"
+
+
+def test_rpg_completion_submits_result_and_refreshes_campaign_unlocks(game_instance):
+    async def complete_mission_and_wait():
+        game_instance.api.request = AsyncMock(return_value={"completed": True})
+        game_instance.refresh_campaigns = AsyncMock(return_value=[])
+        game_instance.start_rpg_mode()
+        scene = game_instance.rpg_scene
+        scene.evidence_board.add_evidence(
+            EvidenceItem("test-clue", "Test clue", "EMAIL", "Test detail")
+        )
+
+        scene.make_decision(0)
+        for _ in range(10):
+            if not game_instance.busy:
+                break
+            await asyncio.sleep(0)
+
+        game_instance.api.request.assert_awaited_once()
+        request = game_instance.api.request.await_args
+        assert request.args[:2] == ("POST", "/sessions/rpg/complete")
+        assert request.args[2]["clues_inspected"] == ["test-clue"]
+        game_instance.refresh_campaigns.assert_awaited_once()
+        assert game_instance.notice_error is False
+
+    asyncio.run(complete_mission_and_wait())

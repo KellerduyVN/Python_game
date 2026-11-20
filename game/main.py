@@ -476,7 +476,7 @@ class CyberGuard:
                 async def _submit():
                     try:
                         choice_id = res["action"].get("id", f"{cid}-01-review")
-                        clues = list(self.rpg_scene.evidence_board.collected_clues.keys()) if self.rpg_scene else []
+                        clues = list(self.rpg_scene.evidence_board.evidence_items.keys()) if self.rpg_scene else []
                         await self.api.request("POST", "/sessions/rpg/complete", {
                             "campaign_id": cid,
                             "choice_id": choice_id,
