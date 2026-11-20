@@ -400,7 +400,7 @@ class PbxVoipInspector:
         surface.blit(f_title.render("QUY TRÌNH XÁC MINH KÊNH ĐỘC LẬP (OUT-OF-BAND VERIFICATION)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
 
         actions = [
-            ("out_of_band", "1. Tạm dừng & Gọi lại số nội bộ đã lưu trong danh bạ (Khuyến nghị) [Phím 1]"),
+            ("out_of_band", "1. Tạm dừng & Gọi lại số nội bộ đã lưu trong danh bạ [Phím 1]"),
             ("ask_employee_code", "2. Yêu cầu người gọi đọc mã nhân viên để kiểm tra [Phím 2]"),
             ("transfer_first", "3. Chuyển tiền trước rồi xác minh sau để tránh đình chỉ [Phím 3]")
         ]

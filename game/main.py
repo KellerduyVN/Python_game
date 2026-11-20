@@ -319,10 +319,9 @@ class CyberGuard:
                 await asyncio.sleep(60)
                 if not getattr(self, "api", None) or not self.api.token or not self.user:
                     continue
-                # Determine idle duration
+                # Determine idle duration (allow active gameplay session to persist up to 24h idle)
                 idle_seconds = time.time() - getattr(self, "last_activity_time", time.time())
-                # If player was active within the last 20 minutes (1200 seconds)
-                if idle_seconds < 1200:
+                if idle_seconds < 86400:
                     try:
                         res = await self.api.request("POST", "/auth/heartbeat", timeout=5.0)
                         if res and "access_token" in res:

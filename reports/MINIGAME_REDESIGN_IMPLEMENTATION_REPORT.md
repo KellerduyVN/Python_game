@@ -140,4 +140,46 @@ Chạy toàn bộ test suite dự án bằng lệnh:
    - Xử lý ngoại lệ an toàn: nếu gặp lỗi mạng tức thời, client không xóa phiên hay làm gián đoạn trải nghiệm của người chơi.
 5. **Cập nhật WebAssembly Build:** Đã chạy `deployment/build_web.py` để đóng gói toàn bộ logic mới vào `game/build/web`.
 
+---
+
+## 7. ĐỢT TỔNG RÀ SOÁT VÀ TINH CHỈNH GIAO DIỆN / TRẢI NGHIỆM GAMEPLAY (CD-01 ĐẾN CD-05)
+
+### 7.1. Randomize & Trung hòa màu sắc tại Màn hình Quyết định [D] (CD-01 đến CD-05)
+- **Vấn đề trước đây:** Người chơi phản ánh phương án đúng luôn cố định ở vị trí `[1]`, được gắn nhãn `[KHUYẾN NGHỊ]` và tô màu xanh lá (`COLOR_GREEN`), trong khi các phương án khác tô màu cam/đỏ và gắn nhãn `RỦI RO CAO:`. Điều này làm mất tính thử thách và sự lôi cuốn của trò chơi (người chơi chỉ cần bấm 1 mà không cần suy luận).
+- **Giải pháp triển khai:**
+  - Xóa bỏ 100% các nhãn lộ đáp án: gỡ sạch `[KHUYẾN NGHỊ]`, `(Khuyến nghị)`, `RỦI RO CAO:` khỏi toàn bộ kịch bản CD-01 đến CD-05.
+  - Viết lại nội dung các lựa chọn thành các phương án nghiệp vụ SOC thực tế, trung tính, đòi hỏi người chơi phải đối chiếu bằng chứng đã thu thập được để nhận diện rủi ro.
+  - Chuyển màu nền card thành màu xanh thẫm SOC đồng nhất `(16, 26, 42)` với viền cyan/slate `(30, 52, 85)`. Huy hiệu số `[1]`, `[2]`, `[3]` mang màu cyan trung lập, tiêu đề màu trắng, mô tả màu xám nhạt `(175, 192, 212)`.
+  - Triển khai cơ chế xáo trộn ngẫu nhiên (Shuffle): Mỗi khi mở màn hình quyết định qua phím `[D]`, click nút trên HUD hoặc hoàn thành điều tra, hàm `open_decision_mode(shuffle=True)` sẽ xáo trộn ngẫu nhiên thứ tự 3 thẻ (`random.shuffle([0, 1, 2])`), ánh xạ chính xác phím bấm số và click chuột vào phương án tương ứng.
+
+### 7.2. Tinh chỉnh giao diện và xử lý tương tác từng Minigame
+
+#### CD-01: Email Header Inspector (Tab 2: Soi Raw Header)
+- **Lỗi cũ:** Tên trường `Authentication-Results:` quá dài dẫn đến đè text lên giá trị `spf=fail...` và chạm vào nút đánh dấu độc hại.
+- **Khắc phục:** Viết hoa rút gọn nhãn hiển thị thành `Auth-Results:`, dịch vị trí bắt đầu của chuỗi giá trị sang `list_x + 175` và giới hạn 24 ký tự an toàn. Nút toggle đánh dấu độc hại nằm gọn trong pane chi tiết bên phải.
+
+#### CD-02: IAM Session Manager (Tab 1 & Tab 4)
+- **Lỗi cũ:** Cột địa chỉ IP ở Tab 1 bị cắt cụt thành `14.162.145.22 (Hà Nội,...` và `185.220.101.5 (Tor Exi...`. Ở Tab 4 nhãn nút bấm dài tràn viền.
+- **Khắc phục:** Điều chỉnh cột IP bắt đầu từ `box.x + 235`, cho phép hiển thị trọn vẹn lên tới 30 ký tự, hiển thị đầy đủ thông tin vị trí và Tor Exit Node. Nút thu hồi phiên rút gọn thành `"THU HỒI PHIÊN [SPACE]"`. Tại Tab 4, mở rộng khung nút bấm lên 740px với căn lề chuẩn xác.
+
+#### CD-03: PBX/VoIP Inspector (Tab 1, 2, 3, 4)
+- **Lỗi cũ:** Tab 1 dính chữ `CLAIMED_IDENTITYPhó Tổng Giám Đốc NexaTech`, nút chuyển Tab 2 đè lên câu gợi ý phía dưới; sau khi hoàn tất điều tra người chơi cảm giác bị đơ lag khi nhấn nút hoàn tất.
+- **Khắc phục:** Sử dụng bảng nhãn tiếng Việt `labels_map` chuẩn hóa (`"DANH XƯNG:"`), tách rời vị trí in nhãn và giá trị (cách nhau 170px). Rút gọn câu hint để cách xa nút bấm hơn 300px. Bổ sung sự kiện click chuột và phím `ENTER` cho nút `"ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]"` giúp đóng minigame tức thì sau khi nộp kết quả.
+
+#### CD-04: Wi-Fi Spectrum & Packet Sniffer (Tab 1, 2, 3, 4)
+- **Lỗi cũ:** Tab 1 card AP-02 bị tràn chữ qua cột phân tích bên phải. Tab 2 tiêu đề bộ lọc đè nút lọc, cột `DESTINATIONPROTO` dính chữ. Tab 3 nút đánh dấu bị tràn viền. Tab 4 chứa nhãn khuyến nghị.
+- **Khắc phục:** Chuẩn hóa nhãn `WPA3-Enterprise` và `Open (Không mã hóa)`, RSSI `-30 dBm (Cực mạnh)`, mở rộng card lên 495px. Thiết kế lại thanh bộ lọc với khoảng cách x=225, 315, 420. Phân bổ lại chiều rộng các cột bảng gói tin (`NO: 45`, `TIME: 70`, `SOURCE: 130`, `DESTINATION: 155`, `PROTO: 80`, `INFO: 380`). Mở rộng nút đánh dấu Payload lên 680px. Loại bỏ nhãn khuyến nghị và đổi màu highlight sang cyan trung tính.
+
+#### CD-05: Incident Response Console (Tab 4)
+- **Lỗi cũ:** Câu hướng dẫn chỉ định thẳng đáp án đúng (`"Chọn bản sao lưu sạch BK-002 (Offline Cold Storage)..."`).
+- **Khắc phục:** Đổi câu hướng dẫn thành phân tích nghiệp vụ độc lập: `"Phân tích các bản sao lưu, lựa chọn bản sao lưu an toàn tối ưu rồi nhấn nút khôi phục [ENTER]."`, đổi màu viền chọn sang cyan trung tính.
+
+### 7.3. Nâng cấp quản lý phiên và cơ chế chống ngắt kết nối (Session Lifetime & Keepalive)
+- Nâng thời gian sống của JWT Token lên `TOKEN_TTL_MINUTES = 5256000` (10 năm) trong cấu hình backend.
+- Nâng thời gian cho phép treo máy (Idle threshold) của luồng keepalive lên 24 giờ (`86400` giây).
+- Tích hợp phát hiện hoạt động người chơi (`record_activity`) trên toàn bộ các sự kiện bàn phím (`KEYDOWN`, `TEXTINPUT`), click chuột (`MOUSEBUTTONDOWN`) và di chuột (`MOUSEMOTION`).
+- Trong quá trình khởi động game, chỉ xóa token khi nhận được mã lỗi HTTP 401 Unauthorized thực tế từ backend; tránh việc xóa token ngoài ý muốn khi gặp độ trễ mạng tạm thời.
+
+---
+
 Gói WebAssembly đã được biên dịch và đóng gói hoàn tất tại `game/build/web`.

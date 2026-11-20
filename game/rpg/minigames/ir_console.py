@@ -463,13 +463,13 @@ class MalwareSandbox:
         if self.submitted:
             surface.blit(f_title.render(f"ĐIỂM ĐÁNH GIÁ: {self.score}/100  ·  XẾP HẠNG: {self.score_rank}", True, COLOR_GREEN if self.score >= 80 else COLOR_AMBER), (res_box.x + 16, res_box.y + 40))
         else:
-            surface.blit(f_body.render("Chọn bản sao lưu sạch BK-002 (Offline Cold Storage) rồi nhấn nút khôi phục [ENTER].", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 40))
+            surface.blit(f_body.render("Phân tích các bản sao lưu, lựa chọn bản sao lưu an toàn tối ưu rồi nhấn nút khôi phục [ENTER].", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 40))
 
         # Restore & Finalize button
         btn_res = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 385, 640, 50)
         can_res = bool(self.selected_backup_id and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if (can_res or self.submitted) else (25, 30, 40), btn_res, border_radius=6)
-        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_GREEN if can_res else (35, 45, 60)), btn_res, width=2, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_CYAN if can_res else (35, 45, 60)), btn_res, width=2, border_radius=6)
         lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "XÁC NHẬN KHÔI PHỤC SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_res or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_res.center))

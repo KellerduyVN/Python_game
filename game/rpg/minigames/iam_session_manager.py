@@ -384,13 +384,13 @@ class IamSessionManager:
             dev_txt = f_body.render(dev_str[:16], True, COLOR_WHITE)
             surface.blit(dev_txt, (box.x + 105, list_y + i * 50 + 13))
 
-            # IP column (Starts at box.x + 250 with plenty of room)
+            # IP column (Starts at box.x + 235 with space for up to 30 chars)
             ip_col = COLOR_RED if s["is_malicious"] else COLOR_GREEN
             ip_str = s["ip"]
-            if len(ip_str) > 24:
-                ip_str = ip_str[:22] + "..."
+            if len(ip_str) > 30:
+                ip_str = ip_str[:28] + "..."
             ip_txt = f_body.render(ip_str, True, ip_col)
-            surface.blit(ip_txt, (box.x + 250, list_y + i * 50 + 13))
+            surface.blit(ip_txt, (box.x + 235, list_y + i * 50 + 13))
 
             # Register click on row and checkbox
             self._register_click(row_rect, lambda idx=i: setattr(self, "selected_session_idx", idx))

@@ -41,7 +41,7 @@ class PacketAnalyzer:
                 "bssid": "00:1A:2B:3C:4D:5E",
                 "rssi": "-65 dBm (Tiêu chuẩn)",
                 "channel": "6 (2.4 GHz)",
-                "security": "WPA3-Enterprise (802.1X)",
+                "security": "WPA3-Enterprise",
                 "status": "Approved (Hạ tầng hợp lệ NexaTech)",
                 "is_rogue": False,
                 "notes": "Điểm phát sóng chính thức được IT quản lý qua Wireless Controller."
@@ -50,9 +50,9 @@ class PacketAnalyzer:
                 "id": "AP-02",
                 "ssid": "NexaTech_Guest",
                 "bssid": "00:14:22:01:23:45",
-                "rssi": "-30 dBm (Sóng cực mạnh)",
+                "rssi": "-30 dBm (Cực mạnh)",
                 "channel": "11 (2.4 GHz)",
-                "security": "Open (Không có mã hóa/mật khẩu)",
+                "security": "Open (Không mã hóa)",
                 "status": "Unknown (Điểm phát lạ / Evil Twin AP)",
                 "is_rogue": True,
                 "notes": "Kẻ tấn công mang thiết bị phát Wi-Fi giả vào sảnh để dụ nạn nhân kết nối!"
@@ -65,7 +65,7 @@ class PacketAnalyzer:
             {"no": 2, "time": "0.024", "src": "8.8.8.8", "dst": "10.10.10.25", "proto": "DNS", "info": "Standard query response 0x12a4 A 10.10.10.50", "is_post": False},
             {"no": 3, "time": "0.045", "src": "10.10.10.25", "dst": "10.10.10.50", "proto": "TCP", "info": "49152 → 80 [SYN] Seq=0 Win=64240 Len=0", "is_post": False},
             {"no": 4, "time": "0.050", "src": "10.10.10.50", "dst": "10.10.10.25", "proto": "TCP", "info": "80 → 49152 [SYN, ACK] Seq=0 Ack=1 Win=65160 Len=0", "is_post": False},
-            {"no": 5, "time": "0.082", "src": "10.10.10.25", "dst": "10.10.10.50", "proto": "HTTP", "info": "POST /api/v1/auth/login HTTP/1.1 (application/x-www-form-urlencoded)", "is_post": True},
+            {"no": 5, "time": "0.082", "src": "10.10.10.25", "dst": "10.10.10.50", "proto": "HTTP", "info": "POST /api/v1/auth/login HTTP/1.1 (Form Data)", "is_post": True},
             {"no": 6, "time": "0.095", "src": "10.10.10.50", "dst": "10.10.10.25", "proto": "HTTP", "info": "HTTP/1.1 200 OK (text/json)", "is_post": False},
             {"no": 7, "time": "0.140", "src": "10.10.10.25", "dst": "142.250.200.46", "proto": "TLSv1.3", "info": "Client Hello (SNI=www.google.com)", "is_post": False},
             {"no": 8, "time": "0.180", "src": "10.10.10.25", "dst": "10.10.10.50", "proto": "TCP", "info": "49152 → 80 [ACK] Seq=458 Ack=210 Win=64030", "is_post": False}
@@ -323,7 +323,7 @@ class PacketAnalyzer:
 
         y = box.y + 44
         for i, ap in enumerate(self.access_points):
-            r = pygame.Rect(box.x + 16, y, 480, 95)
+            r = pygame.Rect(box.x + 16, y, 495, 95)
             is_sel = (self.selected_ap_idx == i)
             pygame.draw.rect(surface, (20, 36, 58) if is_sel else (14, 22, 34), r, border_radius=4)
             border_c = COLOR_RED if ap["is_rogue"] else COLOR_GREEN
@@ -332,15 +332,15 @@ class PacketAnalyzer:
             surface.blit(f_title.render(f"SSID: {ap['ssid']}", True, COLOR_WHITE), (r.x + 16, r.y + 10))
             surface.blit(f_title.render(ap["id"], True, border_c), (r.right - 80, r.y + 10))
             surface.blit(f_body.render(f"BSSID (MAC): {ap['bssid']}", True, COLOR_AMBER if ap["is_rogue"] else COLOR_MUTED), (r.x + 16, r.y + 36))
-            surface.blit(f_body.render(f"Sóng (RSSI): {ap['rssi']}  ·  Kênh: {ap['channel']}", True, COLOR_MUTED), (r.x + 16, r.y + 56))
+            surface.blit(f_body.render(f"Sóng: {ap['rssi']}  ·  Kênh: {ap['channel']}", True, COLOR_MUTED), (r.x + 16, r.y + 56))
             surface.blit(f_body.render(f"Bảo mật: {ap['security']}", True, COLOR_RED if "Open" in ap["security"] else COLOR_GREEN), (r.x + 16, r.y + 74))
             self._register_click(r, lambda idx=i: setattr(self, "selected_ap_idx", idx))
             y += 110
 
         # Right pane
-        p_x = box.x + 515
+        p_x = box.x + 525
         p_y = box.y + 14
-        p_rect = pygame.Rect(p_x, p_y, box.w - 530, 450)
+        p_rect = pygame.Rect(p_x, p_y, box.w - 540, 450)
         pygame.draw.rect(surface, (16, 26, 42), p_rect, border_radius=6)
         pygame.draw.rect(surface, (28, 48, 78), p_rect, width=1, border_radius=6)
 
@@ -364,21 +364,25 @@ class PacketAnalyzer:
         for idx, line in enumerate(wrap_text(sel_ap["notes"], f_body, p_rect.w - 32)):
             surface.blit(f_body.render(line, True, COLOR_MUTED), (p_x + 16, yy + 30 + idx * 20))
 
-        # Flag button - using f_body so label fits generously inside 350px hitbox
-        btn = pygame.Rect(p_x + 16, p_rect.bottom - 54, p_rect.w - 32, 42)
+        # Flag button - concise label so it never spills
+        btn = pygame.Rect(p_x + 14, p_rect.bottom - 54, p_rect.w - 28, 42)
         is_f = self.flagged_rogue_ap
         pygame.draw.rect(surface, (20, 40, 24) if is_f else (48, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_f else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ XÁC NHẬN: EVIL TWIN ROGUE AP" if is_f else "ĐÁNH DẤU AP NÀY LÀ EVIL TWIN [SPACE]"
+        lbl = "✓ ĐÃ XÁC NHẬN: EVIL TWIN AP" if is_f else "ĐÁNH DẤU EVIL TWIN [SPACE]"
         t = f_body.render(lbl, True, COLOR_GREEN if is_f else COLOR_WHITE)
         surface.blit(t, t.get_rect(center=btn.center))
         self._register_click(btn, self.flag_rogue)
 
     def _draw_packets(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_body.render("BỘ LỌC HIỂN THỊ (DISPLAY FILTER):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
-        filters = [("all", "Tất cả"), ("http", "Chỉ HTTP"), ("post", "http.request.method == 'POST'")]
-        for i, (f_id, f_lbl) in enumerate(filters):
-            btn_f = pygame.Rect(box.x + 280 + i * 200, box.y + 10, 190, 28)
+        surface.blit(f_body.render("BỘ LỌC (DISPLAY FILTER):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
+        filter_buttons = [
+            ("all", "Tất cả", 225, 80),
+            ("http", "Chỉ HTTP", 315, 95),
+            ("post", "http.request.method == 'POST'", 420, 240)
+        ]
+        for f_id, f_lbl, bx, bw in filter_buttons:
+            btn_f = pygame.Rect(box.x + bx, box.y + 10, bw, 28)
             is_active = (self.current_filter == f_id)
             pygame.draw.rect(surface, (18, 36, 56) if is_active else (12, 20, 32), btn_f, border_radius=3)
             pygame.draw.rect(surface, COLOR_CYAN if is_active else (25, 42, 68), btn_f, width=1, border_radius=3)
@@ -388,7 +392,7 @@ class PacketAnalyzer:
 
         # Table Header
         t_y = box.y + 48
-        cols = [("NO.", 50), ("TIME", 80), ("SOURCE", 140), ("DESTINATION", 140), ("PROTO", 80), ("INFO", 380)]
+        cols = [("NO.", 45), ("TIME", 70), ("SOURCE", 130), ("DESTINATION", 155), ("PROTO", 80), ("INFO", 380)]
         x = box.x + 20
         for h, w in cols:
             surface.blit(f_title.render(h, True, COLOR_WHITE), (x, t_y))
@@ -408,12 +412,12 @@ class PacketAnalyzer:
 
             col = COLOR_AMBER if p["is_post"] else (COLOR_CYAN if p["proto"] == "HTTP" else COLOR_MUTED)
             px = box.x + 20
-            surface.blit(f_body.render(str(p["no"]), True, col), (px, y + 6)); px += 50
-            surface.blit(f_body.render(p["time"], True, col), (px, y + 6)); px += 80
-            surface.blit(f_body.render(p["src"], True, col), (px, y + 6)); px += 140
-            surface.blit(f_body.render(p["dst"], True, col), (px, y + 6)); px += 140
+            surface.blit(f_body.render(str(p["no"]), True, col), (px, y + 6)); px += 45
+            surface.blit(f_body.render(p["time"], True, col), (px, y + 6)); px += 70
+            surface.blit(f_body.render(p["src"], True, col), (px, y + 6)); px += 130
+            surface.blit(f_body.render(p["dst"], True, col), (px, y + 6)); px += 155
             surface.blit(f_title.render(p["proto"], True, col), (px, y + 6)); px += 80
-            surface.blit(f_body.render(p["info"][:44], True, col), (px, y + 6))
+            surface.blit(f_body.render(p["info"], True, col), (px, y + 6))
             self._register_click(r, lambda pno=p["no"]: setattr(self, "selected_packet_idx", pno - 1))
             y += 36
 
@@ -465,7 +469,7 @@ class PacketAnalyzer:
         surface.blit(f_title.render("BIỆN PHÁP KHẮC PHỤC SỰ CỐ MẠNG KHÔNG DÂY (REMEDIATION)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
 
         opts = [
-            ("disconnect_and_vpn", "1. Ngắt kết nối mạng lạ, chuyển sang mạng WPA3 và kích hoạt VPN (Khuyến nghị) [Phím 1]"),
+            ("disconnect_and_vpn", "1. Ngắt kết nối mạng lạ, chuyển sang mạng WPA3 và kích hoạt VPN [Phím 1]"),
             ("stop_data", "2. Dừng trao đổi dữ liệu rồi xác minh với IT nội bộ [Phím 2]"),
             ("keep_using_strong_ap", "3. Tiếp tục dùng mạng mạnh nhất (-30dBm) vì có trang đăng nhập đẹp [Phím 3]")
         ]
@@ -474,8 +478,8 @@ class PacketAnalyzer:
             r = pygame.Rect(box.x + 24, y, box.w - 48, 46)
             is_sel = (self.chosen_remediation == rid)
             pygame.draw.rect(surface, (24, 38, 60) if is_sel else (14, 20, 32), r, border_radius=4)
-            pygame.draw.rect(surface, COLOR_GREEN if is_sel else (26, 42, 66), r, width=1, border_radius=4)
-            surface.blit(f_body.render(label, True, COLOR_GREEN if is_sel else COLOR_WHITE), (r.x + 14, r.y + 12))
+            pygame.draw.rect(surface, COLOR_CYAN if is_sel else (26, 42, 66), r, width=1, border_radius=4)
+            surface.blit(f_body.render(label, True, COLOR_CYAN if is_sel else COLOR_WHITE), (r.x + 14, r.y + 12))
             self._register_click(r, lambda r_id=rid: self.select_remediation(r_id))
             y += 54
 
@@ -496,7 +500,7 @@ class PacketAnalyzer:
         btn_sub = pygame.Rect(box.x + (box.w - 720) // 2, box.y + 372, 720, 52)
         can_sub = bool(self.chosen_remediation and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if (can_sub or self.submitted) else (22, 34, 52), btn_sub, border_radius=6)
-        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_GREEN if can_sub else (35, 55, 85)), btn_sub, width=2, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_CYAN if can_sub else (35, 55, 85)), btn_sub, width=2, border_radius=6)
         lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "XÁC NHẬN BÁO CÁO WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_sub or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))

@@ -410,10 +410,10 @@ class EmailHeaderInspector:
             name_txt = f_body.render(disp_name, True, COLOR_WHITE)
             surface.blit(name_txt, (list_x + 34, list_y + i * 36 + 7))
 
-            # Value snippet, positioned safely at list_x + 165
-            val_snippet = val[:28] + ("..." if len(val) > 28 else "")
+            # Value snippet, positioned safely at list_x + 175 with max 24 chars
+            val_snippet = val[:24] + ("..." if len(val) > 24 else "")
             val_txt = f_body.render(val_snippet, True, COLOR_AMBER if is_marked else COLOR_MUTED)
-            surface.blit(val_txt, (list_x + 165, list_y + i * 36 + 7))
+            surface.blit(val_txt, (list_x + 175, list_y + i * 36 + 7))
 
             # Click handler for entire row & checkbox
             self._register_click(row_rect, lambda idx=i: setattr(self, "selected_field_idx", idx))

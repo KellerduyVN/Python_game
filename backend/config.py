@@ -15,7 +15,7 @@ if DATABASE_URL.startswith("postgres://"):
 elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 SECRET_KEY = os.getenv("SECRET_KEY") or "cyberguard-secret-key-stable-local-development-2026"
-TOKEN_TTL_MINUTES = int(os.getenv("TOKEN_TTL_MINUTES", "43200"))
+TOKEN_TTL_MINUTES = int(os.getenv("TOKEN_TTL_MINUTES", "5256000"))
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv(
     "ALLOWED_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000,http://localhost:8080,http://127.0.0.1:8080"
 ).split(",") if origin.strip()]

@@ -74,6 +74,7 @@ class RPGScene:
 
         # Decision & Result State
         self.decision_mode: bool = False
+        self.decision_order: list[int] = [0, 1, 2]
         self.mission_completed: bool = False
         self.mission_result: dict | None = None
         self.session_id: str = str(uuid.uuid4())
@@ -578,7 +579,7 @@ class RPGScene:
         if q and q.current_objective_idx == 4:
             self.quest_mgr.advance_objective()
 
-        self.decision_mode = True
+        self.open_decision_mode()
 
     def _on_linh_talked_cd02(self):
         q = self.quest_mgr.active_quest
@@ -645,7 +646,7 @@ class RPGScene:
         if q and q.current_objective_idx == 1:
             self.quest_mgr.advance_objective()
 
-        self.decision_mode = True
+        self.open_decision_mode()
 
     def _on_huy_talked_cd04(self):
         ap_ev = EvidenceItem(
@@ -751,7 +752,7 @@ class RPGScene:
             if q and q.active_objective and q.active_objective.target_prop == "exec_schedule_terminal":
                 self.quest_mgr.advance_objective()
             if self.evidence_board.collected_count >= 2:
-                self.decision_mode = True
+                self.open_decision_mode()
                 self.events.show_toast("ĐÃ ĐỦ BẰNG CHỨNG XÁC MINH! Nhấn [D] để ra quyết định!", duration=5.0, color=COLOR_GREEN)
 
         elif prop.prop_id == "ap_scanner_terminal":
@@ -812,6 +813,13 @@ class RPGScene:
                     huy = NPC("huy", "Huy — Kỹ thuật viên IT", "Hỗ trợ Mạng", x=800, facing_right=False)
                     huy.has_quest = (self.campaign_id == "wifi")
                     self.npc_mgr.add_npc(huy)
+
+    def open_decision_mode(self, shuffle: bool = True):
+        self.decision_mode = True
+        if shuffle:
+            import random
+            self.decision_order = [0, 1, 2]
+            random.shuffle(self.decision_order)
 
     def make_decision(self, choice_idx: int):
         self.decision_mode = False
@@ -951,7 +959,9 @@ class RPGScene:
         if self.decision_mode:
             if event.type == pygame.KEYDOWN:
                 if event.key in (pygame.K_1, pygame.K_2, pygame.K_3):
-                    self.make_decision(event.key - pygame.K_1)
+                    slot = event.key - pygame.K_1
+                    orig_idx = self.decision_order[slot] if slot < len(self.decision_order) else slot
+                    self.make_decision(orig_idx)
                     return True
                 elif event.key == pygame.K_ESCAPE:
                     self.decision_mode = False
@@ -960,10 +970,11 @@ class RPGScene:
                 mx, my = event.pos
                 modal_x = (SCREEN_WIDTH - 960) // 2
                 modal_y = (SCREEN_HEIGHT - 560) // 2
-                for i in range(3):
-                    btn_r = pygame.Rect(modal_x + 30, modal_y + 82 + i * 130, 900, 115)
+                for slot in range(3):
+                    btn_r = pygame.Rect(modal_x + 30, modal_y + 82 + slot * 130, 900, 115)
                     if btn_r.collidepoint(mx, my):
-                        self.make_decision(i)
+                        orig_idx = self.decision_order[slot] if slot < len(self.decision_order) else slot
+                        self.make_decision(orig_idx)
                         return True
             return True
 
@@ -994,7 +1005,7 @@ class RPGScene:
                 self.evidence_board.is_board_open = not self.evidence_board.is_board_open
                 return True
             elif event.key == pygame.K_d and self.evidence_board.collected_count >= 2:
-                self.decision_mode = True
+                self.open_decision_mode()
                 return True
             elif event.key == pygame.K_ESCAPE and self.on_return_menu:
                 self.on_return_menu()
@@ -1021,7 +1032,7 @@ class RPGScene:
             if self.evidence_board.collected_count >= 2:
                 dec_btn = pygame.Rect(SCREEN_WIDTH - 360, SCREEN_HEIGHT - 38, 195, 28)
                 if dec_btn.collidepoint(mx, my):
-                    self.decision_mode = True
+                    self.open_decision_mode()
                     return True
             # 5. Esc button
             btn_rect = pygame.Rect(SCREEN_WIDTH - 150, SCREEN_HEIGHT - 38, 130, 28)
@@ -1181,44 +1192,44 @@ class RPGScene:
 
         campaign_decision_cards = {
             "phishing": [
-                ("1. BÁO CÁO THƯ & CHẶN TÊN MIỀN GIẢ MẠO [KHUYẾN NGHỊ]",
-                 "Quy trình chuẩn SOC: Cách ly thư, cập nhật blacklist DNS, bảo vệ tài khoản kế toán 100%."),
-                ("2. XÁC MINH NỘI BỘ RỒI MỚI CÔ LẬP THƯ",
-                 "Chần chừ mất thời gian, tạo cơ hội cho kẻ tấn công brute-force thử mã xác thực OTP."),
-                ("3. MỞ LIÊN KẾT ĐỂ TỰ KIỂM TRA VÀ THỬ NHẬP MÃ OTP",
-                 "RỦI RO CAO: Kẻ tấn công đánh cắp mã OTP ngay lập tức và chiếm đoạt hoàn toàn tài khoản!")
+                ("BÁO CÁO THƯ & CHẶN TÊN MIỀN GIẢ MẠO",
+                 "Cách ly thư độc hại, cập nhật danh sách chặn DNS và thu hồi phiên xác thực để bảo vệ hòm thư kế toán."),
+                ("XÁC MINH NỘI BỘ RỒI MỚI CÔ LẬP THƯ",
+                 "Liên hệ trực tiếp qua điện thoại bàn để xác nhận thông tin chuyển khoản trước khi tiến hành xử lý kỹ thuật."),
+                ("MỞ LIÊN KẾT ĐỂ TỰ KIỂM TRA VÀ THỬ NHẬP MÃ OTP",
+                 "Truy cập vào trang liên kết trong email và nhập thử mã OTP để kiểm tra xem hệ thống có thực sự bị lỗi hay không.")
             ],
             "account": [
-                ("1. THU HỒI PHIÊN LẠ & ĐỔI MẬT KHẨU KÈM NUMBER MATCHING [KHUYẾN NGHỊ]",
-                 "Quy trình chuẩn SOC: Ngắt các phiên Tor lạ, vô hiệu hóa credential rò rỉ, chặn đứng MFA Fatigue."),
-                ("2. XÁC MINH CHỦ TÀI KHOẢN QUA QUẢN LÝ RỒI MỚI GIỚI HẠN",
-                 "Bảo vệ tài khoản nhưng thủ tục kéo dài, tạo nguy cơ phiên lạ trích xuất dữ liệu nội bộ."),
-                ("3. CHẤP THUẬN YÊU CẦU MFA ĐỂ DỪNG THÔNG BÁO SPAM",
-                 "RỦI RO CAO: Kẻ tấn công vượt qua xác thực bước hai và truy cập trực tiếp hệ thống quản trị!")
+                ("THU HỒI PHIÊN LẠ & ĐỔI MẬT KHẨU KÈM NUMBER MATCHING",
+                 "Thu hồi toàn bộ phiên đăng nhập từ IP khả nghi, đặt lại mật khẩu và kích hoạt xác thực khớp số Number Matching."),
+                ("XÁC MINH CHỦ TÀI KHOẢN QUA QUẢN LÝ RỒI MỚI GIỚI HẠN",
+                 "Gửi báo cáo lên cấp quản lý để xin phê duyệt tạm khóa tài khoản trước khi thực hiện các biện pháp can thiệp."),
+                ("CHẤP THUẬN YÊU CẦU MFA ĐỂ DỪNG THÔNG BÁO SPAM",
+                 "Bấm phê duyệt yêu cầu xác thực MFA gửi về điện thoại để chấm dứt tình trạng bị làm phiền lúc nửa đêm.")
             ],
             "impersonation": [
-                ("1. TỪ CHỐI DUYỆT CHI & XÁC MINH ĐỘC LẬP QUA DANH BẠ NỘI BỘ [KHUYẾN NGHỊ]",
-                 "Quy trình chuẩn SOC: Vô hiệu hóa đòn Pretexting, chặn số giả mạo SIP, bảo vệ 500 triệu đồng."),
-                ("2. TẠM GIỮ YÊU CẦU VÀ CHỜ QUẢN LÝ XÁC MINH THỦ CÔNG",
-                 "Tuân thủ quy trình an toàn nhưng xử lý chậm trễ, gây ách tắc công việc tạm thời."),
-                ("3. DUYỆT CHI 500 TRIỆU ĐỒNG VÀ ĐỌC OTP THEO LỆNH NGƯỜI GỌI",
-                 "RỦI RO CAO: Kẻ mạo danh chiếm đoạt tài sản công ty và chiếm quyền tài khoản kế toán!")
+                ("TỪ CHỐI DUYỆT CHI & XÁC MINH ĐỘC LẬP QUA DANH BẠ NỘI BỘ",
+                 "Dừng ngay giao dịch 500 triệu đồng và gọi lại số nội bộ chính thức của ban lãnh đạo theo danh bạ doanh nghiệp."),
+                ("TẠM GIỮ YÊU CẦU VÀ CHỜ QUẢN LÝ XÁC MINH THỦ CÔNG",
+                 "Tạm giữ lệnh chi và chờ bộ phận kế toán trưởng quay lại văn phòng để trực tiếp xác minh với lãnh đạo."),
+                ("DUYỆT CHI 500 TRIỆU ĐỒNG VÀ ĐỌC OTP THEO LỆNH NGƯỜI GỌI",
+                 "Thực hiện ngay lệnh chuyển khoản khẩn cấp theo yêu cầu của người tự xưng là Phó Tổng Giám Đốc để tránh bị phạt.")
             ],
             "wifi": [
-                ("1. NGẮT MẠNG LẠ & BẬT ĐƯỜNG HẦM VPN DOANH NGHIỆP [KHUYẾN NGHỊ]",
-                 "Quy trình chuẩn SOC: Mã hóa 100% lưu lượng, chặn đứng đòn tấn công Evil Twin và nghe lén dữ liệu."),
-                ("2. DỪNG TRAO ĐỔI DỮ LIỆU RỒI XÁC MINH ĐIỂM TRUY CẬP VỚI IT",
-                 "Tránh được nguy cơ lộ lọt dữ liệu nhưng công việc từ xa bị tạm dừng chờ xác thực kỹ thuật."),
-                ("3. TIẾP TỤC TRUY CẬP VÀ ĐIỀN THÔNG TIN VÀO CỔNG CAPTIVE PORTAL LẠ",
-                 "RỦI RO CAO: Kẻ tấn công trên cùng mạng Wi-Fi nghe lén và đánh cắp toàn bộ thông tin đăng nhập!")
+                ("NGẮT MẠNG LẠ & BẬT ĐƯỜNG HẦM VPN DOANH NGHIỆP",
+                 "Lập tức ngắt kết nối điểm truy cập Wi-Fi Open lạ, chuyển sang mạng bảo mật nội bộ và bật đường hầm mã hóa VPN."),
+                ("DỪNG TRAO ĐỔI DỮ LIỆU RỒI XÁC MINH ĐIỂM TRUY CẬP VỚI IT",
+                 "Tạm ngừng các giao dịch trực tuyến và liên hệ bộ phận IT để xác minh thông tin điểm truy cập sóng mạnh."),
+                ("TIẾP TỤC TRUY CẬP VÀ ĐIỀN THÔNG TIN VÀO CỔNG CAPTIVE PORTAL LẠ",
+                 "Tiếp tục kết nối vào mạng Wi-Fi sóng mạnh nhất và nhập thông tin tài khoản vào trang chào để truy cập Internet.")
             ],
             "data-crisis": [
-                ("1. CÔ LẬP MÁY TRẠM & KHÔI PHỤC TỪ BẢN SAO LƯU OFFLINE SẠCH [KHUYẾN NGHỊ]",
-                 "Quy trình chuẩn SOC: Ngắt kết nối phân đoạn VLAN, diệt mã độc, phục hồi toàn vẹn hệ thống."),
-                ("2. ĐÀM PHÁN VÀ CHẤP NHẬN TRẢ TIỀN CHUỘC CHO TIN TẶC",
-                 "RỦI RO CAO: Không có gì bảo đảm lấy lại được dữ liệu và vi phạm chính sách bảo mật công ty."),
-                ("3. TẮT NGUỒN ĐỘT NGỘT TOÀN BỘ CỤM MÁY CHỦ CSDL",
-                 "RỦI RO CAO: Gây hỏng cấu trúc cơ sở dữ liệu và làm mất hoàn toàn dấu vết điều tra số học!")
+                ("CÔ LẬP MÁY TRẠM & KHÔI PHỤC TỪ BẢN SAO LƯU OFFLINE SẠCH",
+                 "Cách ly toàn bộ phân đoạn mạng bị ảnh hưởng, diệt tiến trình mã độc và khôi phục dữ liệu từ bản sao lưu sạch."),
+                ("ĐÀM PHÁN VÀ CHẤP NHẬN TRẢ TIỀN CHUỘC CHO TIN TẶC",
+                 "Mở kênh liên lạc ẩn danh với nhóm tin tặc để thương lượng chi phí và mua chìa khóa giải mã dữ liệu."),
+                ("TẮT NGUỒN ĐỘT NGỘT TOÀN BỘ CỤM MÁY CHỦ CSDL",
+                 "Ngắt nguồn điện khẩn cấp toàn bộ hệ thống máy chủ cơ sở dữ liệu để ngăn chặn mã độc tiếp tục mã hóa tập tin.")
             ]
         }
 
@@ -1231,20 +1242,25 @@ class RPGScene:
 
         options = campaign_decision_cards.get(self.campaign_id, campaign_decision_cards["phishing"])
 
-        for i, (title, desc) in enumerate(options):
-            card_rect = pygame.Rect(modal_x + 30, modal_y + 82 + i * 130, 900, 115)
-            card_color = (20, 42, 35) if i == 0 else ((35, 30, 20) if i == 1 else (45, 18, 25))
-            pygame.draw.rect(surface, card_color, card_rect, border_radius=4)
-            border_c = COLOR_GREEN if i == 0 else (COLOR_AMBER if i == 1 else COLOR_RED)
-            pygame.draw.rect(surface, border_c, card_rect, width=2, border_radius=4)
+        for slot_idx in range(3):
+            orig_idx = self.decision_order[slot_idx] if slot_idx < len(self.decision_order) else slot_idx
+            title, desc = options[orig_idx]
+            card_rect = pygame.Rect(modal_x + 30, modal_y + 82 + slot_idx * 130, 900, 115)
 
-            # Strip leading number prefix to avoid duplicate '[1] 1.'
+            # Uniform neutral styling for all choices to avoid revealing the correct answer
+            pygame.draw.rect(surface, (16, 26, 42), card_rect, border_radius=6)
+            pygame.draw.rect(surface, (30, 52, 85), card_rect, width=1, border_radius=6)
+
+            # Slot prefix badge and title
+            badge_surf = self.font_title.render(f"[{slot_idx + 1}]", True, COLOR_CYAN)
+            surface.blit(badge_surf, (card_rect.x + 16, card_rect.y + 12))
+
             clean_title = title.split(". ", 1)[-1] if ". " in title else title
-            surface.blit(self.font_title.render(f"[{i + 1}] {clean_title}", True, border_c), (card_rect.x + 16, card_rect.y + 12))
+            surface.blit(self.font_title.render(clean_title, True, COLOR_WHITE), (card_rect.x + 55, card_rect.y + 12))
 
-            desc_lines = wrap_text(desc, self.font_body, card_rect.w - 32)
+            desc_lines = wrap_text(desc, self.font_body, card_rect.w - 36)
             for di, d_line in enumerate(desc_lines[:2]):
-                surface.blit(self.font_body.render(d_line, True, COLOR_WHITE), (card_rect.x + 16, card_rect.y + 45 + di * 24))
+                surface.blit(self.font_body.render(d_line, True, (175, 192, 212)), (card_rect.x + 16, card_rect.y + 45 + di * 24))
 
         surface.blit(self.font_body.render("Nhấn phím [1], [2], [3] hoặc nhấp chuột vào khung phương án để đưa ra quyết định.", True, COLOR_MUTED), (modal_x + 30, modal_y + 505))
 
