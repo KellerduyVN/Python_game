@@ -216,12 +216,17 @@ class PbxVoipInspector:
                     self.flag_spoofing()
                 elif self.tab == "schedule":
                     self.mark_schedule_checked()
-                elif self.tab == "verify" and self.chosen_verification_action and not self.submitted:
-                    self.finalize_verification()
+                elif self.tab == "verify":
+                    if self.submitted:
+                        self.close()
+                    elif self.chosen_verification_action:
+                        self.finalize_verification()
                 return True
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 if self.tab == "verify":
-                    if self.chosen_verification_action and not self.submitted:
+                    if self.submitted:
+                        self.close()
+                    elif self.chosen_verification_action:
                         self.finalize_verification()
                 elif self.tab == "sip_trace":
                     self.flag_spoofing()
@@ -360,12 +365,13 @@ class PbxVoipInspector:
             surface.blit(f_body.render(val, True, col), (box.x + 220, y))
             y += 40
 
-        # Flag Spoofing button
-        btn = pygame.Rect(box.x + 50, box.bottom - 65, 480, 44)
+        # Flag Spoofing button (Widened to 580px with concise label so it never spills)
+        btn_w = 580
+        btn = pygame.Rect(box.x + 40, box.bottom - 65, btn_w, 44)
         is_f = self.detected_spoofing
         pygame.draw.rect(surface, (20, 40, 24) if is_f else (18, 32, 50), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_f else COLOR_CYAN, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ XÁC NHẬN: CALLER ID SPOOFING" if is_f else "ĐÁNH DẤU PHÁT HIỆN CALLER ID SPOOFING [SPACE]"
+        lbl = "✓ ĐÃ XÁC NHẬN: CALLER ID SPOOFING" if is_f else "ĐÁNH DẤU CALLER ID SPOOFING [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_f else COLOR_CYAN)
         surface.blit(t, t.get_rect(center=btn.center))
         self._register_click(btn, self.flag_spoofing)
@@ -379,12 +385,13 @@ class PbxVoipInspector:
             surface.blit(f_title.render(v, True, COLOR_AMBER if "VN384" in v or "0 đề xuất" in v else COLOR_WHITE), (box.x + 200, y))
             y += 42
 
-        # Check button
-        btn = pygame.Rect(box.x + 50, box.bottom - 65, 480, 44)
+        # Check button (Widened to 580px with concise label so it never spills)
+        btn_w = 580
+        btn = pygame.Rect(box.x + 40, box.bottom - 65, btn_w, 44)
         is_c = self.checked_schedule
         pygame.draw.rect(surface, (20, 40, 24) if is_c else (18, 32, 50), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_c else COLOR_CYAN, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ ĐỐI CHIẾU: LÃNH ĐẠO ĐANG TRÊN CHUYẾN BAY" if is_c else "XÁC NHẬN MÂU THUẪN LỊCH TRÌNH BAY [SPACE]"
+        lbl = "✓ ĐÃ ĐỐI CHIẾU: ĐANG TRÊN CHUYẾN BAY" if is_c else "XÁC NHẬN MÂU THUẪN LỊCH TRÌNH [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_c else COLOR_CYAN)
         surface.blit(t, t.get_rect(center=btn.center))
         self._register_click(btn, self.mark_schedule_checked)
@@ -420,14 +427,17 @@ class PbxVoipInspector:
         else:
             surface.blit(f_body.render("Đối chiếu SIP Trace, Lịch trình lãnh đạo và chọn hành động rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 56))
 
-        # Finalize button (Widened to 640px so label fits with generous padding)
-        btn_sub = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 372, 640, 52)
+        # Finalize button (Widened to 740px with balanced padding to ensure 0% text spill and enable instant close when submitted)
+        btn_w = 740
+        btn_sub = pygame.Rect(box.x + (box.w - btn_w) // 2, box.y + 372, btn_w, 52)
         can_sub = bool(self.chosen_verification_action and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
-        pygame.draw.rect(surface, COLOR_CYAN if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT XÁC MINH" if self.submitted else "XÁC NHẬN BÁO CÁO LỪA ĐẢO & THU THẬP BẰNG CHỨNG [ENTER]"
-        b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
+        pygame.draw.rect(surface, (0, 110, 140) if (can_sub or self.submitted) else (22, 34, 52), btn_sub, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_CYAN if can_sub else (35, 55, 85)), btn_sub, width=2, border_radius=6)
+        lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "XÁC NHẬN BÁO CÁO VISHING & THU THẬP BẰNG CHỨNG [ENTER]"
+        b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_sub or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
 
         if can_sub:
             self._register_click(btn_sub, self.finalize_verification)
+        elif self.submitted:
+            self._register_click(btn_sub, self.close)

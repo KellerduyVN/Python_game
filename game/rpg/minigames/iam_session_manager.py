@@ -531,13 +531,15 @@ class IamSessionManager:
         btn_w = 740
         btn_sub = pygame.Rect(box.x + (box.w - btn_w) // 2, box.y + 368, btn_w, 52)
         can_sub = bool(self.revoked_sessions and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
-        pygame.draw.rect(surface, COLOR_AMBER if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ ÁP DỤNG BẢO VỆ TÀI KHOẢN" if self.submitted else "ÁP DỤNG BẢO VỆ TÀI KHOẢN & THU THẬP BẰNG CHỨNG [ENTER]"
-        b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
+        pygame.draw.rect(surface, (0, 110, 140) if (can_sub or self.submitted) else (22, 34, 52), btn_sub, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_AMBER if can_sub else (35, 55, 85)), btn_sub, width=2, border_radius=6)
+        lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "ÁP DỤNG BẢO VỆ TÀI KHOẢN & THU THẬP BẰNG CHỨNG [ENTER]"
+        b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_sub or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
 
         if can_sub:
             self._register_click(btn_sub, self.finalize_actions)
+        elif self.submitted:
+            self._register_click(btn_sub, self.close)
         else:
             self._register_click(btn_sub, lambda: setattr(self, "tab", "sessions"))

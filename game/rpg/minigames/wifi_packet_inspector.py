@@ -226,12 +226,17 @@ class PacketAnalyzer:
                     self.flag_rogue()
                 elif self.tab == "payload":
                     self.flag_payload()
-                elif self.tab == "remediation" and self.chosen_remediation and not self.submitted:
-                    self.finalize_analysis()
+                elif self.tab == "remediation":
+                    if self.submitted:
+                        self.close()
+                    elif self.chosen_remediation:
+                        self.finalize_analysis()
                 return True
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 if self.tab == "remediation":
-                    if self.chosen_remediation and not self.submitted:
+                    if self.submitted:
+                        self.close()
+                    elif self.chosen_remediation:
                         self.finalize_analysis()
                 elif self.tab == "spectrum":
                     self.flag_rogue()
@@ -490,11 +495,13 @@ class PacketAnalyzer:
         # Finalize button (Widened to 720px so label fits with generous padding)
         btn_sub = pygame.Rect(box.x + (box.w - 720) // 2, box.y + 372, 720, 52)
         can_sub = bool(self.chosen_remediation and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_sub else (22, 34, 52), btn_sub, border_radius=6)
-        pygame.draw.rect(surface, COLOR_GREEN if can_sub else (35, 55, 85), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT KHẮC PHỤC" if self.submitted else "XÁC NHẬN BÁO CÁO WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
-        b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
+        pygame.draw.rect(surface, (0, 110, 140) if (can_sub or self.submitted) else (22, 34, 52), btn_sub, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_GREEN if can_sub else (35, 55, 85)), btn_sub, width=2, border_radius=6)
+        lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "XÁC NHẬN BÁO CÁO WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
+        b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_sub or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
 
         if can_sub:
             self._register_click(btn_sub, self.finalize_analysis)
+        elif self.submitted:
+            self._register_click(btn_sub, self.close)

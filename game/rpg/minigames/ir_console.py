@@ -258,13 +258,17 @@ class MalwareSandbox:
                     self.kill_process()
                     self.quarantine_file()
                 elif self.tab == "backup":
-                    if self.selected_backup_id and not self.submitted:
+                    if self.submitted:
+                        self.close()
+                    elif self.selected_backup_id:
                         self.verify_and_restore()
                         self.finalize_incident_response()
                 return True
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 if self.tab == "backup":
-                    if self.selected_backup_id and not self.submitted:
+                    if self.submitted:
+                        self.close()
+                    elif self.selected_backup_id:
                         self.verify_and_restore()
                         self.finalize_incident_response()
                 elif self.tab == "network":
@@ -464,14 +468,16 @@ class MalwareSandbox:
         # Restore & Finalize button
         btn_res = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 385, 640, 50)
         can_res = bool(self.selected_backup_id and not self.submitted)
-        pygame.draw.rect(surface, (0, 110, 140) if can_res else (25, 30, 40), btn_res, border_radius=6)
-        pygame.draw.rect(surface, COLOR_GREEN if can_res else (35, 45, 60), btn_res, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT ỨNG CỨU RANSOMWARE" if self.submitted else "XÁC NHẬN KHÔI PHỤC SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"
-        b_txt = f_title.render(lbl, True, COLOR_WHITE if can_res or self.submitted else COLOR_MUTED)
+        pygame.draw.rect(surface, (0, 110, 140) if (can_res or self.submitted) else (25, 30, 40), btn_res, border_radius=6)
+        pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_GREEN if can_res else (35, 45, 60)), btn_res, width=2, border_radius=6)
+        lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "XÁC NHẬN KHÔI PHỤC SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"
+        b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_res or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_res.center))
 
         if can_res:
             self._register_click(btn_res, lambda: (self.verify_and_restore(), self.finalize_incident_response()))
+        elif self.submitted:
+            self._register_click(btn_res, self.close)
 
 
 # Re-export alias for CD-05
