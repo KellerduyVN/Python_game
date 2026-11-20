@@ -9,18 +9,59 @@ from pathlib import Path
 
 
 _BROWSER_FETCH_BRIDGE = r"""
-window.CyberGuardFetch = function* (url, method, headersJson, body) {
+window.CyberGuardStorage = window.CyberGuardStorage || {
+    getItem: function(key) {
+        try { return localStorage.getItem(key) || ""; } catch(e) { return ""; }
+    },
+    setItem: function(key, val) {
+        try { localStorage.setItem(key, val); } catch(e) {}
+    },
+    removeItem: function(key) {
+        try { localStorage.removeItem(key); } catch(e) {}
+    }
+};
+
+window.CyberGuardFetch = function* (url, method, headersJson, body, timeoutMs) {
     let result = null;
-    const options = {method: method, headers: JSON.parse(headersJson)};
+    const timeout = timeoutMs || 10000;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = setTimeout(function() {
+        if (controller) controller.abort();
+        if (result === null) {
+            result = JSON.stringify({status: 0, body: "Quá thời gian kết nối máy chủ (Request Timeout)"});
+        }
+    }, timeout);
+
+    const options = {
+        method: method,
+        headers: JSON.parse(headersJson),
+        signal: controller ? controller.signal : undefined
+    };
     if (body !== null) options.body = body;
+
     window.fetch(url, options)
-        .then(response => response.text().then(text => {
-            result = JSON.stringify({status: response.status, body: text});
-        }))
-        .catch(error => {
-            result = JSON.stringify({status: 0, body: String(error)});
+        .then(function(response) {
+            clearTimeout(timeoutId);
+            return response.text().then(function(text) {
+                result = JSON.stringify({status: response.status, body: text});
+            });
+        })
+        .catch(function(error) {
+            clearTimeout(timeoutId);
+            if (result === null) {
+                result = JSON.stringify({status: 0, body: String(error)});
+            }
         });
-    while (result === null) yield;
+
+    let iterations = 0;
+    const maxIterations = Math.max(120, Math.floor(timeout / 16));
+    while (result === null && iterations < maxIterations) {
+        iterations++;
+        yield;
+    }
+    if (result === null) {
+        result = JSON.stringify({status: 0, body: "Yêu cầu mạng bị hủy do vượt quá thời gian tối đa"});
+    }
     yield result;
 };
 """
@@ -58,7 +99,63 @@ class ApiClient:
         self.base_url = api_base_url()
         self.token: str | None = None
 
-    async def request(self, method: str, path: str, payload: dict | None = None, headers: dict | None = None):
+    def save_token(self, token: str):
+        self.token = token
+        if os.name == "emscripten" or __import__("sys").platform == "emscripten":
+            try:
+                import platform
+                platform.window.eval(_BROWSER_FETCH_BRIDGE)
+                platform.window.CyberGuardStorage.setItem("cyberguard_token", token)
+            except Exception:
+                pass
+        else:
+            try:
+                token_file = Path(__file__).resolve().parent / ".cyberguard_token"
+                token_file.write_text(token, encoding="utf-8")
+            except OSError:
+                pass
+
+    def load_token(self) -> str | None:
+        if os.name == "emscripten" or __import__("sys").platform == "emscripten":
+            try:
+                import platform
+                platform.window.eval(_BROWSER_FETCH_BRIDGE)
+                val = str(platform.window.CyberGuardStorage.getItem("cyberguard_token") or "")
+                return val if val else None
+            except Exception:
+                return None
+        else:
+            token_file = Path(__file__).resolve().parent / ".cyberguard_token"
+            if token_file.exists():
+                try:
+                    val = token_file.read_text(encoding="utf-8").strip()
+                    return val if val else None
+                except OSError:
+                    return None
+            return None
+
+    def clear_token(self):
+        self.token = None
+        if os.name == "emscripten" or __import__("sys").platform == "emscripten":
+            try:
+                import platform
+                platform.window.eval(_BROWSER_FETCH_BRIDGE)
+                platform.window.CyberGuardStorage.removeItem("cyberguard_token")
+            except Exception:
+                pass
+        else:
+            token_file = Path(__file__).resolve().parent / ".cyberguard_token"
+            if token_file.exists():
+                try:
+                    token_file.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    async def check_health(self, timeout: float = 5.0) -> dict:
+        return await self.request("GET", "/health", timeout=timeout)
+
+    async def request(self, method: str, path: str, payload: dict | None = None,
+                      headers: dict | None = None, timeout: float = 12.0):
         request_headers = {"Accept": "application/json"}
         if payload is not None:
             request_headers["Content-Type"] = "application/json"
@@ -72,7 +169,9 @@ class ApiClient:
                 import platform
                 platform.window.eval(_BROWSER_FETCH_BRIDGE)
                 generator = platform.window.CyberGuardFetch(
-                    url, method, json.dumps(request_headers), body.decode("utf-8") if body is not None else None
+                    url, method, json.dumps(request_headers),
+                    body.decode("utf-8") if body is not None else None,
+                    int(timeout * 1000)
                 )
                 raw = await platform.jsiter(generator)
                 result = json.loads(str(raw))
@@ -92,7 +191,7 @@ class ApiClient:
         def blocking_request():
             req = urllib.request.Request(url, data=body, headers=request_headers, method=method)
             try:
-                with urllib.request.urlopen(req, timeout=12) as response:
+                with urllib.request.urlopen(req, timeout=timeout) as response:
                     return response.status, response.read().decode("utf-8")
             except urllib.error.HTTPError as exc:
                 return exc.code, exc.read().decode("utf-8", errors="replace")

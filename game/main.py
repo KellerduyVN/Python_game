@@ -10,12 +10,22 @@ from pathlib import Path
 
 import pygame
 
-from api import ApiClient, ApiError
+try:
+    from game.api import ApiClient, ApiError
+except ImportError:
+    from api import ApiClient, ApiError
 from ui import (AMBER, BASE, CYAN, GREEN, H, LINE, MUTED, PANEL, PANEL_ALT, RED,
                 VOID, W, WHITE, background, button, draw_text, hud, meter, panel, paragraph)
 
 TITLE = "CYBERGUARD: DIGITAL DEFENSE"
 ROOT = Path(__file__).resolve().parent
+
+STARTUP_INITIALIZING = "INITIALIZING"
+STARTUP_CHECKING_BACKEND = "CHECKING_BACKEND"
+STARTUP_CHECKING_AUTH = "CHECKING_AUTH"
+STARTUP_UNAUTHENTICATED = "UNAUTHENTICATED"
+STARTUP_AUTHENTICATED = "AUTHENTICATED"
+STARTUP_INITIALIZATION_ERROR = "INITIALIZATION_ERROR"
 
 
 def display_flags(platform_name=None):
@@ -42,6 +52,10 @@ class CyberGuard:
                 self.assets[key] = None
         self.scene = "splash"
         self.scene_since = time.monotonic()
+        self.startup_state = STARTUP_INITIALIZING
+        self.startup_error = ""
+        self.startup_status = "ĐANG KHỞI TẠO MÔI TRƯỜNG PHÒNG THỦ..."
+        self.startup_task_started = False
         self.user = None
         self.campaigns = []
         self.selected_campaign = None
@@ -133,6 +147,58 @@ class CyberGuard:
         finally:
             self.busy = False
 
+    async def run_startup_sequence(self):
+        self.startup_state = STARTUP_INITIALIZING
+        self.startup_status = "ĐANG KHỞI TẠO HỆ THỐNG AN NINH..."
+        self.startup_error = ""
+        self.notice = ""
+        self.notice_error = False
+        self.scene = "splash"
+        self.scene_since = time.monotonic()
+        await asyncio.sleep(0.3)
+
+        # 1. CHECKING_BACKEND
+        self.startup_state = STARTUP_CHECKING_BACKEND
+        self.startup_status = "KIỂM TRA KẾT NỐI MÁY CHỦ BẢO MẬT (API)..."
+        try:
+            health = await self.api.check_health(timeout=5.0)
+            if not isinstance(health, dict) or health.get("status") != "ok":
+                raise ApiError(f"Phản hồi trạng thái máy chủ không hợp lệ: {health}")
+        except Exception as error:
+            self.startup_state = STARTUP_INITIALIZATION_ERROR
+            self.startup_error = f"Không thể kết nối đến máy chủ API ({self.api.base_url}).\nChi tiết: {error}"
+            self.scene = "startup_error"
+            return
+
+        # 2. CHECKING_AUTH
+        self.startup_state = STARTUP_CHECKING_AUTH
+        self.startup_status = "KIỂM TRA PHIÊN LÀM VIỆC..."
+        saved_token = self.api.load_token()
+        if saved_token:
+            self.api.token = saved_token
+            try:
+                user_info = await self.api.request("GET", "/users/me", timeout=5.0)
+                self.user = user_info
+                self.campaigns = await self.api.request("GET", "/campaigns", timeout=5.0)
+                self.startup_state = STARTUP_AUTHENTICATED
+                self.startup_status = "XÁC THỰC THÀNH CÔNG · ĐANG VÀO TRUNG TÂM SOC..."
+                self.notice = "PHIÊN LÀM VIỆC ĐÃ ĐƯỢC KHÔI PHỤC"
+                self.notice_error = False
+                await asyncio.sleep(0.2)
+                self.scene = "menu"
+                return
+            except Exception:
+                self.api.clear_token()
+                self.api.token = None
+                self.user = None
+                self.notice = "Phiên làm việc đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại."
+                self.notice_error = False
+
+        # 3. UNAUTHENTICATED
+        self.startup_state = STARTUP_UNAUTHENTICATED
+        self.startup_status = "CHƯA ĐĂNG NHẬP"
+        self.scene = "login"
+
     async def authenticate(self):
         email, password = self.user_fields["email"].strip(), self.user_fields["password"]
         if not email or not password:
@@ -144,11 +210,12 @@ class CyberGuard:
             })
         else:
             response = await self.api.request("POST", "/auth/login", {"email": email, "password": password})
-        self.api.token = response["access_token"]
+        self.api.save_token(response["access_token"])
         self.user = response["user"]
         self.campaigns = await self.api.request("GET", "/campaigns")
         self.notice = "ĐÃ XÁC THỰC · KẾT NỐI AN TOÀN"
         self.notice_error = False
+        self.startup_state = STARTUP_AUTHENTICATED
         self.scene = "menu"
 
     async def refresh_campaigns(self):
@@ -301,12 +368,30 @@ class CyberGuard:
         draw_text(self.canvas, "CYBERGUARD", 640, 310, 43, WHITE, True, align="midtop")
         draw_text(self.canvas, "DIGITAL DEFENSE", 640, 365, 23, CYAN, True, mono=True, align="midtop")
         draw_text(self.canvas, "NEXATECH SECURITY OPERATIONS CENTER", 640, 413, 12, MUTED, True, mono=True, align="midtop")
-        meter(self.canvas, (400, 470, 480, 10), min(100, int((time.monotonic()-self.scene_since)*60)), CYAN)
-        draw_text(self.canvas, "KHỞI TẠO MÔI TRƯỜNG PHÒNG THỦ", 640, 492, 11, MUTED, mono=True, align="midtop")
-        self.add_button((528, 546, 224, 36), "BỎ QUA GIỚI THIỆU", lambda: setattr(self, "scene", "login"), size=10)
-        if time.monotonic() - self.scene_since > 1.4:
-            self.scene = "login"
-            self.scene_since = time.monotonic()
+        meter(self.canvas, (400, 470, 480, 10), min(100, int((time.monotonic()-self.scene_since)*80)), CYAN)
+        draw_text(self.canvas, self.startup_status, 640, 492, 11, MUTED, mono=True, align="midtop")
+        self.add_button((528, 546, 224, 36), "BỎ QUA GIỚI THIỆU",
+                        lambda: setattr(self, "scene", "login" if self.startup_state == STARTUP_UNAUTHENTICATED else "menu"), size=10)
+
+    def draw_startup_error(self):
+        self.draw_base("01 / KHỞI TẠO THẤT BẠI", cinematic=True)
+        panel(self.canvas, (260, 130, 760, 460), (14, 20, 36), RED, cut=16, active=True)
+        draw_text(self.canvas, "MÁY CHỦ BẢO MẬT KHÔNG PHẢN HỒI", 640, 165, 24, WHITE, True, align="midtop")
+        draw_text(self.canvas, "TRẠNG THÁI: INITIALIZATION_ERROR", 640, 205, 12, RED, True, mono=True, align="midtop")
+
+        panel(self.canvas, (300, 245, 680, 140), (8, 14, 26), (60, 80, 100), cut=8)
+        paragraph(self.canvas, self.startup_error or "Không thể thiết lập liên kết an toàn tới API.",
+                  320, 265, 640, 14, MUTED, line_height=22, max_lines=4)
+        draw_text(self.canvas, f"ĐỊA CHỈ API: {self.api.base_url}", 320, 355, 11, CYAN, True, mono=True)
+
+        self.add_button((330, 415, 290, 48), "THỬ LẠI KẾT NỐI",
+                        lambda: self.run_async(self.run_startup_sequence()), accent=GREEN, size=14)
+        self.add_button((660, 415, 290, 48), "CHUYỂN SANG ĐĂNG NHẬP",
+                        lambda: setattr(self, "scene", "login"), accent=CYAN, size=13)
+
+        draw_text(self.canvas, "Gợi ý: Kiểm tra Backend FastAPI đang chạy trên cổng 8001 (uvicorn backend.app:app --port 8001)",
+                  640, 530, 11, MUTED, mono=True, align="midtop")
+        self.draw_notice()
 
     def draw_login(self):
         self.draw_base("02 / WORKSTATION ACCESS", cinematic=True)
@@ -357,11 +442,14 @@ class CyberGuard:
         self.draw_notice()
 
     def logout(self):
-        self.api.token = None
+        self.api.clear_token()
         self.user = None
         self.session = None
+        self.pending_result = None
+        self.startup_state = STARTUP_UNAUTHENTICATED
+        self.notice = "ĐÃ ĐĂNG XUẤT AN TOÀN"
+        self.notice_error = False
         self.scene = "login"
-        self.notice = ""
 
     def go_campaigns(self):
         self.scene = "campaigns"
@@ -775,6 +863,8 @@ class CyberGuard:
         self.controls = []
         if self.scene == "splash":
             self.draw_splash()
+        elif self.scene == "startup_error":
+            self.draw_startup_error()
         elif self.scene == "login":
             self.draw_login()
         elif self.scene == "menu":
@@ -817,6 +907,9 @@ class CyberGuard:
             now = time.monotonic()
             dt = min(0.05, max(0.001, now - last_time))
             last_time = now
+            if not self.startup_task_started:
+                self.startup_task_started = True
+                asyncio.create_task(self.run_startup_sequence())
             for event in pygame.event.get():
                 alive = self.handle_event(event) and alive
             if self.scene == "rpg" and self.rpg_scene:

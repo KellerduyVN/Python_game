@@ -10,7 +10,7 @@ from playwright.async_api import async_playwright
 
 
 async def main():
-    url = os.getenv("GAME_WEB_URL", "http://localhost:8000")
+    url = os.getenv("GAME_WEB_URL", "http://127.0.0.1:8000")
     if urlparse(url).hostname not in {"localhost", "127.0.0.1"}:
         raise RuntimeError("Browser API smoke is restricted to a local game server")
     seen = []
@@ -24,14 +24,20 @@ async def main():
         response = await page.goto(url, wait_until="domcontentloaded", timeout=120_000)
         if response is None or not response.ok:
             raise RuntimeError(f"Game page failed to load: {url}")
-        await page.wait_for_timeout(17_000)
-        info = page.locator("#infobox")
-        if "click" in (await info.inner_text()).lower():
-            box = await info.bounding_box()
-            await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        for _ in range(60):
+            disp = await page.evaluate("() => document.querySelector('#infobox') ? getComputedStyle(document.querySelector('#infobox')).display : 'none'")
+            if disp == "none":
+                break
+            text = (await page.evaluate("() => document.querySelector('#infobox')?.innerText || ''")).lower()
+            if "click" in text or "bấm" in text:
+                box = await page.locator("#infobox").bounding_box()
+                if box:
+                    await page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            await page.wait_for_timeout(500)
+
         await page.wait_for_function("getComputedStyle(document.querySelector('#infobox')).display === 'none'",
-                                     timeout=90_000)
-        await page.wait_for_timeout(2_000)  # Allow the splash scene to advance to login.
+                                     timeout=30_000)
+        await page.wait_for_timeout(3_000)  # Cho phép splash scene nạp xong và chuyển sang màn hình login.
         canvas = page.locator("#canvas")
         bounds = await canvas.bounding_box()
 
@@ -61,8 +67,9 @@ async def main():
                      for kind, url, code in routes)
         if not registered or not loaded:
             await page.screenshot(path="temp_browser_api_failure.png")
+            term_text = (await page.locator('#terminal').text_content()) or ""
             raise RuntimeError(f"Browser API flow incomplete; register={registered}, campaigns={loaded}, "
-                               f"events={routes[-12:]}, terminal={(await page.locator('#terminal').inner_text())[-800:]}")
+                               f"events={routes[-12:]}, terminal={term_text[-800:]}")
 
         async def click_game(x0, y0):
             rect = await canvas.bounding_box()
@@ -102,7 +109,7 @@ async def main():
                               for kind, route, code in routes)]
         if missing:
             raise RuntimeError(f"Gameplay API routes missing: {missing}; events={routes[-16:]}")
-        terminal = await page.locator("#terminal").inner_text()
+        terminal = (await page.locator("#terminal").text_content()) or ""
         if "browser.PromiseWrapper" in terminal or "Traceback (most recent call last)" in terminal:
             raise RuntimeError("Pygbag terminal reported a Python runtime exception: " + terminal[-800:])
         if errors:
