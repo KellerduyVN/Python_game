@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from backend.config import ALLOWED_ORIGINS, IS_PRODUCTION
@@ -413,17 +413,29 @@ def complete_rpg_session(payload: RpgResultRequest, user: User = Depends(current
         PlayerProgress.campaign_id == payload.campaign_id
     ))
     if progress is None:
-        progress = PlayerProgress(
-            id=str(uuid4()),
-            user_id=user.id,
-            campaign_id=payload.campaign_id,
-            best_score=payload.score,
-            completed=True
-        )
-        db.add(progress)
+        try:
+            progress = PlayerProgress(
+                id=str(uuid4()),
+                user_id=user.id,
+                campaign_id=payload.campaign_id,
+                best_score=payload.score,
+                completed=True
+            )
+            db.add(progress)
+            db.flush()
+        except Exception:
+            db.rollback()
+            db.execute(
+                update(PlayerProgress)
+                .where(PlayerProgress.user_id == user.id, PlayerProgress.campaign_id == payload.campaign_id)
+                .values(best_score=func.max(PlayerProgress.best_score, payload.score), completed=True)
+            )
     else:
-        progress.best_score = max(progress.best_score, payload.score)
-        progress.completed = True
+        db.execute(
+            update(PlayerProgress)
+            .where(PlayerProgress.user_id == user.id, PlayerProgress.campaign_id == payload.campaign_id)
+            .values(best_score=func.max(PlayerProgress.best_score, payload.score), completed=True)
+        )
 
     for cat in SCORE_KEYS:
         val = scores_dict.get(cat, 70)
