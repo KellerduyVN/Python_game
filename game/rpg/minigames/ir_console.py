@@ -403,12 +403,13 @@ class MalwareSandbox:
             surface.blit(f_body.render(status, True, col), (card.x + 16, card.y + 36))
             y += 72
 
-        # Isolate button
-        btn = pygame.Rect(box.x + 40, box.bottom - 65, 480, 44)
+        # Isolate button (Widened to 680px centered so label fits cleanly without overflow)
+        btn_w = 680
+        btn = pygame.Rect(box.x + (box.w - btn_w) // 2, box.bottom - 65, btn_w, 44)
         is_i = self.is_host_isolated
         pygame.draw.rect(surface, (20, 45, 25) if is_i else (60, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_i else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ CÔ LẬP ACC-WS-021 KHỎI PHÂN ĐOẠN MẠNG VLAN 10" if is_i else "CÔ LẬP MÁY TRẠM BỊ NHIỄM (PORT Gi0/12) [SPACE]"
+        lbl = "✓ ĐÃ CÔ LẬP MÁY TRẠM KHỎI PHÂN ĐOẠN VLAN 10" if is_i else "CÔ LẬP MÁY TRẠM BỊ NHIỄM (PORT Gi0/12) [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_i else COLOR_WHITE)
         surface.blit(t, t.get_rect(center=btn.center))
         self._register_click(btn, self.isolate_host)
@@ -418,23 +419,24 @@ class MalwareSandbox:
 
         info = [
             ("TÊN TỆP TIN:", "Invoice_Q4.pdf.exe [ĐUÔI KÉP NGUY HIỂM]"),
-            ("LOẠI TỆP THỰC TẾ:", "PE32+ executable (GUI) x86-64, Windows Subsystem"),
+            ("LOẠI TỆP:", "PE32+ executable (GUI) x86-64, Windows Subsystem"),
             ("SHA-256 HASH:", "9f2a7b8c...4d81c9a0 (Trùng mẫu LockBit 3.0 Dropper)"),
-            ("CÂY TIẾN TRÌNH:", "explorer.exe → cmd.exe → vssadmin.exe delete shadows /all /quiet"),
-            ("HÀNH VI PHÁT HIỆN:", "Gọi lệnh vssadmin xóa toàn bộ bản sao lưu Shadow Copy để chống khôi phục!")
+            ("CÂY TIẾN TRÌNH:", "explorer.exe → cmd.exe → vssadmin.exe delete shadows"),
+            ("HÀNH VI:", "Gọi lệnh vssadmin xóa Shadow Copies ngăn khôi phục!")
         ]
         y = box.y + 50
         for l, v in info:
             surface.blit(f_title.render(l, True, COLOR_CYAN), (box.x + 30, y))
-            surface.blit(f_body.render(v, True, COLOR_RED if "vssadmin" in v or "LockBit" in v or ".exe" in v else COLOR_WHITE), (box.x + 220, y))
+            surface.blit(f_body.render(v, True, COLOR_RED if "vssadmin" in v or "LockBit" in v or ".exe" in v else COLOR_WHITE), (box.x + 225, y))
             y += 40
 
-        # Action Kill/Quarantine button
-        btn = pygame.Rect(box.x + 40, box.bottom - 65, 480, 44)
+        # Action Kill/Quarantine button (Widened to 680px centered so label fits cleanly without overflow)
+        btn_w = 680
+        btn = pygame.Rect(box.x + (box.w - btn_w) // 2, box.bottom - 65, btn_w, 44)
         is_q = (self.is_process_killed and self.is_quarantined)
         pygame.draw.rect(surface, (20, 45, 25) if is_q else (60, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_q else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ TIÊU DIỆT TIẾN TRÌNH & CÁCH LY TỆP THÀNH CÔNG" if is_q else "DIỆT CÂY TIẾN TRÌNH & CÁCH LY TỆP (KILL & QUARANTINE) [SPACE]"
+        lbl = "✓ ĐÃ TIÊU DIỆT TIẾN TRÌNH & CÁCH LY TỆP THÀNH CÔNG" if is_q else "DIỆT TIẾN TRÌNH & CÁCH LY MÃ ĐỘC [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_q else COLOR_WHITE)
         surface.blit(t, t.get_rect(center=btn.center))
         self._register_click(btn, self.quarantine_file)
@@ -465,12 +467,13 @@ class MalwareSandbox:
         else:
             surface.blit(f_body.render("Phân tích các bản sao lưu, lựa chọn bản sao lưu an toàn tối ưu rồi nhấn nút khôi phục [ENTER].", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 40))
 
-        # Restore & Finalize button
-        btn_res = pygame.Rect(box.x + (box.w - 640) // 2, box.y + 385, 640, 50)
+        # Restore & Finalize button (Widened to 740px centered so label fits cleanly without overflow)
+        btn_w = 740
+        btn_res = pygame.Rect(box.x + (box.w - btn_w) // 2, box.y + 385, btn_w, 50)
         can_res = bool(self.selected_backup_id and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if (can_res or self.submitted) else (25, 30, 40), btn_res, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if self.submitted else (COLOR_CYAN if can_res else (35, 45, 60)), btn_res, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "XÁC NHẬN KHÔI PHỤC SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"
+        lbl = "ĐÃ HOÀN TẤT · BẤM ĐỂ ĐÓNG [ENTER]" if self.submitted else "KHÔI PHỤC SAO LƯU SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if (can_res or self.submitted) else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_res.center))
 

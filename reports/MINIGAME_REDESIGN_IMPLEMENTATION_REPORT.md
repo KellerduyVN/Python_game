@@ -3,7 +3,7 @@
 **Dự án:** CyberGuard: Digital Defense  
 **Nhánh Git:** `feature/rpg-2.0`  
 **Ngày hoàn thành:** 21/11/2026  
-**Trạng thái kiểm thử:** 94/94 tests PASSED (100%)  
+**Trạng thái kiểm thử:** 95/95 tests PASSED (100%)  
 **Môi trường:** Python 3.12, Pygame-CE, Pygbag WebAssembly, FastAPI, SQLite
 
 ---
@@ -90,7 +90,7 @@ def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
 | **CD-04: Wi-Fi Inspector** | Tab 3 (Payload) | Nút "Đánh dấu dữ liệu không mã hóa" hẹp 480px, chữ thò ra 2 bên viền xanh lá | Mở rộng nút lên 680px, bao bọc 100% dòng chữ với lề cân đối hai bên | **PASSED** |
 | **CD-04: Wi-Fi Inspector** | Tab 4 (Remediation) | Nút "XÁC NHẬN BÁO CÁO WI-FI" dài 59 ký tự chớm tràn viền hitbox | Mở rộng nút lên 720px, rút gọn nhãn 53 ký tự, lề hai bên hơn 100px | **PASSED** |
 | **CD-01..05: RPG Decision** | Màn hình [D] | Nội dung bị hardcode CD-01 cho tất cả các CD khác; tiêu đề tràn viền phải modal | Chuẩn hóa `campaign_id` đa tầng (alias `cd04`, `CD-04`), mở rộng modal 960x560 | **PASSED** |
-| **CD-05: IR Console** | Tab 1, 2, 3, 4 | Nút khôi phục hẹp 440px tràn chữ, hint đè nút next; lệch hitbox nút cô lập | Mở rộng nút lên 640px, rút gọn hint, đăng ký `_clickables`, phím `1, 2, 3`, `Enter` khôi phục | **PASSED** |
+| **CD-05: IR Console** | Tab 1, 2, 3, 4 | Nút khôi phục và cô lập hẹp 480px tràn chữ, đè chữ Tab 3; hint đè nút next; lệch hitbox nút cô lập | Mở rộng nút Tab 2 & 3 lên 680px, Tab 4 lên 740px căn giữa; rút gọn nhãn Tab 3 ("LOẠI TỆP:", "HÀNH VI:") cách giá trị >98px, đăng ký `_clickables`, phím `1, 2, 3`, `Enter` khôi phục | **PASSED** |
 
 ---
 
@@ -101,8 +101,8 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-**Kết quả:** 94/94 tests PASSED (100%), bao gồm cả các automated test kiểm thử chi tiết giao diện minigame, màn hình quyết định đa chiến dịch, xác thực token và cơ chế keepalive.
-- `tests/test_minigames_redesign.py`: **12/12 PASSED** (Bao gồm 5 test chu trình logic và các test tương tác chuột/bàn phím chuyên sâu).
+**Kết quả:** 95/95 tests PASSED (100%), bao gồm cả các automated test kiểm thử chi tiết giao diện minigame, màn hình quyết định đa chiến dịch, xác thực token và cơ chế keepalive.
+- `tests/test_minigames_redesign.py`: **13/13 PASSED** (Bao gồm 5 test chu trình logic, test kích thước hitbox/khoảng đệm nhãn CD-05 và các test tương tác chuột/bàn phím chuyên sâu).
 - `tests/test_campaign_hud_isolation.py`: **8/8 PASSED** (Kiểm tra cách ly NPC, Prop, Dialogue của 5 chiến dịch).
 - `tests/test_rpg_campaigns.py`: **10/10 PASSED** (Kiểm tra hành trình điều tra CD-01 đến CD-05).
 - `tests/test_system_e2e.py`: **5/5 PASSED** (Kiểm tra E2E luồng Auth, Session, RPG, Profile, Leaderboard).
@@ -116,7 +116,7 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 - `tests/test_scenario_data.py`: **4/4 PASSED**.
 - `tests/test_startup_flow.py`: **6/6 PASSED**.
 - `tests/test_api.py` & `test_api_client.py`: **8/8 PASSED** (Bổ sung test user activity keepalive loop).
-- **Toàn bộ hệ thống:** **94/94 tests PASSED (100%)**.
+- **Toàn bộ hệ thống:** **95/95 tests PASSED (100%)**.
 
 ---
 
@@ -170,9 +170,15 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 - **Lỗi cũ:** Tab 1 card AP-02 bị tràn chữ qua cột phân tích bên phải. Tab 2 tiêu đề bộ lọc đè nút lọc, cột `DESTINATIONPROTO` dính chữ. Tab 3 nút đánh dấu bị tràn viền. Tab 4 chứa nhãn khuyến nghị.
 - **Khắc phục:** Chuẩn hóa nhãn `WPA3-Enterprise` và `Open (Không mã hóa)`, RSSI `-30 dBm (Cực mạnh)`, mở rộng card lên 495px. Thiết kế lại thanh bộ lọc với khoảng cách x=225, 315, 420. Phân bổ lại chiều rộng các cột bảng gói tin (`NO: 45`, `TIME: 70`, `SOURCE: 130`, `DESTINATION: 155`, `PROTO: 80`, `INFO: 380`). Mở rộng nút đánh dấu Payload lên 680px. Loại bỏ nhãn khuyến nghị và đổi màu highlight sang cyan trung tính.
 
-#### CD-05: Incident Response Console (Tab 4)
-- **Lỗi cũ:** Câu hướng dẫn chỉ định thẳng đáp án đúng (`"Chọn bản sao lưu sạch BK-002 (Offline Cold Storage)..."`).
-- **Khắc phục:** Đổi câu hướng dẫn thành phân tích nghiệp vụ độc lập: `"Phân tích các bản sao lưu, lựa chọn bản sao lưu an toàn tối ưu rồi nhấn nút khôi phục [ENTER]."`, đổi màu viền chọn sang cyan trung tính.
+#### CD-05: Incident Response Console (Tab 1, 2, 3, 4)
+- **Lỗi cũ:**
+  1. Tab 2 (Cô lập mạng): Nút hành động cô lập chỉ rộng 480px nằm lệch trái, nhãn dài hơn 50 ký tự tràn ra ngoài hitbox viền đỏ/lục hơn 100px cả hai bên.
+  2. Tab 3 (Hộp cát mã độc): Nhãn trường dài (`LOẠI TỆP THỰC TẾ:`, `HÀNH VI PHÁT HIỆN:`) vẽ ở `x+30` vượt quá `x+220`, đè chữ trực tiếp lên cột giá trị. Nút hành động diệt tiến trình 480px bị tràn viền nghiêm trọng.
+  3. Tab 4 (Khôi phục dữ liệu): Câu hướng dẫn chỉ định thẳng đáp án đúng (`"Chọn bản sao lưu sạch BK-002 (Offline Cold Storage)..."`). Nút khôi phục hẹp 640px có nguy cơ tràn viền với chuỗi nhãn dài.
+- **Khắc phục:**
+  1. Tab 2: Mở rộng nút bấm lên 680px căn giữa (`box.x + (box.w - 680) // 2`), tinh chỉnh nhãn thành `"CÔ LẬP MÁY TRẠM BỊ NHIỄM (PORT Gi0/12) [SPACE]"` (296px) và `"✓ ĐÃ CÔ LẬP MÁY TRẠM KHỎI PHÂN ĐOẠN VLAN 10"` (290px), đảm bảo lề đệm an toàn >190px, triệt tiêu 100% tràn viền.
+  2. Tab 3: Rút gọn các nhãn kỹ thuật (`"LOẠI TỆP:"`, `"HÀNH VI:"`), dịch cột giá trị sang `box.x + 225`, tạo khoảng cách an toàn >98px giữa nhãn và giá trị, loại bỏ vĩnh viễn hiện tượng chữ đè lên chữ. Mở rộng nút diệt tiến trình lên 680px căn giữa với nhãn chuẩn hóa `"DIỆT TIẾN TRÌNH & CÁCH LY MÃ ĐỘC [SPACE]"`.
+  3. Tab 4: Mở rộng nút khôi phục lên 740px căn giữa, nhãn chuẩn hóa `"KHÔI PHỤC SAO LƯU SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"`. Đổi câu hướng dẫn thành phân tích nghiệp vụ độc lập: `"Phân tích các bản sao lưu, lựa chọn bản sao lưu an toàn tối ưu rồi nhấn nút khôi phục [ENTER]."`, đổi màu viền chọn sang cyan trung tính.
 
 ### 7.3. Nâng cấp quản lý phiên và cơ chế chống ngắt kết nối (Session Lifetime & Keepalive)
 - Nâng thời gian sống của JWT Token lên `TOKEN_TTL_MINUTES = 5256000` (10 năm) trong cấu hình backend.

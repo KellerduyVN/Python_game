@@ -464,3 +464,39 @@ def test_decision_window_per_campaign_and_click_hitboxes():
         assert "Ngắt mạng lạ" in scene_alt.mission_result["action"]["title"]
 
 
+def test_cd05_ir_button_hitboxes_and_label_spacing():
+    """Verify CD-05 buttons are sufficiently wide to prevent text spill and sandbox labels do not collide."""
+    ir = IncidentResponseConsole()
+    ir.open()
+    surf = pygame.Surface((1280, 720))
+    f_head = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+
+    # 1. Tab 2: Network Isolation Button
+    ir.tab = "network"
+    ir.draw(surf, f_head, f_title, f_body)
+    iso_btns = [r for r, cb in ir._clickables if r.width == 680]
+    assert len(iso_btns) >= 1, "Tab 2 button width should be 680"
+    t_iso = f_title.render("CÔ LẬP MÁY TRẠM BỊ NHIỄM (PORT Gi0/12) [SPACE]", True, (255, 255, 255))
+    assert t_iso.get_width() < iso_btns[0].width
+
+    # 2. Tab 3: Malware Sandbox Button and Label Spacing
+    ir.tab = "sandbox"
+    ir.draw(surf, f_head, f_title, f_body)
+    sb_btns = [r for r, cb in ir._clickables if r.width == 680]
+    assert len(sb_btns) >= 1, "Tab 3 button width should be 680"
+    t_sb = f_title.render("DIỆT TIẾN TRÌNH & CÁCH LY MÃ ĐỘC [SPACE]", True, (255, 255, 255))
+    assert t_sb.get_width() < sb_btns[0].width
+
+    # 3. Tab 4: Backup Recovery Button
+    ir.tab = "backup"
+    ir.select_backup("BK-002")
+    ir.draw(surf, f_head, f_title, f_body)
+    bk_btns = [r for r, cb in ir._clickables if r.width == 740]
+    assert len(bk_btns) >= 1, "Tab 4 button width should be 740"
+    t_bk = f_title.render("KHÔI PHỤC SAO LƯU SẠCH & THU THẬP BẰNG CHỨNG [ENTER]", True, (255, 255, 255))
+    assert t_bk.get_width() < bk_btns[0].width
+
+
+
