@@ -66,6 +66,7 @@ class CyberGuard:
         self.admin_page = 0
         self.tutorial_tab = 0
         self.last_campaigns_refresh = 0
+        self.rpg_scene = None
 
     @property
     def display_name(self):
@@ -246,9 +247,17 @@ class CyberGuard:
             if callback:
                 callback()
 
+    def start_rpg_mode(self):
+        from game.rpg.scene import RPGScene
+        self.rpg_scene = RPGScene(api_client=self.api, on_return_menu=lambda: setattr(self, "scene", "campaigns"))
+        self.scene = "rpg"
+
     def handle_event(self, event):
         if event.type == pygame.QUIT:
             return False
+        if self.scene == "rpg" and self.rpg_scene:
+            if self.rpg_scene.handle_event(event):
+                return True
         if event.type == pygame.VIDEORESIZE and not self.fullscreen and display_flags(sys.platform):
             self.display = pygame.display.set_mode((max(640, event.w), max(360, event.h)), pygame.RESIZABLE)
         elif event.type == pygame.KEYDOWN:
@@ -422,7 +431,8 @@ class CyberGuard:
             y = 416 + (i//2)*52
             panel(self.canvas, (x, y, 150, 39), (8, 17, 31), LINE, cut=4)
             draw_text(self.canvas, label, x+13, y+11, 10, GREEN if i < 2 else CYAN, True, mono=True)
-        self.add_button((864, 540, 328, 54), "MỞ MÁY TRẠM MÔ PHỎNG", lambda: setattr(self, "scene", "simulation"), size=13)
+        self.add_button((864, 475, 328, 48), "BẮT ĐẦU NHẬP VAI 2D RPG", self.start_rpg_mode, accent=CYAN, size=12)
+        self.add_button((864, 535, 328, 42), "MÁY TRẠM CỔ ĐIỂN (SIMULATION)", lambda: setattr(self, "scene", "simulation"), size=10)
         self.add_button((52, 633, 232, 38), "←  VỀ CHIẾN DỊCH", lambda: setattr(self, "scene", "campaigns"), size=11)
         self.draw_notice()
 
@@ -784,6 +794,9 @@ class CyberGuard:
             self.draw_profile()
         elif self.scene == "admin":
             self.draw_admin()
+        elif self.scene == "rpg" and self.rpg_scene:
+            self.rpg_scene.draw(self.canvas)
+            self.controls = [(pygame.Rect(0, 0, W, H), lambda: None)]
         else:
             self.draw_settings()
         if self.controls:
@@ -798,9 +811,15 @@ class CyberGuard:
 
     async def mainloop(self):
         alive = True
+        last_time = time.monotonic()
         while alive:
+            now = time.monotonic()
+            dt = min(0.05, max(0.001, now - last_time))
+            last_time = now
             for event in pygame.event.get():
                 alive = self.handle_event(event) and alive
+            if self.scene == "rpg" and self.rpg_scene:
+                self.rpg_scene.update(dt)
             self.draw()
             self.clock.tick(60)
             await asyncio.sleep(0)
