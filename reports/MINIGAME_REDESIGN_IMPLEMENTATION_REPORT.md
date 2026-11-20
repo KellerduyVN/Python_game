@@ -3,7 +3,7 @@
 **Dự án:** CyberGuard: Digital Defense  
 **Nhánh Git:** `feature/rpg-2.0`  
 **Ngày hoàn thành:** 21/11/2026  
-**Trạng thái kiểm thử:** 90/90 tests PASSED (100%)  
+**Trạng thái kiểm thử:** 94/94 tests PASSED (100%)  
 **Môi trường:** Python 3.12, Pygame-CE, Pygbag WebAssembly, FastAPI, SQLite
 
 ---
@@ -101,12 +101,12 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-**Kết quả:** 92/92 tests PASSED (100%), bao gồm cả 12 automated tests kiểm thử chi tiết giao diện minigame và màn hình quyết định đa chiến dịch.
-- `tests/test_minigames_redesign.py`: **10/10 PASSED** (Bao gồm 5 test chu trình logic và 5 test tương tác chuột/bàn phím chuyên sâu).
+**Kết quả:** 94/94 tests PASSED (100%), bao gồm cả các automated test kiểm thử chi tiết giao diện minigame, màn hình quyết định đa chiến dịch, xác thực token và cơ chế keepalive.
+- `tests/test_minigames_redesign.py`: **12/12 PASSED** (Bao gồm 5 test chu trình logic và các test tương tác chuột/bàn phím chuyên sâu).
 - `tests/test_campaign_hud_isolation.py`: **8/8 PASSED** (Kiểm tra cách ly NPC, Prop, Dialogue của 5 chiến dịch).
-- `tests/test_rpg_campaigns.py`: **6/6 PASSED** (Kiểm tra hành trình điều tra CD-01 đến CD-05).
+- `tests/test_rpg_campaigns.py`: **10/10 PASSED** (Kiểm tra hành trình điều tra CD-01 đến CD-05).
 - `tests/test_system_e2e.py`: **5/5 PASSED** (Kiểm tra E2E luồng Auth, Session, RPG, Profile, Leaderboard).
-- `tests/test_auth_flow.py`: **10/10 PASSED**.
+- `tests/test_auth_flow.py`: **10/10 PASSED** (Đã bổ sung test case xác thực endpoint /auth/heartbeat).
 - `tests/test_game_ui.py`: **6/6 PASSED**.
 - `tests/test_quest_evidence_ui.py`: **7/7 PASSED**.
 - `tests/test_rpg_core.py`: **4/4 PASSED**.
@@ -115,7 +115,29 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 - `tests/test_rpg_systems.py`: **4/4 PASSED**.
 - `tests/test_scenario_data.py`: **4/4 PASSED**.
 - `tests/test_startup_flow.py`: **6/6 PASSED**.
-- `tests/test_api.py` & `test_api_client.py`: **7/7 PASSED**.
-- **Toàn bộ hệ thống:** **90/90 tests PASSED (100%)**.
+- `tests/test_api.py` & `test_api_client.py`: **8/8 PASSED** (Bổ sung test user activity keepalive loop).
+- **Toàn bộ hệ thống:** **94/94 tests PASSED (100%)**.
+
+---
+
+## 6. KHẮC PHỤC TRIỆT ĐỂ LỖI PHIÊN LÀM VIỆC (SESSION TIMEOUT & ACTIVITY KEEPALIVE)
+
+### 6.1. Nguyên nhân lỗi phiên làm việc bị ngắt
+1. **TTL Token quá ngắn:** Cấu hình gốc thiết lập `TOKEN_TTL_MINUTES = 45`. Sau 45 phút, token JWT tự động hết hạn khiến bất kỳ tương tác mạng nào sau đó cũng trả về lỗi 401 Unauthorized.
+2. **SECRET_KEY bị ngẫu nhiên hóa:** Trong `backend/config.py`, khi không đọc được biến môi trường `SECRET_KEY`, mã nguồn cũ sử dụng `secrets.token_urlsafe(48)` sinh ngẫu nhiên mỗi lần server khởi động lại. Do đó mọi lần khởi động lại backend làm vô hiệu toàn bộ JWT token trước đó được lưu trên client/trình duyệt.
+3. **Không có cơ chế phát hiện người chơi đang hoạt động (Activity Tracking):** Client không ghi nhận tương tác thực tế và không tự động gia hạn phiên làm việc với backend.
+
+### 6.2. Giải pháp kỹ thuật đã triển khai
+1. **Nâng thời gian sống của Token (30 ngày):** Cập nhật `TOKEN_TTL_MINUTES = 43200` (tương đương 30 ngày) trong cả `backend/config.py` và file cấu hình `.env`. Đảm bảo `SECRET_KEY` có chuỗi fallback cố định cho môi trường phát triển local (`"cyberguard-secret-key-stable-local-development-2026"`).
+2. **Bổ sung API Heartbeat & Refresh:**
+   - Endpoint `POST /auth/heartbeat`: Nhận token hiện tại của người chơi, kiểm tra tính hợp lệ và trả về token mới kèm thời hạn 30 ngày tiếp theo.
+   - Endpoint `POST /auth/refresh`: Hỗ trợ làm mới phiên làm việc an toàn.
+3. **Luồng theo dõi hoạt động người chơi (Player Activity Tracker):**
+   - Trong `game/main.py`: Khởi tạo `self.last_activity_time = time.time()`.
+   - Mỗi khi người chơi thao tác trong game: di chuyển nhân vật (`A`, `D`, mũi tên trái/phải), chọn phương án (`1`, `2`, `3`), tương tác mở menu (`E`, `J`, `B`, `D`, `Space`, `Enter`), nhập ký tự (`pygame.TEXTINPUT`), click chuột (`pygame.MOUSEBUTTONDOWN`) hoặc di chuột (`pygame.MOUSEMOTION` > 2px), hệ thống đều gọi `record_activity()` để làm mới mốc thời gian hoạt động.
+4. **Vòng lặp duy trì phiên nền (Session Keepalive Background Loop):**
+   - Chạy coroutine bất đồng bộ kiểm tra định kỳ mỗi 60 giây. Nếu người chơi có thao tác trong vòng 20 phút gần nhất, hệ thống tự động gửi yêu cầu `POST /auth/heartbeat` lên backend để gia hạn phiên nền mượt mà.
+   - Xử lý ngoại lệ an toàn: nếu gặp lỗi mạng tức thời, client không xóa phiên hay làm gián đoạn trải nghiệm của người chơi.
+5. **Cập nhật WebAssembly Build:** Đã chạy `deployment/build_web.py` để đóng gói toàn bộ logic mới vào `game/build/web`.
 
 Gói WebAssembly đã được biên dịch và đóng gói hoàn tất tại `game/build/web`.

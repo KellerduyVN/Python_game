@@ -251,6 +251,19 @@ def me(user: User = Depends(current_user)):
     return profile_body(user)
 
 
+@app.post("/auth/heartbeat")
+@app.post("/auth/refresh")
+def heartbeat(user: User = Depends(current_user)):
+    """Keepalive endpoint: refreshes user session and issues a fresh token while user is active."""
+    new_token = issue_token(user.id)
+    return {
+        "access_token": new_token,
+        "token_type": "bearer",
+        "user": profile_body(user),
+        "status": "active"
+    }
+
+
 @app.get("/campaigns")
 def list_campaigns(user: User = Depends(current_user), db: Session = Depends(get_db)):
     rows = []

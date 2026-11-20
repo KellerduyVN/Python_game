@@ -229,3 +229,36 @@ def test_case_10_auth_me_invalid_or_expired_jwt():
     r_expired = client.get("/auth/me", headers={"Authorization": f"Bearer {expired_token}"})
     assert r_expired.status_code == 401
     assert "hết hạn" in r_expired.json()["detail"]
+
+
+def test_case_11_auth_heartbeat_session_keepalive():
+    """Verify /auth/heartbeat and /auth/refresh keep alive session with fresh token."""
+    client = TestClient(app)
+    uid = uuid4().hex[:8]
+    reg = client.post("/auth/register", json={
+        "email": f"keepalive-{uid}@nexatech.vn",
+        "password": "Password123!",
+        "display_name": f"KeepAlive_{uid}"
+    })
+    assert reg.status_code == 201
+    orig_token = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {orig_token}"}
+
+    # 1. Post to /auth/heartbeat
+    r_hb = client.post("/auth/heartbeat", headers=headers)
+    assert r_hb.status_code == 200
+    hb_data = r_hb.json()
+    assert "access_token" in hb_data
+    assert hb_data["status"] == "active"
+    assert hb_data["user"]["email"] == f"keepalive-{uid}@nexatech.vn"
+
+    # New token is valid and works
+    new_token = hb_data["access_token"]
+    r_me = client.get("/auth/me", headers={"Authorization": f"Bearer {new_token}"})
+    assert r_me.status_code == 200
+
+    # 2. Post to /auth/refresh
+    r_ref = client.post("/auth/refresh", headers={"Authorization": f"Bearer {new_token}"})
+    assert r_ref.status_code == 200
+    assert "access_token" in r_ref.json()
+

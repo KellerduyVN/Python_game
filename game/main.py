@@ -106,6 +106,8 @@ class CyberGuard:
         self.last_campaigns_refresh = 0
         self.rpg_scene = None
         self.field_selected_all = False
+        self.last_activity_time = time.time()
+        self.keepalive_task_started = False
         try:
             pygame.key.set_repeat(300, 35)
         except Exception:
@@ -263,7 +265,7 @@ class CyberGuard:
                 self.api.clear_token()
                 self.api.token = None
                 self.user = None
-                self.notice = "Phiên làm việc đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại."
+                self.notice = "Phiên làm việc trước đó đã hết hạn. Vui lòng đăng nhập lại."
                 self.notice_error = False
 
         # 3. UNAUTHENTICATED
@@ -305,6 +307,33 @@ class CyberGuard:
         self.notice_error = False
         self.startup_state = STARTUP_AUTHENTICATED
         self.scene = "menu"
+
+    def record_activity(self):
+        """Record player gameplay activity (movement, keypress, click, decision)."""
+        self.last_activity_time = time.time()
+
+    async def session_keepalive_loop(self):
+        """Continuous background task: automatically refreshes the session as long as the user is active."""
+        while True:
+            try:
+                await asyncio.sleep(60)
+                if not getattr(self, "api", None) or not self.api.token or not self.user:
+                    continue
+                # Determine idle duration
+                idle_seconds = time.time() - getattr(self, "last_activity_time", time.time())
+                # If player was active within the last 20 minutes (1200 seconds)
+                if idle_seconds < 1200:
+                    try:
+                        res = await self.api.request("POST", "/auth/heartbeat", timeout=5.0)
+                        if res and "access_token" in res:
+                            self.api.save_token(res["access_token"])
+                    except Exception:
+                        # Graceful retry on next cycle - never disrupt gameplay for momentary hiccups
+                        pass
+            except asyncio.CancelledError:
+                break
+            except Exception:
+                await asyncio.sleep(10)
 
     async def refresh_campaigns(self):
         self.campaigns = await self.api.request("GET", "/campaigns")
@@ -526,6 +555,14 @@ class CyberGuard:
     def handle_event(self, event):
         if event.type == pygame.QUIT:
             return False
+
+        # Keepalive: record activity on user interaction
+        if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.TEXTINPUT):
+            self.record_activity()
+        elif event.type == pygame.MOUSEMOTION and hasattr(event, "rel"):
+            if abs(event.rel[0]) > 2 or abs(event.rel[1]) > 2:
+                self.record_activity()
+
         if self.scene == "rpg" and self.rpg_scene:
             try:
                 if hasattr(event, "pos"):
@@ -1138,6 +1175,9 @@ class CyberGuard:
             if not self.startup_task_started:
                 self.startup_task_started = True
                 asyncio.create_task(self.run_startup_sequence())
+            if not getattr(self, "keepalive_task_started", False):
+                self.keepalive_task_started = True
+                asyncio.create_task(self.session_keepalive_loop())
             for event in pygame.event.get():
                 alive = self.handle_event(event) and alive
             if self.scene == "rpg" and self.rpg_scene:
