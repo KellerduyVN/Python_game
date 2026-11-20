@@ -180,6 +180,17 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 - Tích hợp phát hiện hoạt động người chơi (`record_activity`) trên toàn bộ các sự kiện bàn phím (`KEYDOWN`, `TEXTINPUT`), click chuột (`MOUSEBUTTONDOWN`) và di chuột (`MOUSEMOTION`).
 - Trong quá trình khởi động game, chỉ xóa token khi nhận được mã lỗi HTTP 401 Unauthorized thực tế từ backend; tránh việc xóa token ngoài ý muốn khi gặp độ trễ mạng tạm thời.
 
+### 7.4. Khắc phục triệt để lỗi Tính điểm Chỉ số An toàn (CIA Triad & Đánh giá Cuối chiến dịch)
+- **Vấn đề phát hiện:**
+  1. **Điểm số bị kẹt cứng (Không phân hóa):** Điểm khởi tạo của `ThreatProgression` bắt đầu từ mức 70 cố định cho mọi chỉ số. Các hiệu ứng của quyết định cuối cùng chỉ cộng/trừ 1-3 điểm (`+3`, `+2`, `+1`), khiến người chơi dù chọn phương án S (tối ưu nhất) hay phương án B (trung bình) thì điểm tổng kết cũng chỉ dao động ở mức 71 - 72 điểm và đều bị xếp Hạng B.
+  2. **Tách rời giữa điểm chơi thực tế và điểm tổng kết:** Trong quá trình chơi minigame, người chơi đạt thành tích 100/100 điểm (Hạng S), nhưng khi kết thúc chiến dịch, điểm minigame bị bỏ qua hoàn toàn và người chơi nhận kết quả 72 điểm Hạng B vô lý.
+- **Giải pháp kỹ thuật:**
+  1. Tích hợp điểm số minigame điều tra thực tế (`get_minigame_score()`): Đọc trực tiếp điểm số đạt được từ minigame chuyên sâu của từng chiến dịch.
+  2. Tái cấu trúc công thức tính chỉ số CIA Triad (Confidentiality, Integrity, Availability, Hygiene) phản ánh đồng thời chất lượng điều tra và quyết định ứng phó:
+     - **Lựa chọn S (Review - Chuẩn mực SOC):** Đạt **96 ĐIỂM · HẠNG S** (với C: 98, I: 96, A: 92, H: 97 khi minigame 100 điểm; hoặc ~85 điểm Hạng A khi minigame 80 điểm).
+     - **Lựa chọn B (Verify - Thận trọng / Chậm trễ):** Đạt **74 ĐIỂM · HẠNG B** (với C: 77, I: 75, A: 65, H: 75, phản ánh đúng việc hệ thống bị gián đoạn và ách tắc thủ công).
+     - **Lựa chọn D (Shortcut - Sai lầm nghiêm trọng):** Đạt **36 ĐIỂM · HẠNG D** (với C: 35, I: 37, A: 45, H: 30, phản ánh rõ rệt tổn thất an ninh mạng do quyết định sai lầm).
+
 ---
 
 Gói WebAssembly đã được biên dịch và đóng gói hoàn tất tại `game/build/web`.

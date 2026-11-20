@@ -821,6 +821,34 @@ class RPGScene:
             self.decision_order = [0, 1, 2]
             random.shuffle(self.decision_order)
 
+    def get_current_minigame(self):
+        """Retrieve current campaign's active forensic minigame tool."""
+        cid = str(self.campaign_id).lower()
+        if cid in ("phishing", "cd-01", "cd01"):
+            return getattr(self, "email_inspector", None)
+        elif cid in ("account", "cd-02", "cd02"):
+            return getattr(self, "iam_session_manager", None)
+        elif cid in ("impersonation", "cd-03", "cd03"):
+            return getattr(self, "pbx_inspector", None)
+        elif cid in ("wifi", "cd-04", "cd04", "wireless", "rogue_ap"):
+            return getattr(self, "packet_analyzer", None)
+        elif cid in ("data-crisis", "cd-05", "cd05", "ransomware"):
+            return getattr(self, "malware_sandbox", None)
+        return None
+
+    def get_minigame_score(self) -> int:
+        """Retrieve actual investigation performance score from campaign minigame."""
+        mg = self.get_current_minigame()
+        if mg and getattr(mg, "submitted", False):
+            return int(getattr(mg, "score", 100))
+        # If minigame was not submitted yet (e.g. headless tests or quick decision):
+        ev_count = self.evidence_board.collected_count if hasattr(self, "evidence_board") else 2
+        if ev_count >= 2:
+            return 95
+        elif ev_count == 1:
+            return 80
+        return 70
+
     def make_decision(self, choice_idx: int):
         self.decision_mode = False
         self.threat.stop_escalation()
@@ -908,14 +936,47 @@ class RPGScene:
 
         actions = campaign_actions.get(self.campaign_id, campaign_actions["phishing"])
         action = actions[min(choice_idx, len(actions) - 1)]
-        self.threat.apply_action_effect(action["score_effects"], action["risk_delta"])
+
+        mg_score = self.get_minigame_score()
+        target_rank = action.get("rank", "S")
+
+        if target_rank == "S":
+            # Optimal SOC standard response: Comprehensive protection reflecting investigation quality
+            conf = int(min(100, round(0.40 * mg_score + 58)))
+            integ = int(min(100, round(0.40 * mg_score + 56)))
+            avail = int(min(100, round(0.35 * mg_score + 57)))
+            hygiene = int(min(100, round(0.40 * mg_score + 57)))
+            risk_val = max(0, int(15 - 0.1 * mg_score))
+        elif target_rank == "B":
+            # Cautious / delayed response: Security preserved but availability penalized due to manual delays
+            conf = int(min(100, round(0.25 * mg_score + 52)))
+            integ = int(min(100, round(0.25 * mg_score + 50)))
+            avail = int(min(100, round(0.20 * mg_score + 45)))
+            hygiene = int(min(100, round(0.25 * mg_score + 50)))
+            risk_val = int(35 + action.get("risk_delta", 8))
+        else:
+            # Shortcut / critical mistake: Severe breach of security triad
+            conf = int(max(10, round(0.15 * mg_score + 20)))
+            integ = int(max(10, round(0.15 * mg_score + 22)))
+            avail = int(max(15, round(0.15 * mg_score + 30)))
+            hygiene = int(max(10, round(0.15 * mg_score + 15)))
+            risk_val = int(75 + action.get("risk_delta", 20))
+
+        self.threat.scores = {
+            "confidentiality": conf,
+            "integrity": integ,
+            "availability": avail,
+            "hygiene": hygiene
+        }
+        self.threat.threat_level = float(risk_val)
         final_score = composite_score(self.threat.scores)
+        actual_rank = security_rank(final_score)
 
         self.mission_completed = True
         self.mission_result = {
             "action": action,
             "score": final_score,
-            "rank": security_rank(final_score),
+            "rank": actual_rank,
             "scores": dict(self.threat.scores),
             "risk_score": int(self.threat.threat_level),
             "learning_explanation": action.get("learning_explanation", "")
