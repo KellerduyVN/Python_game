@@ -3,10 +3,13 @@ services:
     name: cyberguard-api
     runtime: python
     plan: free
+    region: singapore
     buildCommand: pip install -r backend-requirements.txt && alembic upgrade head
     startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
       - key: ENVIRONMENT
         value: production
       - key: DATABASE_URL
@@ -14,7 +17,11 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: ALLOWED_ORIGINS
-        sync: false
+        value: http://localhost:8000,http://127.0.0.1:8000,https://cyberguard.pages.dev
+      - key: ALLOWED_ORIGIN_REGEX
+        value: ^https://.*\.pages\.dev$
+      - key: TOKEN_TTL_MINUTES
+        value: 5256000
       - key: ADMIN_BOOTSTRAP_EMAIL
         sync: false
       - key: ADMIN_BOOTSTRAP_PASSWORD

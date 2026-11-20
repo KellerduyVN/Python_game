@@ -35,12 +35,12 @@ if (!window.__cyberguard_paste_installed) {
 
 window.CyberGuardFetch = function* (url, method, headersJson, body, timeoutMs) {
     let result = null;
-    const timeout = timeoutMs || 10000;
+    const timeout = timeoutMs || 45000;
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = setTimeout(function() {
         if (controller) controller.abort();
         if (result === null) {
-            result = JSON.stringify({status: 0, body: "Quá thời gian kết nối máy chủ (Request Timeout)"});
+            result = JSON.stringify({status: 0, body: "Quá thời gian kết nối máy chủ (Request Timeout). Nếu máy chủ đang khởi động (Cold Start), vui lòng nhấn F5 thử lại sau vài giây."});
         }
     }, timeout);
 
@@ -94,15 +94,37 @@ def decode_response(raw_body: str):
 
 
 def api_base_url() -> str:
+    # 1. Check Browser runtime environment (Emscripten / Pygbag)
+    if sys.platform == "emscripten" or os.name == "emscripten":
+        try:
+            import platform
+            win = platform.window
+            injected = getattr(win, "CYBERGUARD_API_URL", None)
+            if injected and str(injected).strip():
+                return str(injected).strip().rstrip("/")
+            search = str(getattr(win.location, "search", "") or "")
+            if "api=" in search:
+                import urllib.parse
+                qs = urllib.parse.parse_qs(search.lstrip("?"))
+                if "api" in qs and qs["api"][0]:
+                    return qs["api"][0].strip().rstrip("/")
+        except Exception:
+            pass
+
+    # 2. Check environment variable
     configured = os.getenv("GAME_API_URL")
     if configured:
         return configured.rstrip("/")
+
+    # 3. Check config.json file
     config = Path(__file__).resolve().parent / "config.json"
     if config.exists():
         try:
             return json.loads(config.read_text(encoding="utf-8")).get("api_url", "http://127.0.0.1:8001").rstrip("/")
         except (OSError, ValueError):
             pass
+
+    # 4. Fallback to local default
     return "http://127.0.0.1:8001"
 
 

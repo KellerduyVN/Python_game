@@ -649,7 +649,8 @@ class CyberGuard:
         self.add_button((660, 415, 290, 48), "CHUYỂN SANG ĐĂNG NHẬP",
                         lambda: setattr(self, "scene", "login"), accent=CYAN, size=13)
 
-        draw_text(self.canvas, "Gợi ý: Kiểm tra Backend FastAPI đang chạy trên cổng 8001 (uvicorn backend.app:app --port 8001)",
+        hint = "Lưu ý: Nếu dùng máy chủ đám mây (Render Free), có thể mất 30-50s để khởi động lại (Cold Start)." if "127.0.0.1" not in self.api.base_url else "Gợi ý: Kiểm tra Backend FastAPI đang chạy trên cổng 8001 (uvicorn backend.app:app --port 8001)"
+        draw_text(self.canvas, hint,
                   640, 530, 11, MUTED, mono=True, align="midtop")
         self.draw_notice()
 

@@ -162,3 +162,19 @@ def test_rpg_session_complete_persists_score_and_leaderboard():
         assert match is not None
         assert match["best_score"] == 85
 
+
+def test_health_and_readiness_endpoints():
+    with TestClient(app) as client:
+        # Liveness probe
+        res_live = client.get("/health")
+        assert res_live.status_code == 200
+        assert res_live.json()["status"] == "ok"
+        assert res_live.json()["service"] == "cyberguard-api"
+
+        # Readiness probe (Database ping)
+        res_ready = client.get("/health/ready")
+        assert res_ready.status_code == 200
+        assert res_ready.json()["status"] == "ready"
+        assert res_ready.json()["database"] == "connected"
+
+

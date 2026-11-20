@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from backend.config import ALLOWED_ORIGINS, IS_PRODUCTION
@@ -31,7 +31,8 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="CYBERGUARD API", version="1.0.0", description="NexaTech defensive security training game API",
               lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=False,
+cors_regex = os.getenv("ALLOWED_ORIGIN_REGEX", r"^https://.*\.pages\.dev$")
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_origin_regex=cors_regex, allow_credentials=False,
                    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
                    allow_headers=["Authorization", "Content-Type", "Idempotency-Key"])
 bearer = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
@@ -197,6 +198,18 @@ def previous_campaign_unlocked(campaign_id: str, user_id: str, db: Session) -> b
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "cyberguard-api", "version": app.version}
+
+
+@app.get("/health/ready")
+def health_ready(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+        return {"status": "ready", "database": "connected", "service": "cyberguard-api"}
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection failed or pending"
+        )
 
 
 @app.post("/auth/register", status_code=status.HTTP_201_CREATED)

@@ -5,6 +5,8 @@ __pycache__/
 .pytest_cache/
 build/
 database/*.db
+database/backups/
+*.dump
 game/build/
 deployment/**/build/
 game/web/
