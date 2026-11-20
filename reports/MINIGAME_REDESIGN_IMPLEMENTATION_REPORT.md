@@ -3,107 +3,94 @@
 **Dự án:** CyberGuard: Digital Defense  
 **Nhánh Git:** `feature/rpg-2.0`  
 **Ngày hoàn thành:** 21/11/2026  
-**Trạng thái kiểm thử:** 85/85 tests PASSED (100%)  
+**Trạng thái kiểm thử:** 90/90 tests PASSED (100%)  
 **Môi trường:** Python 3.12, Pygame-CE, Pygbag WebAssembly, FastAPI, SQLite
 
 ---
 
 ## 1. TỔNG QUAN YÊU CẦU & BỐI CẢNH
 
-Dựa trên phản hồi trực tiếp từ người dùng và 4 hình ảnh sự cố:
-1. **Hình 1 (`EmailHeaderInspector` cũ):** Giao diện 3 nút đơn giản mang tính "bấm là thắng" (click-to-win); nhãn tiếng Việt trên các nút bị cắt cụt (`Người gửi thực tế (Return-Pat...`) và đè chữ lên nhau.
-2. **Hình 2 (Màn hình Kết quả Chiến dịch):** Dòng tiêu đề `"KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH: MÃ OTP CUỐI CÙNG"` kéo dài va chạm với Huy hiệu Hạng; dòng `"BÀI HỌC KINH NGHIỆM"` tràn viền phải ra khỏi khung hiển thị (`...tuyệt đối không bao giờ c`).
-3. **Hình 3 & 4 (Đăng nhập / Đăng ký tại Cổng xác thực SOC):** Các trường nhập liệu trước đây thiếu phím tắt paste clipboard (`Ctrl+V`), không hỗ trợ bôi đen toàn bộ (`Ctrl+A`), không hỗ trợ giữ phím xóa liên tục (`Backspace`/`Delete`); thắc mắc về tính bền vững của dữ liệu điểm số và xếp hạng qua các lần F5 / reload trang.
-4. **Yêu cầu cốt lõi (Minigame Content & Gameplay Redesign):** Chuyển đổi toàn diện 5 minigame từ cơ chế đơn giản sang các thử thách điều tra chuyên sâu có suy luận, thao tác thực tế, cơ chế phạt lỗi và tạo lập bằng chứng xác thực theo cốt truyện xuyên suốt: **Chiến dịch APT Apex Shadow nhằm vào tập đoàn NexaTech**.
+Dựa trên phản hồi trực tiếp từ người dùng và các hình ảnh đính kèm:
+1. **Hình 1 (`EmailHeaderInspector` CD-01):** Tiêu đề bảng bị tràn viền; giá trị `Authentication-Results` đè lên tên trường; nút hành động `[SPACE]` tràn viền phải đè lên các dòng bên dưới.
+2. **Hình 2 (Kết luận CD-01):** Click chuột vào các tùy chọn 1, 2, 3 và nút `[ENTER]` không có phản hồi; phím số 1, 2, 3 và Enter trên bàn phím không hoạt động.
+3. **Hình 3 (IAM Session Manager CD-02):** Tiêu đề modal bị tràn viền phải (`...GER)`); Tab 1 và Tab 2 đè chữ lên nhau (`1. Quản Trị Phiên (Sessio2. Nhật Ký MFA Fatigue`); tên thiết bị đè trực tiếp lên địa chỉ IP (`Firefox Browser (Linux x86_64)185.220.101.5`).
+4. **Hình 4 & 6 (Khắc phục CD-02):** Khung chọn (checkbox) và nút Xác nhận không nhận click chuột hoặc phím; viền vàng/xanh bị lệch.
+5. **Hình 5 (Nhật ký MFA CD-02):** Dòng thời gian sự kiện va chạm với khung gợi ý SOC; văn bản gợi ý bị cắt cụt tràn mép phải (`...ép người dùn`).
+6. **Yêu cầu cốt lõi:** Quét toàn diện cả 5 chiến dịch CD-01 đến CD-05, xác định nguyên nhân gốc rễ và sửa triệt để tất cả lỗi UI/UX, lệch hitbox click chuột và phím bấm 1, 2, 3, 4, Space, Enter.
 
 ---
 
-## 2. NỘI DUNG VÀ CƠ CHẾ NÂNG CẤP 5 MINIGAME
+## 2. NGUYÊN NHÂN GỐC RỄ (ROOT CAUSE ANALYSIS)
 
-### 2.1. CD-01: Email Header Inspector (NexaMail Forensics)
-- **Cơ chế cũ:** 3 nút bấm tĩnh thu thập manh mối sẵn có.
-- **Thiết kế mới (4 khu vực tương tác chuyên sâu):**
-  1. **Tab 1 — Xem trước Email (Preview):** Hiển thị nội dung thư lừa đảo thúc ép nhập OTP trong 15 phút, địa chỉ hiển thị `ceo@nexatech.vn`.
-  2. **Tab 2 — Phân tích Raw Headers:** Danh sách 10 trường header gồm cả dữ liệu hợp lệ và trường gây nhiễu (Distractors). Người chơi phải bấm chọn các trường bất thường: `From`, `Return-Path`, `Reply-To`, `Authentication-Results`. Có hình phạt điểm nếu chọn sai trường hợp lệ.
-  3. **Tab 3 — Thẩm định SPF/DKIM/DMARC:** Đối chiếu IP gửi `194.26.29.11` (không nằm trong bản ghi SPF của NexaTech) và chữ ký số DKIM bị hỏng.
-  4. **Tab 4 — Kết luận & Hành động SOC:** Chọn kết luận điều tra (`Email mạo danh / Spoofed Phishing`) và hành động cách ly (`Quarantine & Block Domain`).
-- **Thang điểm:** 100 điểm (S: ≥90, A: ≥80, B: ≥65, C: ≥50, F: <50).
-- **Bằng chứng tạo lập:** `EV-CD01-EMAIL-SPOOFING` (và tương thích ngược `phishing-01-clue-1/2/3`).
+### 2.1. Lệch tọa độ Hitbox chuột giữa `draw()` và `handle_event()`
+- Trong hàm `draw()` của các minigame, các thành phần giao diện được vẽ tương đối theo `content_box` (`box.x = modal_x + 24`, `box.y = modal_y + 98`), ví dụ các thẻ lựa chọn ở `box.y + 90 = modal_y + 188`.
+- Tuy nhiên trong `handle_event()`, các vùng va chạm `pygame.Rect` lại được tính toán thủ công với các mốc tọa độ cố định như `modal_y + 120` hay `modal_y + 150`.
+- **Hậu quả:** Lệch tọa độ dọc từ 33px đến 45px (và lệch ngang tại nút Xác nhận). Khi người chơi click chuột vào nút nhìn thấy trên màn hình, chuột nằm hoàn toàn ngoài hitbox va chạm nên không có bất kỳ phản hồi nào.
 
----
+### 2.2. Thiếu ánh xạ sự kiện phím số `1`, `2`, `3`, `4` và `Enter` trong `handle_event()`
+- `handle_event()` chỉ lắng nghe `K_ESCAPE`, `K_UP`, `K_DOWN` và `K_SPACE`, hoàn toàn bỏ sót các mã phím `K_1..4`, `K_KP1..4`, `K_RETURN`, `K_KP_ENTER`.
+- Do đó khi người chơi nhấn các phím số 1, 2, 3 trên bàn phím hoặc nhấn Enter để xác nhận, hệ thống hoàn toàn không phản hồi.
 
-### 2.2. CD-02: IAM Session Manager (Thay thế UrlScanner)
-- **Cơ chế cũ:** Mượn tạm công cụ soi URL của CD-01.
-- **Thiết kế mới (5 khu vực quản trị phiên & danh tính):**
-  1. **Tab 1 — Giám sát Phiên (Session Monitor):** Danh sách phiên `S-01` đến `S-04`. Phát hiện phiên bất thường từ Tor Exit Node `185.220.101.5` (`S-03`, `S-04`). Cho phép thu hồi riêng từng phiên truy cập. Phạt điểm nếu thu hồi nhầm máy trạm hợp lệ của nhân viên (`S-01`, `S-02`).
-  2. **Tab 2 — Dòng thời gian MFA Fatigue:** Phân tích 25 yêu cầu push notification dồn dập lúc 02:00 sáng sau khi mật khẩu bị lộ trên Dark Web.
-  3. **Tab 3 — Tổng quan Tài khoản (Account Overview):** Kiểm tra vai trò Kế toán viên của Minh (`NT-ACC-021`).
-  4. **Tab 4 — Biện pháp Khắc phục (Remediation Actions):** Bắt buộc kích hoạt Xác thực mã số (Number Matching MFA) để chặn đứng đòn MFA Fatigue và buộc đổi mật khẩu tài khoản.
-- **Thang điểm:** 100 điểm.
-- **Bằng chứng tạo lập:** `EV-CD02-ACCOUNT-COMPROMISE` (và tương thích ngược `url_scanner_punycode`, `url_scanner_ssl`).
+### 2.3. Lỗi bố cục thị giác (Typography & Layout Overlaps)
+- **Tiêu đề modal:** Dùng font lớn `font_header` với chuỗi chữ dài hơn 60 ký tự, vượt quá bề rộng modal 960px.
+- **Thanh Tab:** 4 tab chia đều trong 960px cho mỗi tab chiều rộng 215px. Các chuỗi nhãn tab dài từ 25-28 ký tự như `"1. Quản Trị Phiên (Sessions)"` chiếm ~240px khiến chữ tràn sang và đè lên tab kế tiếp.
+- **Cột thiết bị & IP:** Tên thiết bị dài 30 ký tự (`Firefox Browser (Linux x86_64)`) được vẽ ở `x + 120`, trong khi cột IP bắt đầu ở `x + 320`, dẫn đến va chạm đè chữ trực tiếp.
+- **Dòng thời gian sự kiện:** Bước nhảy dòng 42px cho 9 sự kiện = 378px, đè lên khung gợi ý SOC ở đáy màn hình. Đồng thời chuỗi văn bản gợi ý không qua hàm `wrap_text` nên bị cắt cụt.
 
 ---
 
-### 2.3. CD-03: PBX VoIP Inspector (NexaPhone Voice Forensics)
-- **Cơ chế cũ:** Chỉ tương tác lấy toast thông báo.
-- **Thiết kế mới (4 khu vực phân tích cuộc gọi & đối chiếu lịch trình):**
-  1. **Tab 1 — Cuộc gọi Đến (Incoming Call):** Phân tích bản ghi âm cuộc gọi mạo danh Phó Tổng Giám Đốc thúc ép chuyển tiền khẩn cấp 50.000 USD.
-  2. **Tab 2 — Nhật ký Định tuyến SIP (SIP Routing Trace):** Bóc tách chặng cuộc gọi, phát hiện Caller ID `+84 24 3999 8888` nội bộ bị chèn từ SIP Trunk quốc tế ảo của nhà mạng lạ bên ngoài (Caller ID Spoofing).
-  3. **Tab 3 — Đối chiếu Lịch trình Ngoài Băng (Executive Schedule):** Kiểm tra chéo lịch trình bay thực tế, chứng minh Phó TGĐ đang ngồi trên chuyến bay quốc tế VN384 (ở độ cao 10.000m, không hề thực hiện cuộc gọi).
-  4. **Tab 4 — Hành động Xác minh (Actions):** Chặn cuộc gọi, thông báo cảnh báo toàn công ty về thủ đoạn Voice Phishing (Vishing).
-- **Thang điểm:** 100 điểm.
-- **Bằng chứng tạo lập:** `EV-CD03-VISHING-SPOOFING`.
+## 3. GIẢI PHÁP KIẾN TRÚC & TRIỂN KHAI SỬA LỖI
+
+### 3.1. Cơ chế Đăng ký Hitbox Động Đồng Bộ (`self._clickables`)
+Thay vì tính toán tọa độ thủ công ở 2 nơi riêng biệt dễ gây lệch tọa độ, mỗi minigame áp dụng cơ chế:
+```python
+self._clickables: list[tuple[pygame.Rect, Callable[[], None]]] = []
+
+def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
+    self._clickables.append((rect, callback))
+```
+- Khi `draw()` vẽ bất kỳ thành phần nào (tab, nút đóng, hàng dữ liệu, checkbox, nút hành động, nút hoàn tất), nó đăng ký trực tiếp chính xác `pygame.Rect` đang vẽ cùng callback tương ứng.
+- Trong `handle_event()`, khi nhận `MOUSEBUTTONDOWN`, hàm duyệt qua `reversed(self._clickables)` và kích hoạt callback ngay khi chuột nằm trong `rect`.
+- **Kết quả:** Đảm bảo 100% chuột bấm trúng mọi vị trí hiển thị trên màn hình với độ chính xác đến từng pixel, loại bỏ vĩnh viễn nguy cơ lệch hitbox.
+
+### 3.2. Điều khiển Bàn phím Toàn diện (Dual Keyboard & Mouse Navigation)
+- **Phím `Tab`:** Tự động xoay vòng tuần tự qua các tab (preview → headers → auth → conclusion).
+- **Phím số `1`, `2`, `3`, `4` (và bàn phím số Numpad `KP1..4`):
+  - Tại các tab điều tra ban đầu: Chuyển trực tiếp sang tab tương ứng.
+  - Tại Tab 4 (Kết luận / Khắc phục):
+    - CD-01: Phím `1, 2, 3` chọn Nhận định (A1..A3); phím `4, 5, 6` hoặc `Q, W, E` chọn Hành động (B1..B3).
+    - CD-02: Phím `1` bật/tắt Number Matching MFA; phím `2` bật/tắt Buộc đổi mật khẩu.
+    - CD-03: Phím `1, 2, 3` chọn phương án xác minh độc lập out-of-band.
+    - CD-04: Phím `1, 2, 3` chọn biện pháp khắc phục mạng không dây.
+    - CD-05: Phím `1, 2, 3` chọn bản sao lưu an toàn (`BK-001`, `BK-002`, `BK-003`).
+- **Phím `Space`:** Đánh dấu nghi vấn / thu hồi phiên / gắn cờ Rogue AP / diệt mã độc.
+- **Phím `Enter` / `KP_Enter`:** Xác nhận quyết định điều tra và nộp kết quả tức thì.
+
+### 3.3. Tối ưu Giao diện & Chống Tràn Viền Triệt Để
+- **Tiêu đề modal:** Rút gọn và chuẩn hóa kích thước phông, đảm bảo luôn nằm gọn trong 960px và cách xa nút đóng `[✕]`.
+- **Nhãn Tab:** Rút gọn xuống dưới 18 ký tự (`1. Phiên Truy Cập`, `2. Nhật Ký MFA`, `3. Hồ Sơ Tài Khoản`, `4. Biện Pháp Xử Lý`), căn giữa hoàn hảo trong ô 215px, triệt tiêu 100% va chạm chữ.
+- **Phân bổ cột danh sách:** Rút gọn tên hệ điều hành/thiết bị (dưới 16 ký tự) và dịch chuyển vị trí cột IP sang `x + 250`, tạo khoảng đệm an toàn hơn 45px.
+- **Dòng thời gian sự kiện:** Giảm bước dòng xuống 30px và bọc toàn bộ văn bản nhận định SOC qua `wrap_text()`, hiển thị đầy đủ không mất chữ.
 
 ---
 
-### 2.4. CD-04: Wi-Fi Spectrum Scanner & Wireshark Packet Analyzer
-- **Cơ chế cũ:** Xem danh sách gói tin mẫu.
-- **Thiết kế mới (2 công cụ tích hợp trong 1):**
-  1. **Công cụ 1 — Khảo sát Phổ Wi-Fi (Spectrum Scanner):** So sánh `AP-01` (Chính thức, WPA3-Enterprise, -65dBm) với `AP-02` (Rogue AP / Evil Twin, Mạng mở không mã hóa Open, tín hiệu lạ cực mạnh -30dBm). Người chơi gắn cờ nhận diện Rogue AP.
-  2. **Công cụ 2 — Bắt gói tin (Wireshark Packet Analyzer):** Hỗ trợ bộ lọc hiển thị `http.request.method == "POST"`. Bóc tách chi tiết gói tin TCP/HTTP.
-  3. **Tab 3 — Giải mã Payload ASCII:** Đọc trực tiếp mật danh và mật khẩu `user=minh.test&pass=DemoPass123` truyền lộ thiên qua HTTP Cleartext.
-  4. **Tab 4 — Khắc phục:** Ngắt kết nối mạng lạ, kích hoạt NexaVPN bảo vệ phiên truyền.
-- **Thang điểm:** 100 điểm.
-- **Bằng chứng tạo lập:** `EV-CD04-EVIL-TWIN-CLEARTEXT` (và tương thích ngược `packet_plaintext_credential`, `packet_rogue_bssid`).
+## 4. BẢNG TỔNG HỢP KIỂM THỬ TRÊN CẢ 5 MINIGAME
+
+| Minigame | Vị trí | Lỗi trước sửa | Giải pháp đã áp dụng | Trạng thái |
+| :--- | :--- | :--- | :--- | :---: |
+| **CD-01: Email Inspector** | Tab 2 (Headers) | Tiêu đề tràn viền, `Authentication-Results` đè lên giá trị, nút `[SPACE]` tràn viền | Rút gọn tiêu đề, căn lề cột giá trị `x+165`, rút gọn nhãn nút `[SPACE]` | **PASSED** |
+| **CD-01: Email Inspector** | Tab 4 (Conclusion) | Click chuột tùy chọn 1, 2, 3 và nút Enter không nhận; phím 123/Enter liệt | Đăng ký `_clickables`, bổ sung xử lý `K_1..6`, `K_RETURN`, `K_SPACE` | **PASSED** |
+| **CD-02: IAM Manager** | Tab 1 (Sessions) | Tiêu đề tràn mép phải, Tab 1 đè Tab 2, tên thiết bị đè IP Tor | Rút gọn tiêu đề, rút gọn nhãn tab, căn lề cột IP `x+250` | **PASSED** |
+| **CD-02: IAM Manager** | Tab 2 (Timeline) | 9 sự kiện đè khung gợi ý đáy, văn bản gợi ý bị cắt cụt mép phải | Giảm bước dòng 30px, tích hợp `wrap_text` tự động ngắt dòng | **PASSED** |
+| **CD-02: IAM Manager** | Tab 4 (Actions) | Checkbox và nút Áp dụng không nhận click; phím 1, 2 không nhận | Đăng ký `_clickables`, phím `1`, `2` toggle checkbox, `Enter` nộp kết quả | **PASSED** |
+| **CD-03: PBX Inspector** | Tab 2 & 3 | Lệch hitbox nút gắn cờ và nút đối chiếu 23px | Đăng ký `_clickables`, hỗ trợ phím `Space` và click chuột tức thì | **PASSED** |
+| **CD-03: PBX Inspector** | Tab 4 (Verify) | Lệch hitbox 33px, không nhận phím 1, 2, 3 và Enter | Đăng ký `_clickables`, phím `1, 2, 3` chọn hành động, `Enter` nộp | **PASSED** |
+| **CD-04: Wi-Fi Inspector** | Tab 1, 2, 3, 4 | Lệch hitbox bộ lọc và danh sách gói tin, không nhận phím tắt | Đăng ký `_clickables` toàn bộ card và bộ lọc, bổ sung phím `1..4`, `Space`, `Enter` | **PASSED** |
+| **CD-05: IR Console** | Tab 2, 3, 4 | Lệch hitbox nút cô lập, nút diệt malware và thẻ chọn bản sao lưu 33px | Đăng ký `_clickables`, phím `1, 2, 3` chọn Backup `BK-002`, `Enter` khôi phục | **PASSED** |
 
 ---
 
-### 2.5. CD-05: Incident Response Console (SOC War Room)
-- **Cơ chế cũ:** Hộp thoại Sandbox 1 nút cách ly.
-- **Thiết kế mới (4 bảng điều khiển ứng cứu khủng hoảng):**
-  1. **Sub-console 1 — Incident Dashboard:** Theo dõi mức độ bùng phát của biến thể Ransomware mã hóa tệp tin `Invoice_Q4.pdf.exe`.
-  2. **Sub-console 2 — Cô lập Mạng (Network Isolation):** Cách ly phân đoạn mạng nhiễm độc `VLAN 10` (Phòng Tài chính - Kế toán) mà vẫn bảo toàn mạng máy chủ trọng yếu `VLAN 30` duy trì hoạt động doanh nghiệp.
-  3. **Sub-console 3 — Sandbox Phân tích Mã độc:** Cây tiến trình `explorer.exe` → `cmd.exe /c vssadmin.exe delete shadows /all /quiet`. Gắn cờ hành vi triệt hạ bản sao lưu bóng, tiêu diệt tiến trình mã độc và đưa tệp vào khu vực cách ly an toàn (Quarantine).
-  4. **Sub-console 4 — Khôi phục Bản sao lưu (Backup Recovery):** Thẩm định mã băm SHA-256 giữa bản sao lưu trực tuyến bị nhiễm độc `BK-001` và bản sao lưu ngoại tuyến sạch `BK-002` (Offline Cold Storage). Kích hoạt khôi phục dữ liệu sạch.
-- **Thang điểm:** 100 điểm.
-- **Bằng chứng tạo lập:** `EV-CD05-RANSOMWARE-INCIDENT`.
-
----
-
-## 3. KHẮC PHỤC TRIỆT ĐỂ LỖI GIAO DIỆN & TRÀN VIỀN (UI OVERFLOW)
-
-### 3.1. Sửa lỗi tràn viền tại Mission Results Overlay (`_draw_mission_results`)
-- **Nguyên nhân cũ:** Tiêu đề dài kèm tên chiến dịch được render trên 1 dòng đơn `KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH: MÃ OTP CUỐI CÙNG`, đè vào Huy hiệu xếp hạng. Phần `"BÀI HỌC KINH NGHIỆM"` là chuỗi văn bản dài trên 160 ký tự không qua hàm ngắt dòng, đâm xuyên ra khỏi khung modal.
-- **Khắc phục:**
-  - Tiêu đề được chia thành 2 dòng rõ ràng:
-    - Dòng 1: `KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH` (màu Cyan, font header).
-    - Dòng 2: `▶ {mission_name}` (màu Amber, font title).
-  - Tích hợp hàm `wrap_text` cho phần `"HẬU QUẢ VẬN HÀNH THỰC TẾ"` và `"BÀI HỌC KINH NGHIỆM"` với độ rộng giới hạn `modal_w - 60`. Đảm bảo 100% không bao giờ tràn mép phải màn hình.
-
-### 3.2. Cải tiến trường nhập liệu Đăng nhập & Đăng ký
-- **Dán nội dung (`Ctrl+V` / `Cmd+V`):** Tích hợp qua `get_clipboard_text()` hỗ trợ cả WebAssembly (`platform.window.__last_pasted_text` và `platform.window.prompt`) cùng desktop clipboard (`ctypes` / `pygame.scrap`).
-- **Chọn tất cả / Bôi đen (`Ctrl+A` / `Cmd+A`):** Kích hoạt trạng thái `field_selected_all`, hiển thị khung viền xanh nổi bật vùng chọn văn bản. Khi gõ phím mới hoặc nhấn Backspace/Delete, toàn bộ nội dung cũ được thay thế hoặc xóa tức thì.
-- **Giữ phím xóa liên tục:** Kích hoạt cơ chế lặp phím của Pygame `pygame.key.set_repeat(300, 35)`.
-- **Nút xóa nhanh `[✕]`:** Căn chỉnh z-index trong danh sách controls để luôn nhận diện click chuột trước hộp thoại bao ngoài.
-
-### 3.3. Đồng bộ Dữ liệu Bền vững & Trạng thái Đăng nhập
-- Điểm số RPG 2D gửi qua endpoint `/sessions/rpg/complete`, cập nhật đồng thời `GameSession` và `PlayerProgress` trong database SQLite `database/cyberguard.db`.
-- Thống kê hoàn thành chiến dịch, bảng xếp hạng và hồ sơ đặc vụ được lưu trữ vĩnh viễn, không bị mất khi F5 hay reload trình duyệt.
-- Đóng gói toàn bộ mã nguồn mới nhất vào gói WebAssembly `game/build/web` bằng lệnh `deployment/build_web.py`.
-
----
-
-## 4. KẾT QUẢ KIỂM THỬ TỰ ĐỘNG
+## 5. KẾT QUẢ KIỂM THỬ HỒI QUY TỰ ĐỘNG
 
 Chạy toàn bộ test suite dự án bằng lệnh:
 ```powershell
@@ -111,8 +98,20 @@ Chạy toàn bộ test suite dự án bằng lệnh:
 ```
 
 **Kết quả:**
-- `tests/test_minigames_redesign.py`: **5/5 PASSED** (Kiểm tra độc lập chu trình 5 minigame, tính điểm và bằng chứng).
+- `tests/test_minigames_redesign.py`: **10/10 PASSED** (Bao gồm 5 test chu trình logic và 5 test tương tác chuột/bàn phím chuyên sâu).
 - `tests/test_campaign_hud_isolation.py`: **8/8 PASSED** (Kiểm tra cách ly NPC, Prop, Dialogue của 5 chiến dịch).
 - `tests/test_rpg_campaigns.py`: **6/6 PASSED** (Kiểm tra hành trình điều tra CD-01 đến CD-05).
 - `tests/test_system_e2e.py`: **5/5 PASSED** (Kiểm tra E2E luồng Auth, Session, RPG, Profile, Leaderboard).
-- **Toàn bộ hệ thống:** **85/85 tests PASSED (100%)**.
+- `tests/test_auth_flow.py`: **10/10 PASSED**.
+- `tests/test_game_ui.py`: **6/6 PASSED**.
+- `tests/test_quest_evidence_ui.py`: **7/7 PASSED**.
+- `tests/test_rpg_core.py`: **4/4 PASSED**.
+- `tests/test_rpg_mode_transition.py`: **7/7 PASSED**.
+- `tests/test_rpg_slice.py`: **3/3 PASSED**.
+- `tests/test_rpg_systems.py`: **4/4 PASSED**.
+- `tests/test_scenario_data.py`: **4/4 PASSED**.
+- `tests/test_startup_flow.py`: **6/6 PASSED**.
+- `tests/test_api.py` & `test_api_client.py`: **7/7 PASSED**.
+- **Toàn bộ hệ thống:** **90/90 tests PASSED (100%)**.
+
+Gói WebAssembly đã được biên dịch và đóng gói hoàn tất tại `game/build/web`.

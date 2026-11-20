@@ -31,6 +31,7 @@ class IamSessionManager:
         self.score: int = 0
         self.score_rank: str = "N/A"
         self.submitted: bool = False
+        self._clickables: list[tuple[pygame.Rect, Callable[[], None]]] = []
 
         # Account Data
         self.account_info = {
@@ -77,7 +78,7 @@ class IamSessionManager:
             },
             {
                 "id": "S-04",
-                "device": "Unknown Python-Client",
+                "device": "Python Client",
                 "os": "Linux",
                 "ip": "185.220.101.5 (Tor Exit Node)",
                 "time": "09:43 AM",
@@ -142,6 +143,11 @@ class IamSessionManager:
 
     def close(self):
         self.is_open = False
+
+    def _cycle_tab(self):
+        order = ["sessions", "timeline", "overview", "actions"]
+        idx = order.index(self.tab) if self.tab in order else 0
+        self.tab = order[(idx + 1) % len(order)]
 
     def revoke_session(self, session_id: str):
         if session_id in self.revoked_sessions:
@@ -210,6 +216,9 @@ class IamSessionManager:
             if self.on_evidence_found:
                 self.on_evidence_found(c)
 
+    def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
+        self._clickables.append((rect, callback))
+
     def handle_event(self, event: pygame.event.Event) -> bool:
         if not self.is_open:
             return False
@@ -218,72 +227,60 @@ class IamSessionManager:
             if event.key == pygame.K_ESCAPE:
                 self.close()
                 return True
+            elif event.key == pygame.K_TAB:
+                self._cycle_tab()
+                return True
+            elif event.key in (pygame.K_1, pygame.K_KP1):
+                if self.tab == "actions":
+                    self.toggle_number_matching()
+                else:
+                    self.tab = "sessions"
+                return True
+            elif event.key in (pygame.K_2, pygame.K_KP2):
+                if self.tab == "actions":
+                    self.toggle_password_reset()
+                else:
+                    self.tab = "timeline"
+                return True
+            elif event.key in (pygame.K_3, pygame.K_KP3):
+                self.tab = "overview"
+                return True
+            elif event.key in (pygame.K_4, pygame.K_KP4):
+                self.tab = "actions"
+                return True
             elif event.key == pygame.K_UP:
-                self.selected_session_idx = max(0, self.selected_session_idx - 1)
+                if self.tab == "sessions":
+                    self.selected_session_idx = max(0, self.selected_session_idx - 1)
                 return True
             elif event.key == pygame.K_DOWN:
-                self.selected_session_idx = min(len(self.sessions) - 1, self.selected_session_idx + 1)
+                if self.tab == "sessions":
+                    self.selected_session_idx = min(len(self.sessions) - 1, self.selected_session_idx + 1)
                 return True
-            elif event.key == pygame.K_SPACE and self.tab == "sessions":
-                sid = self.sessions[self.selected_session_idx]["id"]
-                self.revoke_session(sid)
+            elif event.key == pygame.K_SPACE:
+                if self.tab == "sessions":
+                    sid = self.sessions[self.selected_session_idx]["id"]
+                    self.revoke_session(sid)
+                elif self.tab == "actions" and self.revoked_sessions and not self.submitted:
+                    self.finalize_actions()
+                return True
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if self.tab == "actions":
+                    if self.revoked_sessions and not self.submitted:
+                        self.finalize_actions()
+                elif self.tab == "sessions":
+                    sid = self.sessions[self.selected_session_idx]["id"]
+                    self.revoke_session(sid)
+                else:
+                    self._cycle_tab()
                 return True
 
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             mx, my = event.pos
-            modal_x = (SCREEN_WIDTH - 960) // 2
-            modal_y = (SCREEN_HEIGHT - 600) // 2
-
-            # Close [X]
-            if pygame.Rect(modal_x + 920, modal_y + 12, 28, 28).collidepoint(mx, my):
-                self.close()
-                return True
-
-            # Tab Bar (4 tabs)
-            tabs = [("sessions", "1. Quản Trị Phiên (Sessions)"), ("timeline", "2. Nhật Ký MFA Fatigue"), ("overview", "3. Hồ Sơ Tài Khoản"), ("actions", "4. Biện Pháp Khắc Phục")]
-            for i, (tab_id, _) in enumerate(tabs):
-                tab_rect = pygame.Rect(modal_x + 24 + i * 225, modal_y + 55, 215, 34)
-                if tab_rect.collidepoint(mx, my):
-                    self.tab = tab_id
+            for rect, callback in reversed(self._clickables):
+                if rect.collidepoint(mx, my):
+                    callback()
                     return True
-
-            # Tab Sessions
-            if self.tab == "sessions":
-                list_y = modal_y + 140
-                for i, s in enumerate(self.sessions):
-                    row_rect = pygame.Rect(modal_x + 24, list_y + i * 50, 530, 44)
-                    if row_rect.collidepoint(mx, my):
-                        self.selected_session_idx = i
-                        chk = pygame.Rect(modal_x + 32, list_y + i * 50 + 10, 24, 24)
-                        if chk.collidepoint(mx, my):
-                            self.revoke_session(s["id"])
-                        return True
-
-                btn_rev = pygame.Rect(modal_x + 580, modal_y + 400, 340, 44)
-                if btn_rev.collidepoint(mx, my):
-                    sid = self.sessions[self.selected_session_idx]["id"]
-                    self.revoke_session(sid)
-                    return True
-
-            # Tab Actions
-            elif self.tab == "actions":
-                # Toggle number matching
-                r_nm = pygame.Rect(modal_x + 40, modal_y + 130, 420, 50)
-                if r_nm.collidepoint(mx, my):
-                    self.toggle_number_matching()
-                    return True
-
-                # Toggle password reset
-                r_pr = pygame.Rect(modal_x + 40, modal_y + 200, 420, 50)
-                if r_pr.collidepoint(mx, my):
-                    self.toggle_password_reset()
-                    return True
-
-                # Finalize button
-                btn_sub = pygame.Rect(modal_x + 280, modal_y + 490, 400, 48)
-                if btn_sub.collidepoint(mx, my) and not self.submitted:
-                    self.finalize_actions()
-                    return True
+            return True
 
         return True
 
@@ -291,6 +288,8 @@ class IamSessionManager:
              font_title: pygame.font.Font, font_body: pygame.font.Font):
         if not self.is_open:
             return
+
+        self._clickables.clear()
 
         dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
         dim.fill((0, 0, 0, 195))
@@ -306,25 +305,33 @@ class IamSessionManager:
         pygame.draw.rect(surface, (28, 52, 85), (modal_x, modal_y, modal_w, modal_h), width=2, border_radius=8)
         pygame.draw.line(surface, COLOR_AMBER, (modal_x + 10, modal_y), (modal_x + 360, modal_y), 3)
 
-        # Header Title
-        h_surf = font_header.render("BẢNG ĐIỀU KHIỂN QUẢN TRỊ DANH TÍNH & PHIÊN (IAM SESSION MANAGER)", True, COLOR_AMBER)
+        # Header Title (Concise and fits within 960px width)
+        h_surf = font_title.render("QUẢN TRỊ DANH TÍNH & PHIÊN TRUY CẬP (IAM FORENSICS)", True, COLOR_AMBER)
         surface.blit(h_surf, (modal_x + 24, modal_y + 18))
 
-        # Close [X]
-        pygame.draw.rect(surface, (20, 32, 50), (modal_x + 920, modal_y + 12, 28, 28), border_radius=4)
+        # Close [X] Button
+        close_rect = pygame.Rect(modal_x + 920, modal_y + 12, 28, 28)
+        pygame.draw.rect(surface, (20, 32, 50), close_rect, border_radius=4)
         x_txt = font_title.render("✕", True, COLOR_MUTED)
-        surface.blit(x_txt, x_txt.get_rect(center=(modal_x + 934, modal_y + 26)))
+        surface.blit(x_txt, x_txt.get_rect(center=close_rect.center))
+        self._register_click(close_rect, self.close)
 
-        # Tab Bar
-        tabs = [("sessions", "1. Quản Trị Phiên (Sessions)"), ("timeline", "2. Nhật Ký MFA Fatigue"), ("overview", "3. Hồ Sơ Tài Khoản"), ("actions", "4. Biện Pháp Khắc Phục")]
+        # Tab Bar (Shortened labels to guarantee 0% text collision)
+        tabs = [
+            ("sessions", "1. Phiên Truy Cập"),
+            ("timeline", "2. Nhật Ký MFA"),
+            ("overview", "3. Hồ Sơ Tài Khoản"),
+            ("actions", "4. Biện Pháp Xử Lý")
+        ]
         for i, (tab_id, label) in enumerate(tabs):
             tab_rect = pygame.Rect(modal_x + 24 + i * 225, modal_y + 55, 215, 34)
             is_active = (self.tab == tab_id)
             pygame.draw.rect(surface, (18, 30, 48) if is_active else (12, 20, 32), tab_rect, border_radius=4)
             pygame.draw.rect(surface, COLOR_AMBER if is_active else (25, 42, 68), tab_rect, width=1, border_radius=4)
             t_col = COLOR_WHITE if is_active else COLOR_MUTED
-            t_surf = font_title.render(label, True, t_col)
+            t_surf = font_body.render(label, True, t_col)
             surface.blit(t_surf, t_surf.get_rect(center=tab_rect.center))
+            self._register_click(tab_rect, lambda tid=tab_id: setattr(self, "tab", tid))
 
         content_box = pygame.Rect(modal_x + 24, modal_y + 98, modal_w - 48, 480)
         pygame.draw.rect(surface, (14, 22, 36), content_box, border_radius=6)
@@ -340,11 +347,11 @@ class IamSessionManager:
             self._draw_actions(surface, content_box, font_title, font_body)
 
     def _draw_sessions(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_title.render("DANH SÁCH PHIÊN ĐĂNG NHẬP ĐANG HOẠT ĐỘNG (SESSION MONITOR)", True, COLOR_CYAN), (box.x + 20, box.y + 14))
+        surface.blit(f_body.render("DANH SÁCH PHIÊN ĐĂNG NHẬP (Click ô/dòng để chọn, Space để thu hồi):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
 
         list_y = box.y + 44
         for i, s in enumerate(self.sessions):
-            row_rect = pygame.Rect(box.x + 16, list_y + i * 50, 520, 44)
+            row_rect = pygame.Rect(box.x + 16, list_y + i * 50, 510, 44)
             is_sel = (self.selected_session_idx == i)
             is_rev = (s["id"] in self.revoked_sessions)
 
@@ -354,32 +361,45 @@ class IamSessionManager:
             pygame.draw.rect(surface, border_col, row_rect, width=1, border_radius=4)
 
             # Checkbox / Revoke mark
-            chk_rect = pygame.Rect(box.x + 26, list_y + i * 50 + 10, 24, 24)
+            chk_rect = pygame.Rect(box.x + 24, list_y + i * 50 + 10, 24, 24)
             pygame.draw.rect(surface, (10, 16, 26), chk_rect, border_radius=3)
             pygame.draw.rect(surface, COLOR_RED if is_rev else COLOR_MUTED, chk_rect, width=1, border_radius=3)
             if is_rev:
                 chk_txt = f_title.render("✕", True, COLOR_RED)
                 surface.blit(chk_txt, chk_txt.get_rect(center=chk_rect.center))
 
-            sid_txt = f_title.render(s["id"], True, COLOR_WHITE)
-            surface.blit(sid_txt, (box.x + 60, list_y + i * 50 + 12))
+            # Session ID
+            sid_txt = f_body.render(s["id"], True, COLOR_WHITE)
+            surface.blit(sid_txt, (box.x + 56, list_y + i * 50 + 13))
 
-            dev_txt = f_body.render(f"{s['device']} ({s['os']})", True, COLOR_WHITE)
-            surface.blit(dev_txt, (box.x + 120, list_y + i * 50 + 13))
+            # Device / OS name (Max 16 chars to avoid colliding with IP)
+            dev_str = f"{s['device']}"
+            if "Tor" in s["ip"]:
+                dev_str = "Firefox (Linux)" if "Firefox" in s["device"] else "Python Client"
+            dev_txt = f_body.render(dev_str[:16], True, COLOR_WHITE)
+            surface.blit(dev_txt, (box.x + 105, list_y + i * 50 + 13))
 
+            # IP column (Starts at box.x + 250 with plenty of room)
             ip_col = COLOR_RED if s["is_malicious"] else COLOR_GREEN
-            ip_txt = f_body.render(s["ip"], True, ip_col)
-            surface.blit(ip_txt, (box.x + 320, list_y + i * 50 + 13))
+            ip_str = s["ip"]
+            if len(ip_str) > 24:
+                ip_str = ip_str[:22] + "..."
+            ip_txt = f_body.render(ip_str, True, ip_col)
+            surface.blit(ip_txt, (box.x + 250, list_y + i * 50 + 13))
+
+            # Register click on row and checkbox
+            self._register_click(row_rect, lambda idx=i: setattr(self, "selected_session_idx", idx))
+            self._register_click(chk_rect, lambda sid=s["id"]: self.revoke_session(sid))
 
         # Right pane: Detail of selected session
-        pane_x = box.x + 550
+        pane_x = box.x + 535
         pane_y = box.y + 14
-        pane_rect = pygame.Rect(pane_x, pane_y, box.w - 565, 450)
+        pane_rect = pygame.Rect(pane_x, pane_y, box.w - 550, 450)
         pygame.draw.rect(surface, (16, 26, 42), pane_rect, border_radius=6)
         pygame.draw.rect(surface, (28, 48, 78), pane_rect, width=1, border_radius=6)
 
         sel = self.sessions[self.selected_session_idx]
-        surface.blit(f_title.render(f"CHI TIẾT PHIÊN: {sel['id']}", True, COLOR_AMBER), (pane_x + 16, pane_y + 16))
+        surface.blit(f_body.render(f"CHI TIẾT PHIÊN TRUY CẬP: {sel['id']}", True, COLOR_AMBER), (pane_x + 16, pane_y + 14))
 
         rows = [
             ("Thiết bị / OS:", f"{sel['device']} ({sel['os']})"),
@@ -387,54 +407,73 @@ class IamSessionManager:
             ("Thời gian đăng nhập:", sel["time"]),
             ("Trạng thái hiện tại:", "ĐÃ THU HỒI (REVOKED)" if sel["id"] in self.revoked_sessions else sel["status"])
         ]
-        y = pane_y + 50
+        y = pane_y + 44
         for l, v in rows:
             surface.blit(f_body.render(l, True, COLOR_MUTED), (pane_x + 16, y))
-            surface.blit(f_title.render(v, True, COLOR_RED if "Tor" in v or "REVOKED" in v else COLOR_WHITE), (pane_x + 16, y + 20))
-            y += 48
+            surface.blit(f_title.render(v, True, COLOR_RED if "Tor" in v or "REVOKED" in v else COLOR_WHITE), (pane_x + 16, y + 18))
+            y += 44
 
-        surface.blit(f_title.render("PHÂN TÍCH RỦI RO SOC:", True, COLOR_CYAN), (pane_x + 16, y + 10))
+        surface.blit(f_body.render("PHÂN TÍCH RỦI RO SOC:", True, COLOR_CYAN), (pane_x + 16, y + 6))
         for idx, line in enumerate(wrap_text(sel["notes"], f_body, pane_rect.w - 32)):
-            surface.blit(f_body.render(line, True, COLOR_MUTED), (pane_x + 16, y + 36 + idx * 20))
+            surface.blit(f_body.render(line, True, COLOR_MUTED), (pane_x + 16, y + 28 + idx * 20))
 
         # Revoke Button
         is_rev = (sel["id"] in self.revoked_sessions)
-        btn_rev = pygame.Rect(pane_x + 16, pane_y + 380, pane_rect.w - 32, 44)
+        btn_rev = pygame.Rect(pane_x + 16, pane_rect.bottom - 56, pane_rect.w - 32, 44)
         pygame.draw.rect(surface, (36, 18, 24) if is_rev else (48, 24, 18), btn_rev, border_radius=4)
         pygame.draw.rect(surface, COLOR_AMBER if is_rev else COLOR_RED, btn_rev, width=1, border_radius=4)
         btn_lbl = "HỦY THU HỒI PHIÊN NÀY [SPACE]" if is_rev else "THU HỒI PHIÊN TRUY CẬP (REVOKE) [SPACE]"
         btn_surf = f_title.render(btn_lbl, True, COLOR_AMBER if is_rev else COLOR_RED)
         surface.blit(btn_surf, btn_surf.get_rect(center=btn_rev.center))
+        self._register_click(btn_rev, lambda sid=sel["id"]: self.revoke_session(sid))
 
     def _draw_timeline(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_title.render("DÒNG THỜI GIAN TẤN CÔNG (AUTHENTICATION & MFA FATIGUE TIMELINE)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
+        surface.blit(f_title.render("DÒNG THỜI GIAN TẤN CÔNG (MFA FATIGUE TIMELINE)", True, COLOR_CYAN), (box.x + 24, box.y + 14))
 
-        y = box.y + 55
+        y = box.y + 42
         for t, desc, lvl in self.timeline_events:
             col = COLOR_RED if lvl == "CRITICAL" else (COLOR_AMBER if lvl == "WARNING" else COLOR_MUTED)
-            surface.blit(f_title.render(t, True, COLOR_CYAN), (box.x + 24, y))
-            surface.blit(f_body.render(desc, True, col), (box.x + 120, y))
-            y += 42
+            surface.blit(f_body.render(t, True, COLOR_CYAN), (box.x + 24, y))
+            surface.blit(f_body.render(desc, True, col), (box.x + 110, y))
+            y += 30
 
-        box_hint = pygame.Rect(box.x + 24, box.bottom - 70, box.w - 48, 55)
+        # Wrapped hint box so text never clips
+        box_hint = pygame.Rect(box.x + 24, box.bottom - 78, box.w - 48, 64)
         pygame.draw.rect(surface, (20, 30, 48), box_hint, border_radius=4)
-        surface.blit(f_title.render("NHẬN ĐỊNH SOC: Kẻ tấn công có mật khẩu và cố tình gửi thông báo dồn dập lúc nửa đêm để ép người dùng bấm Chấp thuận!", True, COLOR_AMBER), (box_hint.x + 12, box_hint.y + 10))
-        surface.blit(f_body.render("Hãy sang tab '4. Biện Pháp Khắc Phục' để thu hồi phiên và kích hoạt Number Matching MFA.", True, COLOR_WHITE), (box_hint.x + 12, box_hint.y + 32))
+        pygame.draw.rect(surface, (30, 50, 80), box_hint, width=1, border_radius=4)
+
+        hint_lines = [
+            "NHẬN ĐỊNH SOC: Kẻ tấn công có mật khẩu và cố tình spam yêu cầu xác thực MFA lúc nửa đêm để ép phê duyệt!",
+            "Hãy sang tab '4. Biện Pháp Xử Lý' để thu hồi phiên lạ và kích hoạt Number Matching MFA."
+        ]
+        hy = box_hint.y + 8
+        for h_line in hint_lines:
+            for wrapped in wrap_text(h_line, f_body, box_hint.w - 24):
+                surface.blit(f_body.render(wrapped, True, COLOR_AMBER if "NHẬN ĐỊNH" in h_line else COLOR_WHITE), (box_hint.x + 12, hy))
+                hy += 18
 
     def _draw_overview(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_title.render("HỒ SƠ TÀI KHOẢN NGƯỜI DÙNG (ACCOUNT OVERVIEW)", True, COLOR_CYAN), (box.x + 24, box.y + 20))
+        surface.blit(f_title.render("HỒ SƠ TÀI KHOẢN NGƯỜI DÙNG (ACCOUNT OVERVIEW)", True, COLOR_CYAN), (box.x + 24, box.y + 18))
 
-        y = box.y + 60
+        y = box.y + 55
         for k, v in self.account_info.items():
             surface.blit(f_title.render(f"{k.upper()}:", True, COLOR_MUTED), (box.x + 30, y))
             surface.blit(f_title.render(v, True, COLOR_WHITE if "Active" not in v else COLOR_AMBER), (box.x + 220, y))
             y += 42
 
+        # Button to Remediation
+        btn_next = pygame.Rect(box.right - 260, box.bottom - 44, 240, 34)
+        pygame.draw.rect(surface, (18, 36, 56), btn_next, border_radius=4)
+        pygame.draw.rect(surface, COLOR_AMBER, btn_next, width=1, border_radius=4)
+        b_txt = f_body.render("Sang Biện Pháp Xử Lý ▶", True, COLOR_AMBER)
+        surface.blit(b_txt, b_txt.get_rect(center=btn_next.center))
+        self._register_click(btn_next, lambda: setattr(self, "tab", "actions"))
+
     def _draw_actions(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_title.render("TRIỂN KHAI BIỆN PHÁP KHẮC PHỤC & BẢO VỆ TÀI KHOẢN (REMEDIATION)", True, COLOR_CYAN), (box.x + 24, box.y + 18))
+        surface.blit(f_title.render("TRIỂN KHAI BIỆN PHÁP KHẮC PHỤC & BẢO VỆ TÀI KHOẢN (REMEDIATION)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
 
         # Checkbox 1: Number Matching MFA
-        c1 = pygame.Rect(box.x + 24, box.y + 65, box.w - 48, 65)
+        c1 = pygame.Rect(box.x + 24, box.y + 55, box.w - 48, 64)
         pygame.draw.rect(surface, (18, 30, 46) if self.enforced_number_matching else (14, 22, 34), c1, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if self.enforced_number_matching else (28, 48, 76), c1, width=1, border_radius=6)
 
@@ -443,11 +482,12 @@ class IamSessionManager:
         pygame.draw.rect(surface, COLOR_GREEN if self.enforced_number_matching else COLOR_MUTED, chk1, width=1, border_radius=4)
         if self.enforced_number_matching:
             surface.blit(f_title.render("✓", True, COLOR_GREEN), (chk1.x + 6, chk1.y + 2))
-        surface.blit(f_title.render("1. KÍCH HOẠT XÁC THỰC MÃ SỐ (ENFORCE NUMBER MATCHING MFA)", True, COLOR_WHITE), (c1.x + 55, c1.y + 12))
-        surface.blit(f_body.render("Buộc người dùng phải nhìn mã 2 số trên màn hình và gõ lại vào điện thoại, vô hiệu hóa hoàn toàn đòn MFA Fatigue.", True, COLOR_MUTED), (c1.x + 55, c1.y + 36))
+        surface.blit(f_title.render("1. KÍCH HOẠT XÁC THỰC MÃ SỐ (ENFORCE NUMBER MATCHING MFA) [Phím 1]", True, COLOR_WHITE), (c1.x + 55, c1.y + 12))
+        surface.blit(f_body.render("Buộc người dùng nhìn mã 2 số và nhập lại vào điện thoại, vô hiệu hóa hoàn toàn MFA Fatigue.", True, COLOR_MUTED), (c1.x + 55, c1.y + 36))
+        self._register_click(c1, self.toggle_number_matching)
 
         # Checkbox 2: Force Password Reset
-        c2 = pygame.Rect(box.x + 24, box.y + 145, box.w - 48, 65)
+        c2 = pygame.Rect(box.x + 24, box.y + 130, box.w - 48, 64)
         pygame.draw.rect(surface, (18, 30, 46) if self.forced_password_reset else (14, 22, 34), c2, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if self.forced_password_reset else (28, 48, 76), c2, width=1, border_radius=6)
 
@@ -456,29 +496,33 @@ class IamSessionManager:
         pygame.draw.rect(surface, COLOR_GREEN if self.forced_password_reset else COLOR_MUTED, chk2, width=1, border_radius=4)
         if self.forced_password_reset:
             surface.blit(f_title.render("✓", True, COLOR_GREEN), (chk2.x + 6, chk2.y + 2))
-        surface.blit(f_title.render("2. BẮT BUỘC ĐỔI MẬT KHẨU TÀI KHOẢN (FORCE PASSWORD RESET)", True, COLOR_WHITE), (c2.x + 55, c2.y + 12))
-        surface.blit(f_body.render("Vô hiệu hóa mật khẩu cũ đã bị lộ trên Dark Web, buộc đặt mật khẩu mới phức tạp qua kênh an toàn.", True, COLOR_MUTED), (c2.x + 55, c2.y + 36))
+        surface.blit(f_title.render("2. BẮT BUỘC ĐỔI MẬT KHẨU TÀI KHOẢN (FORCE PASSWORD RESET) [Phím 2]", True, COLOR_WHITE), (c2.x + 55, c2.y + 12))
+        surface.blit(f_body.render("Vô hiệu hóa mật khẩu cũ bị lộ trên Dark Web, buộc đặt mật khẩu phức tạp qua kênh an toàn.", True, COLOR_MUTED), (c2.x + 55, c2.y + 36))
+        self._register_click(c2, self.toggle_password_reset)
 
         # Summary of revoked sessions
-        rev_box = pygame.Rect(box.x + 24, box.y + 230, box.w - 48, 140)
+        rev_box = pygame.Rect(box.x + 24, box.y + 210, box.w - 48, 140)
         pygame.draw.rect(surface, (16, 24, 38), rev_box, border_radius=6)
         pygame.draw.rect(surface, (28, 48, 76), rev_box, width=1, border_radius=6)
 
-        surface.blit(f_title.render("TỔNG HỢP PHIÊN TRUY CẬP ĐÃ CHỌN THU HỒI:", True, COLOR_AMBER), (rev_box.x + 16, rev_box.y + 14))
-        rev_txt = ", ".join(self.revoked_sessions) if self.revoked_sessions else "Chưa chọn phiên nào (Hãy sang tab 1 để chọn S-03 & S-04)"
+        surface.blit(f_body.render("TỔNG HỢP PHIÊN TRUY CẬP ĐÃ CHỌN THU HỒI:", True, COLOR_AMBER), (rev_box.x + 16, rev_box.y + 14))
+        rev_txt = ", ".join(self.revoked_sessions) if self.revoked_sessions else "Chưa chọn phiên nào (Hãy sang Tab 1 để chọn thu hồi S-03 & S-04)"
         surface.blit(f_body.render(f"Phiên bị ngắt kết nối: {rev_txt}", True, COLOR_WHITE), (rev_box.x + 16, rev_box.y + 40))
 
         if self.submitted:
             surface.blit(f_title.render(f"ĐIỂM ĐÁNH GIÁ: {self.score}/100  ·  XẾP HẠNG: {self.score_rank}", True, COLOR_GREEN if self.score >= 80 else COLOR_AMBER), (rev_box.x + 16, rev_box.y + 72))
             surface.blit(f_body.render("ĐÃ XÁC LẬP BẰNG CHỨNG: EV-CD02-ACCOUNT-COMPROMISE!", True, COLOR_CYAN), (rev_box.x + 16, rev_box.y + 104))
         else:
-            surface.blit(f_body.render("Nhấn nút bên dưới để áp dụng chính sách bảo mật cho tài khoản của Minh.", True, COLOR_MUTED), (rev_box.x + 16, rev_box.y + 80))
+            surface.blit(f_body.render("Chọn thu hồi phiên lạ ở Tab 1, tích chọn biện pháp bảo vệ rồi bấm [ENTER] bên dưới.", True, COLOR_MUTED), (rev_box.x + 16, rev_box.y + 80))
 
         # Finalize button
-        btn_sub = pygame.Rect(box.x + (box.w - 420) // 2, box.y + 395, 420, 50)
+        btn_sub = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 375, 440, 50)
         can_sub = bool(self.revoked_sessions and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if can_sub else (20, 30, 44), btn_sub, border_radius=6)
         pygame.draw.rect(surface, COLOR_AMBER if can_sub else (30, 48, 72), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ ÁP DỤNG BẢO VỆ TÀI KHOẢN" if self.submitted else "ÁP DỤNG CHÍNH SÁCH BẢO MẬT & THU THẬP BẰNG CHỨNG"
+        lbl = "ĐÃ ÁP DỤNG BẢO VỆ TÀI KHOẢN" if self.submitted else "ÁP DỤNG CHÍNH SÁCH BẢO MẬT & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
+
+        if can_sub:
+            self._register_click(btn_sub, self.finalize_actions)

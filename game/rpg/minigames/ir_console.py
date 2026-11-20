@@ -33,6 +33,7 @@ class MalwareSandbox:
         self.score: int = 0
         self.score_rank: str = "N/A"
         self.submitted: bool = False
+        self._clickables: list[tuple[pygame.Rect, Callable[[], None]]] = []
 
         # Incident Metadata
         self.incident_data = {
@@ -115,6 +116,11 @@ class MalwareSandbox:
 
     def close(self):
         self.is_open = False
+
+    def _cycle_tab(self):
+        order = ["dashboard", "network", "sandbox", "backup"]
+        idx = order.index(self.tab) if self.tab in order else 0
+        self.tab = order[(idx + 1) % len(order)]
 
     def isolate_host(self):
         self.is_host_isolated = not self.is_host_isolated
@@ -210,62 +216,73 @@ class MalwareSandbox:
             if self.on_evidence_found:
                 self.on_evidence_found(c)
 
+    def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
+        self._clickables.append((rect, callback))
+
     def handle_event(self, event: pygame.event.Event) -> bool:
         if not self.is_open:
             return False
 
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            self.close()
-            return True
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.close()
+                return True
+            elif event.key == pygame.K_TAB:
+                self._cycle_tab()
+                return True
+            elif event.key in (pygame.K_1, pygame.K_KP1):
+                if self.tab == "backup":
+                    self.select_backup("BK-001")
+                else:
+                    self.tab = "dashboard"
+                return True
+            elif event.key in (pygame.K_2, pygame.K_KP2):
+                if self.tab == "backup":
+                    self.select_backup("BK-002")
+                else:
+                    self.tab = "network"
+                return True
+            elif event.key in (pygame.K_3, pygame.K_KP3):
+                if self.tab == "backup":
+                    self.select_backup("BK-003")
+                else:
+                    self.tab = "sandbox"
+                return True
+            elif event.key in (pygame.K_4, pygame.K_KP4):
+                self.tab = "backup"
+                return True
+            elif event.key == pygame.K_SPACE:
+                if self.tab == "network":
+                    self.isolate_host()
+                elif self.tab == "sandbox":
+                    self.kill_process()
+                    self.quarantine_file()
+                elif self.tab == "backup":
+                    if self.selected_backup_id and not self.submitted:
+                        self.verify_and_restore()
+                        self.finalize_incident_response()
+                return True
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if self.tab == "backup":
+                    if self.selected_backup_id and not self.submitted:
+                        self.verify_and_restore()
+                        self.finalize_incident_response()
+                elif self.tab == "network":
+                    self.isolate_host()
+                elif self.tab == "sandbox":
+                    self.kill_process()
+                    self.quarantine_file()
+                else:
+                    self._cycle_tab()
+                return True
 
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             mx, my = event.pos
-            modal_x = (SCREEN_WIDTH - 960) // 2
-            modal_y = (SCREEN_HEIGHT - 600) // 2
-
-            # Close [X]
-            if pygame.Rect(modal_x + 920, modal_y + 12, 28, 28).collidepoint(mx, my):
-                self.close()
-                return True
-
-            # Tab bar (4 tabs)
-            tabs = [("dashboard", "1. Bảng Sự Cố"), ("network", "2. Cô Lập Mạng (VLAN)"), ("sandbox", "3. Hộp Cát Mã Độc"), ("backup", "4. Khôi Phục Sao Lưu")]
-            for i, (tab_id, _) in enumerate(tabs):
-                tab_rect = pygame.Rect(modal_x + 24 + i * 225, modal_y + 55, 215, 34)
-                if tab_rect.collidepoint(mx, my):
-                    self.tab = tab_id
+            for rect, callback in reversed(self._clickables):
+                if rect.collidepoint(mx, my):
+                    callback()
                     return True
-
-            # Tab Network
-            if self.tab == "network":
-                btn_iso = pygame.Rect(modal_x + 40, modal_y + 480, 420, 44)
-                if btn_iso.collidepoint(mx, my):
-                    self.isolate_host()
-                    return True
-
-            # Tab Sandbox
-            elif self.tab == "sandbox":
-                btn_kill = pygame.Rect(modal_x + 40, modal_y + 480, 360, 44)
-                if btn_kill.collidepoint(mx, my):
-                    self.kill_process()
-                    self.quarantine_file()
-                    return True
-
-            # Tab Backup
-            elif self.tab == "backup":
-                for i, bk in enumerate(self.backups):
-                    r = pygame.Rect(modal_x + 40, modal_y + 120 + i * 80, 860, 68)
-                    if r.collidepoint(mx, my):
-                        self.select_backup(bk["id"])
-                        return True
-
-                btn_res = pygame.Rect(modal_x + 280, modal_y + 490, 400, 48)
-                if btn_res.collidepoint(mx, my):
-                    if not self.is_system_restored:
-                        self.verify_and_restore()
-                    if not self.submitted:
-                        self.finalize_incident_response()
-                    return True
+            return True
 
         return True
 
@@ -273,6 +290,8 @@ class MalwareSandbox:
              font_title: pygame.font.Font, font_body: pygame.font.Font):
         if not self.is_open:
             return
+
+        self._clickables.clear()
 
         dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
         dim.fill((0, 0, 0, 195))
@@ -289,24 +308,32 @@ class MalwareSandbox:
         pygame.draw.line(surface, COLOR_RED, (modal_x + 10, modal_y), (modal_x + 360, modal_y), 3)
 
         # Header Title
-        h_surf = font_header.render("TRUNG TÂM ỨNG CỨU SỰ CỐ RANSOMWARE (INCIDENT RESPONSE CONSOLE)", True, COLOR_RED)
+        h_surf = font_title.render("ỨNG CỨU SỰ CỐ RANSOMWARE (INCIDENT RESPONSE CONSOLE)", True, COLOR_RED)
         surface.blit(h_surf, (modal_x + 24, modal_y + 18))
 
-        # Close [X]
-        pygame.draw.rect(surface, (20, 32, 50), (modal_x + 920, modal_y + 12, 28, 28), border_radius=4)
+        # Close [X] Button
+        close_rect = pygame.Rect(modal_x + 920, modal_y + 12, 28, 28)
+        pygame.draw.rect(surface, (20, 32, 50), close_rect, border_radius=4)
         x_txt = font_title.render("✕", True, COLOR_MUTED)
-        surface.blit(x_txt, x_txt.get_rect(center=(modal_x + 934, modal_y + 26)))
+        surface.blit(x_txt, x_txt.get_rect(center=close_rect.center))
+        self._register_click(close_rect, self.close)
 
         # Tab Bar
-        tabs = [("dashboard", "1. Bảng Sự Cố"), ("network", "2. Cô Lập Mạng (VLAN)"), ("sandbox", "3. Hộp Cát Mã Độc"), ("backup", "4. Khôi Phục Sao Lưu")]
+        tabs = [
+            ("dashboard", "1. Bảng Sự Cố"),
+            ("network", "2. Cô Lập Mạng"),
+            ("sandbox", "3. Hộp Cát Mã Độc"),
+            ("backup", "4. Khôi Phục Dữ Liệu")
+        ]
         for i, (tab_id, label) in enumerate(tabs):
             tab_rect = pygame.Rect(modal_x + 24 + i * 225, modal_y + 55, 215, 34)
             is_active = (self.tab == tab_id)
             pygame.draw.rect(surface, (28, 20, 24) if is_active else (12, 18, 24), tab_rect, border_radius=4)
             pygame.draw.rect(surface, COLOR_RED if is_active else (35, 30, 40), tab_rect, width=1, border_radius=4)
             t_col = COLOR_WHITE if is_active else COLOR_MUTED
-            t_surf = font_title.render(label, True, t_col)
+            t_surf = font_body.render(label, True, t_col)
             surface.blit(t_surf, t_surf.get_rect(center=tab_rect.center))
+            self._register_click(tab_rect, lambda tid=tab_id: setattr(self, "tab", tid))
 
         content_box = pygame.Rect(modal_x + 24, modal_y + 98, modal_w - 48, 480)
         pygame.draw.rect(surface, (16, 20, 30), content_box, border_radius=6)
@@ -324,25 +351,33 @@ class MalwareSandbox:
     def _draw_dashboard(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("THÔNG BÁO TÌNH HUỐNG KHẨN CẤP (INCIDENT DASHBOARD)", True, COLOR_RED), (box.x + 24, box.y + 16))
 
-        y = box.y + 50
+        y = box.y + 46
         for k, v in self.incident_data.items():
             surface.blit(f_title.render(f"{k.upper()}:", True, COLOR_MUTED), (box.x + 30, y))
             surface.blit(f_title.render(v, True, COLOR_RED if "CRITICAL" in v or "Kế Toán" in v else COLOR_WHITE), (box.x + 240, y))
-            y += 32
+            y += 30
 
         pygame.draw.line(surface, (45, 30, 40), (box.x + 20, y + 6), (box.right - 20, y + 6), 1)
         y += 18
 
-        surface.blit(f_title.render("DÒNG THỜI GIAN LÂY LAN CỦA MÃ ĐỘC (ALERT TIMELINE):", True, COLOR_AMBER), (box.x + 30, y))
-        y += 30
+        surface.blit(f_body.render("DÒNG THỜI GIAN LÂY LAN CỦA MÃ ĐỘC (ALERT TIMELINE):", True, COLOR_AMBER), (box.x + 30, y))
+        y += 26
         for t, desc, lvl in self.timeline:
             col = COLOR_RED if lvl == "CRITICAL" else COLOR_AMBER
-            surface.blit(f_title.render(t, True, COLOR_CYAN), (box.x + 30, y))
-            surface.blit(f_body.render(desc, True, col), (box.x + 130, y))
-            y += 24
+            surface.blit(f_body.render(t, True, COLOR_CYAN), (box.x + 30, y))
+            surface.blit(f_body.render(desc, True, col), (box.x + 120, y))
+            y += 23
 
-        hint = f_body.render("⚠️ Hãy sang tab '2. Cô Lập Mạng (VLAN)' để ngắt kết nối máy trạm ACC-WS-021 trước khi mã độc chạm tới CSDL máy chủ!", True, COLOR_AMBER)
-        surface.blit(hint, (box.x + 20, box.bottom - 30))
+        # Button to Network Isolation
+        btn_next = pygame.Rect(box.right - 240, box.bottom - 42, 220, 32)
+        pygame.draw.rect(surface, (36, 18, 24), btn_next, border_radius=4)
+        pygame.draw.rect(surface, COLOR_RED, btn_next, width=1, border_radius=4)
+        b_txt = f_body.render("Sang Cô Lập Mạng ▶", True, COLOR_RED)
+        surface.blit(b_txt, b_txt.get_rect(center=btn_next.center))
+        self._register_click(btn_next, lambda: setattr(self, "tab", "network"))
+
+        hint = f_body.render("⚠️ Hãy sang Tab 2 để ngắt kết nối máy trạm ACC-WS-021 trước khi mã độc chạm tới CSDL máy chủ!", True, COLOR_AMBER)
+        surface.blit(hint, (box.x + 20, box.bottom - 32))
 
     def _draw_network(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("SƠ ĐỒ PHÂN ĐOẠN MẠNG & CÔ LẬP CỔNG SWITCH (NETWORK ISOLATION)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
@@ -353,7 +388,7 @@ class MalwareSandbox:
             ("VLAN 30: Máy chủ & CSDL (Server Farm)", "CẢNH BÁO: HỆ THỐNG CỐT LÕI — TUYỆT ĐỐI KHÔNG NGẮT!", COLOR_AMBER),
             ("VLAN 40: Mạng khách (Guest Wi-Fi)", "Đã cách ly độc lập", COLOR_MUTED)
         ]
-        y = box.y + 55
+        y = box.y + 50
         for v_name, status, col in vlans:
             card = pygame.Rect(box.x + 24, y, box.w - 48, 64)
             pygame.draw.rect(surface, (20, 24, 34), card, border_radius=4)
@@ -362,16 +397,17 @@ class MalwareSandbox:
 
             surface.blit(f_title.render(v_name, True, COLOR_WHITE), (card.x + 16, card.y + 10))
             surface.blit(f_body.render(status, True, col), (card.x + 16, card.y + 36))
-            y += 74
+            y += 72
 
         # Isolate button
         btn = pygame.Rect(box.x + 40, box.bottom - 65, 480, 44)
         is_i = self.is_host_isolated
         pygame.draw.rect(surface, (20, 45, 25) if is_i else (60, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_i else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ CÔ LẬP ACC-WS-021 KHỎI PHÂN ĐOẠN MẠNG VLAN 10" if is_i else "KÉO CÔNG TẮC: CÔ LẬP MÁY TRẠM BỊ NHIỄM (PORT Gi0/12)"
+        lbl = "✓ ĐÃ CÔ LẬP ACC-WS-021 KHỎI PHÂN ĐOẠN MẠNG VLAN 10" if is_i else "CÔ LẬP MÁY TRẠM BỊ NHIỄM (PORT Gi0/12) [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_i else COLOR_WHITE)
         surface.blit(t, t.get_rect(center=btn.center))
+        self._register_click(btn, self.isolate_host)
 
     def _draw_sandbox(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("PHÂN TÍCH TỆP THỰC THI & CÂY TIẾN TRÌNH ĐỘC HẠI (MALWARE SANDBOX)", True, COLOR_RED), (box.x + 24, box.y + 16))
@@ -383,7 +419,7 @@ class MalwareSandbox:
             ("CÂY TIẾN TRÌNH:", "explorer.exe → cmd.exe → vssadmin.exe delete shadows /all /quiet"),
             ("HÀNH VI PHÁT HIỆN:", "Gọi lệnh vssadmin xóa toàn bộ bản sao lưu Shadow Copy để chống khôi phục!")
         ]
-        y = box.y + 55
+        y = box.y + 50
         for l, v in info:
             surface.blit(f_title.render(l, True, COLOR_CYAN), (box.x + 30, y))
             surface.blit(f_body.render(v, True, COLOR_RED if "vssadmin" in v or "LockBit" in v or ".exe" in v else COLOR_WHITE), (box.x + 220, y))
@@ -394,43 +430,48 @@ class MalwareSandbox:
         is_q = (self.is_process_killed and self.is_quarantined)
         pygame.draw.rect(surface, (20, 45, 25) if is_q else (60, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_q else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ TIÊU DIỆT TIẾN TRÌNH & CÁCH LY TỆP THÀNH CÔNG" if is_q else "DIỆT CÂY TIẾN TRÌNH & CÁCH LY TỆP (KILL & QUARANTINE)"
+        lbl = "✓ ĐÃ TIÊU DIỆT TIẾN TRÌNH & CÁCH LY TỆP THÀNH CÔNG" if is_q else "DIỆT CÂY TIẾN TRÌNH & CÁCH LY TỆP (KILL & QUARANTINE) [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_q else COLOR_WHITE)
         surface.blit(t, t.get_rect(center=btn.center))
+        self._register_click(btn, self.quarantine_file)
 
     def _draw_backup(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("THẨM ĐỊNH TÍNH TOÀN VẸN VÀ KHÔI PHỤC SAO LƯU (BACKUP RECOVERY)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
 
-        y = box.y + 55
-        for bk in self.backups:
+        y = box.y + 50
+        for i, bk in enumerate(self.backups):
             r = pygame.Rect(box.x + 24, y, box.w - 48, 68)
             is_sel = (self.selected_backup_id == bk["id"])
             pygame.draw.rect(surface, (24, 36, 52) if is_sel else (16, 22, 32), r, border_radius=4)
             border_c = COLOR_GREEN if bk["is_clean"] else COLOR_RED
             pygame.draw.rect(surface, border_c if is_sel else (30, 40, 56), r, width=1, border_radius=4)
 
-            surface.blit(f_title.render(f"{bk['id']}  ·  {bk['time']} ({bk['type']})", True, COLOR_WHITE), (r.x + 16, r.y + 12))
+            surface.blit(f_title.render(f"[{i+1}] {bk['id']}  ·  {bk['time']} ({bk['type']})", True, COLOR_WHITE), (r.x + 16, r.y + 12))
             surface.blit(f_body.render(bk["status"], True, border_c), (r.x + 16, r.y + 38))
-            y += 80
+            self._register_click(r, lambda b_id=bk["id"]: self.select_backup(b_id))
+            y += 78
 
         # Score & Summary
-        res_box = pygame.Rect(box.x + 24, box.y + 310, box.w - 48, 85)
+        res_box = pygame.Rect(box.x + 24, box.y + 295, box.w - 48, 75)
         pygame.draw.rect(surface, (20, 26, 38), res_box, border_radius=6)
-        surface.blit(f_title.render(f"Trạng thái: Cô lập={self.is_host_isolated} | Diệt mã độc={self.is_process_killed} | Backup={self.selected_backup_id or 'Chưa chọn'}", True, COLOR_WHITE), (res_box.x + 16, res_box.y + 14))
+        surface.blit(f_body.render(f"Trạng thái: Cô lập={self.is_host_isolated} | Diệt mã độc={self.is_process_killed} | Backup={self.selected_backup_id or 'Chưa chọn'}", True, COLOR_WHITE), (res_box.x + 16, res_box.y + 12))
 
         if self.submitted:
-            surface.blit(f_title.render(f"ĐIỂM ĐÁNH GIÁ: {self.score}/100  ·  XẾP HẠNG: {self.score_rank}", True, COLOR_GREEN if self.score >= 80 else COLOR_AMBER), (res_box.x + 16, res_box.y + 44))
+            surface.blit(f_title.render(f"ĐIỂM ĐÁNH GIÁ: {self.score}/100  ·  XẾP HẠNG: {self.score_rank}", True, COLOR_GREEN if self.score >= 80 else COLOR_AMBER), (res_box.x + 16, res_box.y + 40))
         else:
-            surface.blit(f_body.render("Hãy chọn bản sao lưu sạch BK-002 (Offline Cold Storage) rồi nhấn nút khôi phục.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 44))
+            surface.blit(f_body.render("Chọn bản sao lưu sạch BK-002 (Offline Cold Storage) rồi nhấn nút khôi phục [ENTER].", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 40))
 
         # Restore & Finalize button
-        btn_res = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 410, 440, 50)
+        btn_res = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 385, 440, 50)
         can_res = bool(self.selected_backup_id and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if can_res else (25, 30, 40), btn_res, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if can_res else (35, 45, 60), btn_res, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT ỨNG CỨU RANSOMWARE" if self.submitted else "XÁC NHẬN KHÔI PHỤC SẠCH & THU THẬP BẰNG CHỨNG"
+        lbl = "ĐÃ HOÀN TẤT ỨNG CỨU RANSOMWARE" if self.submitted else "XÁC NHẬN KHÔI PHỤC SẠCH & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_res or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_res.center))
+
+        if can_res:
+            self._register_click(btn_res, lambda: (self.verify_and_restore(), self.finalize_incident_response()))
 
 
 # Re-export alias for CD-05

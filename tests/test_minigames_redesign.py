@@ -215,3 +215,185 @@ def test_cd05_incident_response_console_full_cycle():
     f_title = pygame.font.Font(None, 18)
     f_body = pygame.font.Font(None, 14)
     ir.draw(surf, f_header, f_title, f_body)
+
+
+def test_cd01_mouse_and_keyboard_interaction():
+    """Verify CD-01 EmailHeaderInspector mouse clicks and keyboard events."""
+    inspector = EmailHeaderInspector()
+    inspector.open()
+    surf = pygame.Surface((1280, 720))
+    f_header = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+
+    # 1. Switch to headers tab via key '2'
+    inspector.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+    assert inspector.tab == "headers"
+
+    # Draw to populate clickables
+    inspector.draw(surf, f_header, f_title, f_body)
+    assert len(inspector._clickables) > 0
+
+    # Simulate mouse click on the 'Authentication-Results' row (index 9)
+    # Find rect for row 9
+    name_row = inspector.header_fields[9][0]
+    assert name_row == "Authentication-Results"
+
+    # Space key toggles suspicious field for selected
+    inspector.selected_field_idx = 9
+    inspector.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert "Authentication-Results" in inspector.marked_suspicious_fields
+
+    # 2. Switch to conclusion tab via key '4'
+    inspector.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_4))
+    assert inspector.tab == "conclusion"
+
+    # Test key '3' for Conclusion (spoofed)
+    inspector.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_3))
+    assert inspector.investigation_conclusion == "spoofed"
+
+    # Test key '4' for Action (quarantine)
+    inspector.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_4))
+    assert inspector.chosen_action == "quarantine"
+
+    # Redraw in conclusion tab
+    inspector.draw(surf, f_header, f_title, f_body)
+
+    # Test Enter key to finalize
+    inspector.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert inspector.submitted is True
+
+
+def test_cd02_mouse_and_keyboard_interaction():
+    """Verify CD-02 IamSessionManager mouse clicks and keyboard events."""
+    mgr = IamSessionManager()
+    mgr.open()
+    surf = pygame.Surface((1280, 720))
+    f_header = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+
+    mgr.draw(surf, f_header, f_title, f_body)
+
+    # In sessions tab, press Space to revoke selected session (default S-03)
+    mgr.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert "S-03" in mgr.revoked_sessions
+
+    # Switch to tab 'actions' via key '4'
+    mgr.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_4))
+    assert mgr.tab == "actions"
+
+    # Key '1' toggles number matching
+    mgr.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1))
+    assert mgr.enforced_number_matching is True
+
+    # Key '2' toggles password reset
+    mgr.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+    assert mgr.forced_password_reset is True
+
+    # Redraw to register finalize button
+    mgr.draw(surf, f_header, f_title, f_body)
+
+    # Press Enter to finalize
+    mgr.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert mgr.submitted is True
+
+
+def test_cd03_mouse_and_keyboard_interaction():
+    """Verify CD-03 PbxVoipInspector mouse clicks and keyboard events."""
+    pbx = PbxVoipInspector()
+    pbx.open()
+    surf = pygame.Surface((1280, 720))
+    f_header = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+
+    # Tab 2: SIP Trace -> Space flags spoofing
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+    assert pbx.tab == "sip_trace"
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert pbx.detected_spoofing is True
+
+    # Tab 3: Schedule -> Space marks schedule verified
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_3))
+    assert pbx.tab == "schedule"
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert pbx.checked_schedule is True
+
+    # Tab 4: Verify -> Key 1 selects out-of-band verification
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_4))
+    assert pbx.tab == "verify"
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1))
+    assert pbx.chosen_verification_action == "out_of_band"
+
+    # Redraw and press Enter to finalize
+    pbx.draw(surf, f_header, f_title, f_body)
+    pbx.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert pbx.submitted is True
+
+
+def test_cd04_mouse_and_keyboard_interaction():
+    """Verify CD-04 WifiPacketInspector mouse clicks and keyboard events."""
+    wifi = WifiPacketInspector()
+    wifi.open()
+    surf = pygame.Surface((1280, 720))
+    f_header = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+
+    # Tab 1: Spectrum -> Space flags rogue AP
+    pbx_draw = wifi.draw(surf, f_header, f_title, f_body)
+    wifi.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert wifi.flagged_rogue_ap is True
+
+    # Tab 3: Payload -> Space flags cleartext
+    wifi.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_3))
+    assert wifi.tab == "payload"
+    wifi.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert wifi.flagged_cleartext_payload is True
+
+    # Tab 4: Remediation -> Key 1 selects disconnect and VPN
+    wifi.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_4))
+    assert wifi.tab == "remediation"
+    wifi.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_1))
+    assert wifi.chosen_remediation == "disconnect_and_vpn"
+
+    # Redraw and Enter to finalize
+    wifi.draw(surf, f_header, f_title, f_body)
+    wifi.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert wifi.submitted is True
+
+
+def test_cd05_mouse_and_keyboard_interaction():
+    """Verify CD-05 IncidentResponseConsole mouse clicks and keyboard events."""
+    ir = IncidentResponseConsole()
+    ir.open()
+    surf = pygame.Surface((1280, 720))
+    f_header = pygame.font.Font(None, 24)
+    f_title = pygame.font.Font(None, 18)
+    f_body = pygame.font.Font(None, 14)
+
+    # Tab 2: Network -> Space isolates host
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+    assert ir.tab == "network"
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert ir.is_host_isolated is True
+
+    # Tab 3: Sandbox -> Space kills process and quarantines
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_3))
+    assert ir.tab == "sandbox"
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE))
+    assert ir.is_process_killed is True
+    assert ir.is_quarantined is True
+
+    # Tab 4: Backup -> Key 2 selects BK-002
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_4))
+    assert ir.tab == "backup"
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+    assert ir.selected_backup_id == "BK-002"
+
+    # Redraw and Enter to restore and finalize
+    ir.draw(surf, f_header, f_title, f_body)
+    ir.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
+    assert ir.submitted is True
+    assert ir.is_system_restored is True

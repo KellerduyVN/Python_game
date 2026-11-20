@@ -31,6 +31,7 @@ class PacketAnalyzer:
         self.score: int = 0
         self.score_rank: str = "N/A"
         self.submitted: bool = False
+        self._clickables: list[tuple[pygame.Rect, Callable[[], None]]] = []
 
         # AP Survey Data
         self.access_points = [
@@ -105,6 +106,11 @@ class PacketAnalyzer:
     def close(self):
         self.is_open = False
 
+    def _cycle_tab(self):
+        order = ["spectrum", "packets", "payload", "remediation"]
+        idx = order.index(self.tab) if self.tab in order else 0
+        self.tab = order[(idx + 1) % len(order)]
+
     def flag_rogue(self):
         self.flagged_rogue_ap = True
 
@@ -148,103 +154,23 @@ class PacketAnalyzer:
     def finalize_analysis(self):
         self.calculate_score()
         self.submitted = True
+        ev = next((c for c in self.clues if c["id"] == "EV-CD04-EVIL-TWIN-CLEARTEXT"), self.clues[0])
         for c in self.clues:
             self.extracted_clues.add(c["id"])
-        ev = next((c for c in self.clues if c["id"] == "EV-CD04-EVIL-TWIN-CLEARTEXT"), self.clues[0])
         if self.on_evidence_found:
             self.on_evidence_found(ev)
 
+    finalize_investigation = finalize_analysis
+
     def extract_clue(self, index: int):
-        """Backward compatibility for existing automated tests."""
         if 0 <= index < len(self.clues):
             c = self.clues[index]
             self.extracted_clues.add(c["id"])
             if self.on_evidence_found:
                 self.on_evidence_found(c)
 
-    def handle_event(self, event: pygame.event.Event) -> bool:
-        if not self.is_open:
-            return False
-
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            self.close()
-            return True
-
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            mx, my = event.pos
-            modal_x = (SCREEN_WIDTH - 960) // 2
-            modal_y = (SCREEN_HEIGHT - 600) // 2
-
-            # Close [X]
-            if pygame.Rect(modal_x + 920, modal_y + 12, 28, 28).collidepoint(mx, my):
-                self.close()
-                return True
-
-            # Tab bar
-            tabs = [("spectrum", "1. Khảo Sát Sóng AP"), ("packets", "2. Bắt Gói Tin (Wireshark)"), ("payload", "3. Phân Tích Payload ASCII"), ("remediation", "4. Biện Pháp Khắc Phục")]
-            for i, (tab_id, _) in enumerate(tabs):
-                tab_rect = pygame.Rect(modal_x + 24 + i * 225, modal_y + 55, 215, 34)
-                if tab_rect.collidepoint(mx, my):
-                    self.tab = tab_id
-                    return True
-
-            # Tab Spectrum
-            if self.tab == "spectrum":
-                # AP rows
-                for i in range(len(self.access_points)):
-                    r = pygame.Rect(modal_x + 30, modal_y + 140 + i * 110, 480, 95)
-                    if r.collidepoint(mx, my):
-                        self.selected_ap_idx = i
-                        return True
-                # Flag button
-                btn = pygame.Rect(modal_x + 550, modal_y + 400, 360, 44)
-                if btn.collidepoint(mx, my):
-                    self.flag_rogue()
-                    return True
-
-            # Tab Packets
-            elif self.tab == "packets":
-                # Filter buttons
-                filters = [("all", "Tất cả"), ("http", "Chỉ HTTP"), ("post", "http.request.method == 'POST'")]
-                for i, (f_id, _) in enumerate(filters):
-                    btn_f = pygame.Rect(modal_x + 300 + i * 190, modal_y + 110, 180, 28)
-                    if btn_f.collidepoint(mx, my):
-                        self.set_filter(f_id)
-                        return True
-                # Packet rows
-                displayed = self._get_filtered_packets()
-                for i, p in enumerate(displayed):
-                    row_r = pygame.Rect(modal_x + 30, modal_y + 180 + i * 36, 880, 32)
-                    if row_r.collidepoint(mx, my):
-                        self.selected_packet_idx = p["no"] - 1
-                        return True
-
-            # Tab Payload
-            elif self.tab == "payload":
-                btn_p = pygame.Rect(modal_x + 50, modal_y + 480, 450, 44)
-                if btn_p.collidepoint(mx, my):
-                    self.flag_payload()
-                    return True
-
-            # Tab Remediation
-            elif self.tab == "remediation":
-                opts = [
-                    ("disconnect_and_vpn", "1. Ngắt kết nối mạng lạ, chuyển sang mạng WPA3 và kích hoạt VPN (Khuyến nghị)"),
-                    ("stop_data", "2. Dừng trao đổi dữ liệu rồi xác minh với IT nội bộ"),
-                    ("keep_using_strong_ap", "3. Tiếp tục dùng mạng mạnh nhất (-30dBm) vì có trang đăng nhập đẹp")
-                ]
-                for i, (rid, _) in enumerate(opts):
-                    r = pygame.Rect(modal_x + 40, modal_y + 120 + i * 54, 860, 44)
-                    if r.collidepoint(mx, my):
-                        self.select_remediation(rid)
-                        return True
-
-                btn_sub = pygame.Rect(modal_x + 280, modal_y + 490, 400, 48)
-                if btn_sub.collidepoint(mx, my) and not self.submitted:
-                    self.finalize_analysis()
-                    return True
-
-        return True
+    def _register_click(self, rect: pygame.Rect, callback: Callable[[], None]):
+        self._clickables.append((rect, callback))
 
     def _get_filtered_packets(self):
         if self.current_filter == "http":
@@ -253,10 +179,84 @@ class PacketAnalyzer:
             return [p for p in self.all_packets if p["is_post"]]
         return self.all_packets
 
+    def handle_event(self, event: pygame.event.Event) -> bool:
+        if not self.is_open:
+            return False
+
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                self.close()
+                return True
+            elif event.key == pygame.K_TAB:
+                self._cycle_tab()
+                return True
+            elif event.key in (pygame.K_1, pygame.K_KP1):
+                if self.tab == "remediation":
+                    self.select_remediation("disconnect_and_vpn")
+                elif self.tab == "spectrum":
+                    self.selected_ap_idx = 0
+                elif self.tab == "packets":
+                    self.set_filter("all")
+                else:
+                    self.tab = "spectrum"
+                return True
+            elif event.key in (pygame.K_2, pygame.K_KP2):
+                if self.tab == "remediation":
+                    self.select_remediation("stop_data")
+                elif self.tab == "spectrum":
+                    self.selected_ap_idx = 1
+                elif self.tab == "packets":
+                    self.set_filter("http")
+                else:
+                    self.tab = "packets"
+                return True
+            elif event.key in (pygame.K_3, pygame.K_KP3):
+                if self.tab == "remediation":
+                    self.select_remediation("keep_using_strong_ap")
+                elif self.tab == "packets":
+                    self.set_filter("post")
+                else:
+                    self.tab = "payload"
+                return True
+            elif event.key in (pygame.K_4, pygame.K_KP4):
+                self.tab = "remediation"
+                return True
+            elif event.key == pygame.K_SPACE:
+                if self.tab == "spectrum":
+                    self.flag_rogue()
+                elif self.tab == "payload":
+                    self.flag_payload()
+                elif self.tab == "remediation" and self.chosen_remediation and not self.submitted:
+                    self.finalize_analysis()
+                return True
+            elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if self.tab == "remediation":
+                    if self.chosen_remediation and not self.submitted:
+                        self.finalize_analysis()
+                elif self.tab == "spectrum":
+                    self.flag_rogue()
+                elif self.tab == "payload":
+                    self.flag_payload()
+                else:
+                    self._cycle_tab()
+                return True
+
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            mx, my = event.pos
+            for rect, callback in reversed(self._clickables):
+                if rect.collidepoint(mx, my):
+                    callback()
+                    return True
+            return True
+
+        return True
+
     def draw(self, surface: pygame.Surface, font_header: pygame.font.Font,
              font_title: pygame.font.Font, font_body: pygame.font.Font):
         if not self.is_open:
             return
+
+        self._clickables.clear()
 
         dim = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
         dim.fill((0, 0, 0, 195))
@@ -273,24 +273,32 @@ class PacketAnalyzer:
         pygame.draw.line(surface, COLOR_GREEN, (modal_x + 10, modal_y), (modal_x + 360, modal_y), 3)
 
         # Header Title
-        h_surf = font_header.render("KHẢO SÁT WI-FI & BẮT GÓI TIN MẠNG (PACKET SNIFFER FORENSICS)", True, COLOR_GREEN)
+        h_surf = font_title.render("KHẢO SÁT WI-FI & BẮT GÓI TIN MẠNG (PACKET SNIFFER FORENSICS)", True, COLOR_GREEN)
         surface.blit(h_surf, (modal_x + 24, modal_y + 18))
 
-        # Close [X]
-        pygame.draw.rect(surface, (20, 32, 50), (modal_x + 920, modal_y + 12, 28, 28), border_radius=4)
+        # Close [X] Button
+        close_rect = pygame.Rect(modal_x + 920, modal_y + 12, 28, 28)
+        pygame.draw.rect(surface, (20, 32, 50), close_rect, border_radius=4)
         x_txt = font_title.render("✕", True, COLOR_MUTED)
-        surface.blit(x_txt, x_txt.get_rect(center=(modal_x + 934, modal_y + 26)))
+        surface.blit(x_txt, x_txt.get_rect(center=close_rect.center))
+        self._register_click(close_rect, self.close)
 
         # Tab Bar
-        tabs = [("spectrum", "1. Khảo Sát Sóng AP"), ("packets", "2. Bắt Gói Tin (Wireshark)"), ("payload", "3. Phân Tích Payload ASCII"), ("remediation", "4. Biện Pháp Khắc Phục")]
+        tabs = [
+            ("spectrum", "1. Khảo Sát AP"),
+            ("packets", "2. Bắt Gói Tin"),
+            ("payload", "3. Payload ASCII"),
+            ("remediation", "4. Biện Pháp Xử Lý")
+        ]
         for i, (tab_id, label) in enumerate(tabs):
             tab_rect = pygame.Rect(modal_x + 24 + i * 225, modal_y + 55, 215, 34)
             is_active = (self.tab == tab_id)
             pygame.draw.rect(surface, (18, 30, 48) if is_active else (12, 20, 32), tab_rect, border_radius=4)
             pygame.draw.rect(surface, COLOR_GREEN if is_active else (25, 42, 68), tab_rect, width=1, border_radius=4)
             t_col = COLOR_WHITE if is_active else COLOR_MUTED
-            t_surf = font_title.render(label, True, t_col)
+            t_surf = font_body.render(label, True, t_col)
             surface.blit(t_surf, t_surf.get_rect(center=tab_rect.center))
+            self._register_click(tab_rect, lambda tid=tab_id: setattr(self, "tab", tid))
 
         content_box = pygame.Rect(modal_x + 24, modal_y + 98, modal_w - 48, 480)
         pygame.draw.rect(surface, (14, 22, 36), content_box, border_radius=6)
@@ -306,7 +314,7 @@ class PacketAnalyzer:
             self._draw_remediation(surface, content_box, font_title, font_body)
 
     def _draw_spectrum(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        surface.blit(f_title.render("DANH SÁCH ĐIỂM TRUY CẬP WI-FI PHÁT SÓNG TẠI TIỀN SẢNH (AP SURVEY)", True, COLOR_CYAN), (box.x + 20, box.y + 14))
+        surface.blit(f_body.render("DANH SÁCH ĐIỂM TRUY CẬP WI-FI (Click để chọn AP, Space để đánh dấu Rogue):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
 
         y = box.y + 44
         for i, ap in enumerate(self.access_points):
@@ -318,10 +326,10 @@ class PacketAnalyzer:
 
             surface.blit(f_title.render(f"SSID: {ap['ssid']}", True, COLOR_WHITE), (r.x + 16, r.y + 10))
             surface.blit(f_title.render(ap["id"], True, border_c), (r.right - 80, r.y + 10))
-
             surface.blit(f_body.render(f"BSSID (MAC): {ap['bssid']}", True, COLOR_AMBER if ap["is_rogue"] else COLOR_MUTED), (r.x + 16, r.y + 36))
             surface.blit(f_body.render(f"Sóng (RSSI): {ap['rssi']}  ·  Kênh: {ap['channel']}", True, COLOR_MUTED), (r.x + 16, r.y + 56))
             surface.blit(f_body.render(f"Bảo mật: {ap['security']}", True, COLOR_RED if "Open" in ap["security"] else COLOR_GREEN), (r.x + 16, r.y + 74))
+            self._register_click(r, lambda idx=i: setattr(self, "selected_ap_idx", idx))
             y += 110
 
         # Right pane
@@ -332,7 +340,7 @@ class PacketAnalyzer:
         pygame.draw.rect(surface, (28, 48, 78), p_rect, width=1, border_radius=6)
 
         sel_ap = self.access_points[self.selected_ap_idx]
-        surface.blit(f_title.render(f"PHÂN TÍCH KỸ THUẬT: {sel_ap['id']}", True, COLOR_CYAN), (p_x + 16, p_y + 16))
+        surface.blit(f_body.render(f"PHÂN TÍCH KỸ THUẬT: {sel_ap['id']}", True, COLOR_CYAN), (p_x + 16, p_y + 14))
 
         rows = [
             ("SSID Tên Mạng:", sel_ap["ssid"]),
@@ -341,28 +349,28 @@ class PacketAnalyzer:
             ("Chuẩn Mã Hóa:", sel_ap["security"]),
             ("Trạng Thái Hồ Sơ:", sel_ap["status"])
         ]
-        yy = p_y + 50
+        yy = p_y + 44
         for l, v in rows:
             surface.blit(f_body.render(l, True, COLOR_MUTED), (p_x + 16, yy))
             surface.blit(f_title.render(v, True, COLOR_RED if "Open" in v or "Unknown" in v else COLOR_WHITE), (p_x + 16, yy + 18))
             yy += 42
 
-        surface.blit(f_title.render("ĐÁNH GIÁ CHUYÊN MÔN SOC:", True, COLOR_AMBER), (p_x + 16, yy + 10))
+        surface.blit(f_body.render("ĐÁNH GIÁ CHUYÊN MÔN SOC:", True, COLOR_AMBER), (p_x + 16, yy + 8))
         for idx, line in enumerate(wrap_text(sel_ap["notes"], f_body, p_rect.w - 32)):
-            surface.blit(f_body.render(line, True, COLOR_MUTED), (p_x + 16, yy + 34 + idx * 20))
+            surface.blit(f_body.render(line, True, COLOR_MUTED), (p_x + 16, yy + 30 + idx * 20))
 
         # Flag button
-        btn = pygame.Rect(p_x + 16, p_rect.bottom - 60, p_rect.w - 32, 44)
+        btn = pygame.Rect(p_x + 16, p_rect.bottom - 56, p_rect.w - 32, 44)
         is_f = self.flagged_rogue_ap
         pygame.draw.rect(surface, (20, 40, 24) if is_f else (48, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_f else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ XÁC NHẬN: AP-02 LÀ EVIL TWIN ROGUE AP" if is_f else "ĐÁNH DẤU AP NÀY LÀ ĐIỂM PHÁT GIẢ MẠO (EVIL TWIN)"
+        lbl = "✓ ĐÃ XÁC NHẬN: EVIL TWIN ROGUE AP" if is_f else "ĐÁNH DẤU AP NÀY LÀ EVIL TWIN [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_f else COLOR_RED)
         surface.blit(t, t.get_rect(center=btn.center))
+        self._register_click(btn, self.flag_rogue)
 
     def _draw_packets(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
-        # Filter Bar
-        surface.blit(f_title.render("BỘ LỌC HIỂN THỊ (DISPLAY FILTER):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
+        surface.blit(f_body.render("BỘ LỌC HIỂN THỊ (DISPLAY FILTER):", True, COLOR_CYAN), (box.x + 20, box.y + 14))
         filters = [("all", "Tất cả"), ("http", "Chỉ HTTP"), ("post", "http.request.method == 'POST'")]
         for i, (f_id, f_lbl) in enumerate(filters):
             btn_f = pygame.Rect(box.x + 280 + i * 200, box.y + 10, 190, 28)
@@ -371,9 +379,10 @@ class PacketAnalyzer:
             pygame.draw.rect(surface, COLOR_CYAN if is_active else (25, 42, 68), btn_f, width=1, border_radius=3)
             col = COLOR_CYAN if is_active else COLOR_MUTED
             surface.blit(f_body.render(f_lbl, True, col), (btn_f.x + 8, btn_f.y + 6))
+            self._register_click(btn_f, lambda fid=f_id: self.set_filter(fid))
 
         # Table Header
-        t_y = box.y + 50
+        t_y = box.y + 48
         cols = [("NO.", 50), ("TIME", 80), ("SOURCE", 140), ("DESTINATION", 140), ("PROTO", 80), ("INFO", 380)]
         x = box.x + 20
         for h, w in cols:
@@ -383,7 +392,7 @@ class PacketAnalyzer:
 
         # Packet Rows
         displayed = self._get_filtered_packets()
-        y = t_y + 30
+        y = t_y + 28
         for p in displayed:
             r = pygame.Rect(box.x + 16, y, box.w - 32, 32)
             is_sel = (self.selected_packet_idx == (p["no"] - 1))
@@ -399,11 +408,20 @@ class PacketAnalyzer:
             surface.blit(f_body.render(p["src"], True, col), (px, y + 6)); px += 140
             surface.blit(f_body.render(p["dst"], True, col), (px, y + 6)); px += 140
             surface.blit(f_title.render(p["proto"], True, col), (px, y + 6)); px += 80
-            surface.blit(f_body.render(p["info"][:48], True, col), (px, y + 6))
+            surface.blit(f_body.render(p["info"][:44], True, col), (px, y + 6))
+            self._register_click(r, lambda pno=p["no"]: setattr(self, "selected_packet_idx", pno - 1))
             y += 36
 
-        hint = f_body.render("💡 Hãy bấm gói tin số 5 (HTTP POST) rồi sang tab '3. Phân Tích Payload ASCII' để đọc dữ liệu bị lộ!", True, COLOR_AMBER)
-        surface.blit(hint, (box.x + 20, box.bottom - 30))
+        # Button to Payload
+        btn_next = pygame.Rect(box.right - 240, box.bottom - 42, 220, 32)
+        pygame.draw.rect(surface, (18, 36, 56), btn_next, border_radius=4)
+        pygame.draw.rect(surface, COLOR_CYAN, btn_next, width=1, border_radius=4)
+        b_txt = f_body.render("Sang Payload ASCII ▶", True, COLOR_CYAN)
+        surface.blit(b_txt, b_txt.get_rect(center=btn_next.center))
+        self._register_click(btn_next, lambda: setattr(self, "tab", "payload"))
+
+        hint = f_body.render("💡 Hãy bấm gói tin số 5 (HTTP POST) rồi sang Tab 3 để đọc dữ liệu bị lộ!", True, COLOR_AMBER)
+        surface.blit(hint, (box.x + 20, box.bottom - 32))
 
     def _draw_payload(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("PHÂN TÍCH NỘI DUNG GÓI TIN HTTP POST (ASCII & HEX PAYLOAD DECODE)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
@@ -422,56 +440,61 @@ class PacketAnalyzer:
             "ĐÁNH GIÁ SOC: Kẻ tấn công trên mạng Wi-Fi Open dễ dàng bắt trọn tài khoản và mật khẩu",
             "của nhân viên vì dịch vụ sử dụng giao thức HTTP (cổng 80) không được mã hóa TLS/HTTPS!"
         ]
-        y = box.y + 55
+        y = box.y + 52
         for line in p_lines:
             col = COLOR_RED if "password=" in line or "CLEARTEXT" in line or "cổng 80" in line else COLOR_WHITE
             surface.blit(f_body.render(line, True, col), (box.x + 30, y))
-            y += 24
+            y += 23
 
         # Flag button
         btn = pygame.Rect(box.x + 40, box.bottom - 65, 480, 44)
         is_f = self.flagged_cleartext_payload
         pygame.draw.rect(surface, (20, 40, 24) if is_f else (48, 20, 20), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_GREEN if is_f else COLOR_RED, btn, width=1, border_radius=4)
-        lbl = "✓ ĐÃ XÁC NHẬN: MẬT KHẨU BỊ LỘ TRUYỀN QUA HTTP" if is_f else "ĐÁNH DẤU PHÁT HIỆN DỮ LIỆU ĐĂNG NHẬP KHÔNG MÃ HÓA"
+        lbl = "✓ ĐÃ XÁC NHẬN: MẬT KHẨU BỊ LỘ TRUYỀN QUA HTTP" if is_f else "ĐÁNH DẤU DỮ LIỆU ĐĂNG NHẬP KHÔNG MÃ HÓA [SPACE]"
         t = f_title.render(lbl, True, COLOR_GREEN if is_f else COLOR_RED)
         surface.blit(t, t.get_rect(center=btn.center))
+        self._register_click(btn, self.flag_payload)
 
     def _draw_remediation(self, surface: pygame.Surface, box: pygame.Rect, f_title: pygame.font.Font, f_body: pygame.font.Font):
         surface.blit(f_title.render("BIỆN PHÁP KHẮC PHỤC SỰ CỐ MẠNG KHÔNG DÂY (REMEDIATION)", True, COLOR_CYAN), (box.x + 24, box.y + 16))
 
         opts = [
-            ("disconnect_and_vpn", "1. Ngắt kết nối mạng lạ, chuyển sang mạng WPA3 và kích hoạt VPN (Khuyến nghị)"),
-            ("stop_data", "2. Dừng trao đổi dữ liệu rồi xác minh với IT nội bộ"),
-            ("keep_using_strong_ap", "3. Tiếp tục dùng mạng mạnh nhất (-30dBm) vì có trang đăng nhập đẹp")
+            ("disconnect_and_vpn", "1. Ngắt kết nối mạng lạ, chuyển sang mạng WPA3 và kích hoạt VPN (Khuyến nghị) [Phím 1]"),
+            ("stop_data", "2. Dừng trao đổi dữ liệu rồi xác minh với IT nội bộ [Phím 2]"),
+            ("keep_using_strong_ap", "3. Tiếp tục dùng mạng mạnh nhất (-30dBm) vì có trang đăng nhập đẹp [Phím 3]")
         ]
-        y = box.y + 55
+        y = box.y + 52
         for rid, label in opts:
             r = pygame.Rect(box.x + 24, y, box.w - 48, 46)
             is_sel = (self.chosen_remediation == rid)
             pygame.draw.rect(surface, (24, 38, 60) if is_sel else (14, 20, 32), r, border_radius=4)
             pygame.draw.rect(surface, COLOR_GREEN if is_sel else (26, 42, 66), r, width=1, border_radius=4)
             surface.blit(f_body.render(label, True, COLOR_GREEN if is_sel else COLOR_WHITE), (r.x + 14, r.y + 12))
+            self._register_click(r, lambda r_id=rid: self.select_remediation(r_id))
             y += 54
 
         # Score & Summary
-        res_box = pygame.Rect(box.x + 24, box.y + 230, box.w - 48, 140)
+        res_box = pygame.Rect(box.x + 24, box.y + 225, box.w - 48, 135)
         pygame.draw.rect(surface, (18, 28, 44), res_box, border_radius=6)
         pygame.draw.rect(surface, (30, 50, 80), res_box, width=1, border_radius=6)
 
-        surface.blit(f_title.render(f"Trạng thái điều tra: Phát hiện Rogue AP={self.flagged_rogue_ap} | Bắt gói tin Plaintext={self.flagged_cleartext_payload} | Biện pháp={self.chosen_remediation or 'Chưa chọn'}", True, COLOR_WHITE), (res_box.x + 16, res_box.y + 16))
+        surface.blit(f_body.render(f"Trạng thái điều tra: Phát hiện Rogue AP={self.flagged_rogue_ap} | Bắt gói Plaintext={self.flagged_cleartext_payload} | Biện pháp={self.chosen_remediation or 'Chưa chọn'}", True, COLOR_WHITE), (res_box.x + 16, res_box.y + 14))
 
         if self.submitted:
-            surface.blit(f_title.render(f"ĐIỂM ĐÁNH GIÁ: {self.score}/100  ·  XẾP HẠNG: {self.score_rank}", True, COLOR_GREEN if self.score >= 80 else COLOR_AMBER), (res_box.x + 16, res_box.y + 54))
-            surface.blit(f_body.render("ĐÃ XÁC LẬP BẰNG CHỨNG: EV-CD04-EVIL-TWIN-CLEARTEXT!", True, COLOR_CYAN), (res_box.x + 16, res_box.y + 86))
+            surface.blit(f_title.render(f"ĐIỂM ĐÁNH GIÁ: {self.score}/100  ·  XẾP HẠNG: {self.score_rank}", True, COLOR_GREEN if self.score >= 80 else COLOR_AMBER), (res_box.x + 16, res_box.y + 50))
+            surface.blit(f_body.render("ĐÃ XÁC LẬP BẰNG CHỨNG: EV-CD04-EVIL-TWIN-CLEARTEXT!", True, COLOR_CYAN), (res_box.x + 16, res_box.y + 82))
         else:
-            surface.blit(f_body.render("Hãy đối chiếu AP, lọc gói tin và chọn biện pháp rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 60))
+            surface.blit(f_body.render("Đối chiếu AP, lọc gói tin và chọn biện pháp rồi bấm nút bên dưới.", True, COLOR_MUTED), (res_box.x + 16, res_box.y + 56))
 
         # Finalize button
-        btn_sub = pygame.Rect(box.x + (box.w - 420) // 2, box.y + 395, 420, 50)
+        btn_sub = pygame.Rect(box.x + (box.w - 440) // 2, box.y + 380, 440, 50)
         can_sub = bool(self.chosen_remediation and not self.submitted)
         pygame.draw.rect(surface, (0, 110, 140) if can_sub else (20, 30, 44), btn_sub, border_radius=6)
         pygame.draw.rect(surface, COLOR_GREEN if can_sub else (30, 48, 72), btn_sub, width=2, border_radius=6)
-        lbl = "ĐÃ HOÀN TẤT KHẮC PHỤC" if self.submitted else "XÁC NHẬN BÁO CÁO MẠNG WI-FI & THU THẬP BẰNG CHỨNG"
+        lbl = "ĐÃ HOÀN TẤT KHẮC PHỤC" if self.submitted else "XÁC NHẬN BÁO CÁO MẠNG WI-FI & THU THẬP BẰNG CHỨNG [ENTER]"
         b_txt = f_title.render(lbl, True, COLOR_WHITE if can_sub or self.submitted else COLOR_MUTED)
         surface.blit(b_txt, b_txt.get_rect(center=btn_sub.center))
+
+        if can_sub:
+            self._register_click(btn_sub, self.finalize_analysis)
