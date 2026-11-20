@@ -7,6 +7,7 @@ from game.rpg.constants import (
     COLOR_AMBER, COLOR_CYAN, COLOR_GREEN, COLOR_MUTED, COLOR_RED, COLOR_WHITE,
     SCREEN_HEIGHT, SCREEN_WIDTH
 )
+from game.rpg.text_util import wrap_text
 
 
 class PacketAnalyzer:
@@ -107,8 +108,11 @@ class PacketAnalyzer:
             py += 40
 
         # Detail of packet 3
-        d_surf = font_body.render("PAYLOAD GÓI TIN SỐ 3: user=minh_finance&password=SafePass2026!&otp=839201", True, COLOR_AMBER)
-        surface.blit(d_surf, (table_rect.x + 12, table_rect.y + 240))
+        d_text = "PAYLOAD GÓI TIN SỐ 3: user=minh_finance&password=SafePass2026!&otp=839201"
+        d_lines = wrap_text(d_text, font_body, table_rect.w - 24)[:2]
+        for di, d_line in enumerate(d_lines):
+            d_surf = font_body.render(d_line, True, COLOR_AMBER)
+            surface.blit(d_surf, (table_rect.x + 12, table_rect.y + 240 + di * 20))
 
         # Extract button
         btn = pygame.Rect(modal_x + 30, modal_y + 390, modal_w - 60, 80)
@@ -117,4 +121,7 @@ class PacketAnalyzer:
         pygame.draw.rect(surface, COLOR_GREEN if is_ext else COLOR_AMBER, btn, width=2 if is_ext else 1, border_radius=4)
 
         t_lbl = "✓ ĐÃ LƯU BẰNG CHỨNG GÓI TIN" if is_ext else "BẤM ĐỂ LƯU BẰNG CHỨNG: Bắt được mật khẩu không mã hóa trên mạng Wi-Fi"
-        surface.blit(font_title.render(t_lbl, True, COLOR_WHITE), (btn.x + 16, btn.y + 25))
+        btn_lines = wrap_text(t_lbl, font_title, btn.w - 32)[:2]
+        btn_start_y = btn.y + (btn.h - len(btn_lines) * 24) // 2
+        for bi, b_line in enumerate(btn_lines):
+            surface.blit(font_title.render(b_line, True, COLOR_WHITE), (btn.x + 16, btn_start_y + bi * 24))

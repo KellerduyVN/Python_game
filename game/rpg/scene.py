@@ -25,6 +25,7 @@ from game.rpg.minigames.email_inspector import EmailHeaderInspector
 from game.rpg.minigames.url_scanner import UrlScanner
 from game.rpg.minigames.packet_analyzer import PacketAnalyzer
 from game.rpg.minigames.sandbox import MalwareSandbox
+from game.rpg.text_util import wrap_text
 from game.rules import composite_score, security_rank
 
 
@@ -541,9 +542,9 @@ class RPGScene:
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 mx, my = event.pos
                 modal_x = (SCREEN_WIDTH - 840) // 2
-                modal_y = (SCREEN_HEIGHT - 480) // 2
+                modal_y = (SCREEN_HEIGHT - 500) // 2
                 for i in range(3):
-                    btn_r = pygame.Rect(modal_x + 30, modal_y + 110 + i * 95, 780, 80)
+                    btn_r = pygame.Rect(modal_x + 30, modal_y + 95 + i * 115, 780, 95)
                     if btn_r.collidepoint(mx, my):
                         self.make_decision(i)
                         return True
@@ -699,8 +700,13 @@ class RPGScene:
             border_c = COLOR_GREEN if i == 0 else (COLOR_AMBER if i == 1 else COLOR_RED)
             pygame.draw.rect(surface, border_c, card_rect, width=2, border_radius=4)
 
-            surface.blit(self.font_title.render(f"[{i + 1}] {title}", True, border_c), (card_rect.x + 16, card_rect.y + 14))
-            surface.blit(self.font_body.render(desc, True, COLOR_WHITE), (card_rect.x + 16, card_rect.y + 48))
+            # Strip leading number prefix to avoid duplicate '[1] 1.'
+            clean_title = title.split(". ", 1)[-1] if ". " in title else title
+            surface.blit(self.font_title.render(f"[{i + 1}] {clean_title}", True, border_c), (card_rect.x + 16, card_rect.y + 12))
+
+            desc_lines = wrap_text(desc, self.font_body, card_rect.w - 32)
+            for di, d_line in enumerate(desc_lines[:2]):
+                surface.blit(self.font_body.render(d_line, True, COLOR_WHITE), (card_rect.x + 16, card_rect.y + 42 + di * 22))
 
         surface.blit(self.font_body.render("Nhấn phím [1], [2], [3] hoặc nhấp chuột để đưa ra quyết định.", True, COLOR_MUTED), (modal_x + 30, modal_y + 455))
 
@@ -723,44 +729,45 @@ class RPGScene:
         pygame.draw.rect(surface, (30, 55, 90), (modal_x, modal_y, modal_w, modal_h), width=2, border_radius=6)
         pygame.draw.line(surface, COLOR_CYAN, (modal_x + 10, modal_y), (modal_x + 360, modal_y), 3)
 
-        # Title
-        h_s = self.font_header.render("KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH: MÃ OTP CUỐI CÙNG", True, COLOR_CYAN)
-        surface.blit(h_s, (modal_x + 30, modal_y + 24))
-
-        # Big Rank Badge
-        rank_rect = pygame.Rect(modal_x + modal_w - 150, modal_y + 24, 110, 90)
+        # Big Rank Badge (Top-right)
+        rank_rect = pygame.Rect(modal_x + modal_w - 150, modal_y + 20, 110, 85)
         pygame.draw.rect(surface, (16, 28, 48), rank_rect, border_radius=6)
         rank_color = COLOR_GREEN if res["rank"] == "S" else (COLOR_AMBER if res["rank"] in ("A", "B") else COLOR_RED)
         pygame.draw.rect(surface, rank_color, rank_rect, width=3, border_radius=6)
         r_txt = self.font_header.render(f"HẠNG {res['rank']}", True, rank_color)
-        surface.blit(r_txt, (rank_rect.centerx - r_txt.get_width() // 2, rank_rect.y + 15))
+        surface.blit(r_txt, (rank_rect.centerx - r_txt.get_width() // 2, rank_rect.y + 12))
         s_txt = self.font_body.render(f"{res['score']} ĐIỂM", True, COLOR_WHITE)
-        surface.blit(s_txt, (rank_rect.centerx - s_txt.get_width() // 2, rank_rect.y + 54))
+        surface.blit(s_txt, (rank_rect.centerx - s_txt.get_width() // 2, rank_rect.y + 50))
+
+        # Title: Cleanly structured on 2 lines so it never collides with Rank Badge
+        h_s1 = self.font_header.render("KẾT QUẢ ĐIỀU TRA CHIẾN DỊCH", True, COLOR_CYAN)
+        surface.blit(h_s1, (modal_x + 30, modal_y + 20))
+
+        mission_names = {
+            "phishing": "CHIẾC EMAIL BÍ ẨN: MÃ OTP CUỐI CÙNG",
+            "account": "TÀI KHOẢN BỊ ĐE DỌA: RÒ RỈ MẬT KHẨU",
+            "impersonation": "KẺ GIẢ DANH: THAO TÚNG TÂM LÝ (PRETEXTING)",
+            "wifi": "MẠNG WI-FI NGUY HIỂM: ĐIỂM TRUY CẬP GIẢ MẠO",
+            "data-crisis": "KHỦNG HOẢNG DỮ LIỆU: ĐƯƠNG ĐẦU RANSOMWARE"
+        }
+        m_name = mission_names.get(self.campaign_id, "ỨNG CỨU SỰ CỐ AN NINH MẠNG")
+        h_s2 = self.font_title.render(f"▶ {m_name}", True, COLOR_AMBER)
+        surface.blit(h_s2, (modal_x + 30, modal_y + 52))
 
         # Action Chosen
-        surface.blit(self.font_title.render("HÀNH ĐỘNG ĐÃ CHỌN:", True, COLOR_AMBER), (modal_x + 30, modal_y + 75))
-        surface.blit(self.font_body.render(f"▶ {res['action']['title']}", True, COLOR_WHITE), (modal_x + 30, modal_y + 105))
+        act_y = modal_y + 88
+        surface.blit(self.font_title.render("HÀNH ĐỘNG ĐÃ CHỌN:", True, COLOR_AMBER), (modal_x + 30, act_y))
+        surface.blit(self.font_body.render(f"▶ {res['action']['title']}", True, COLOR_WHITE), (modal_x + 30, act_y + 24))
 
-        # Consequences
-        surface.blit(self.font_title.render("HẬU QUẢ VẬN HÀNH THỰC TẾ:", True, COLOR_CYAN), (modal_x + 30, modal_y + 145))
-        # Word wrap consequences
-        words = res["action"]["consequences"].split(" ")
-        lines = []
-        cur = []
-        for w in words:
-            t = " ".join(cur + [w])
-            if self.font_body.size(t)[0] < modal_w - 80:
-                cur.append(w)
-            else:
-                lines.append(" ".join(cur))
-                cur = [w]
-        if cur:
-            lines.append(" ".join(cur))
-        for li, l_text in enumerate(lines[:3]):
-            surface.blit(self.font_body.render(l_text, True, COLOR_WHITE), (modal_x + 30, modal_y + 175 + li * 24))
+        # Consequences (Safely wrapped)
+        conseq_y = act_y + 56
+        surface.blit(self.font_title.render("HẬU QUẢ VẬN HÀNH THỰC TẾ:", True, COLOR_CYAN), (modal_x + 30, conseq_y))
+        conseq_lines = wrap_text(res["action"]["consequences"], self.font_body, modal_w - 60)
+        for li, l_text in enumerate(conseq_lines[:2]):
+            surface.blit(self.font_body.render(l_text, True, COLOR_WHITE), (modal_x + 30, conseq_y + 24 + li * 20))
 
         # CIA Triad Breakdown
-        cia_y = modal_y + 265
+        cia_y = conseq_y + 74
         surface.blit(self.font_title.render("ĐÁNH GIÁ CHỈ SỐ AN TOÀN THÔNG TIN (CIA TRIAD):", True, COLOR_AMBER), (modal_x + 30, cia_y))
 
         metrics = [
@@ -772,23 +779,25 @@ class RPGScene:
 
         for idx, (label, val, weight) in enumerate(metrics):
             bx = modal_x + 30 + idx * 200
-            by = cia_y + 35
-            b_rect = pygame.Rect(bx, by, 185, 70)
+            by = cia_y + 28
+            b_rect = pygame.Rect(bx, by, 185, 62)
             pygame.draw.rect(surface, (16, 26, 44), b_rect, border_radius=4)
             pygame.draw.rect(surface, (28, 48, 78), b_rect, width=1, border_radius=4)
 
-            surface.blit(self.font_small.render(f"{label} ({weight})", True, COLOR_CYAN), (bx + 10, by + 10))
+            surface.blit(self.font_small.render(f"{label} ({weight})", True, COLOR_CYAN), (bx + 10, by + 8))
             c_val = COLOR_GREEN if val >= 70 else (COLOR_AMBER if val >= 55 else COLOR_RED)
-            surface.blit(self.font_title.render(f"{val} / 100", True, c_val), (bx + 10, by + 35))
+            surface.blit(self.font_title.render(f"{val} / 100", True, c_val), (bx + 10, by + 30))
 
-        # Learning Explanation
-        lexp_y = modal_y + 395
+        # Learning Explanation (Safely wrapped to modal width, guaranteed 0 overflow)
+        lexp_y = cia_y + 100
         surface.blit(self.font_title.render("BÀI HỌC KINH NGHIỆM:", True, COLOR_GREEN), (modal_x + 30, lexp_y))
-        surface.blit(self.font_body.render(res["learning_explanation"], True, COLOR_WHITE), (modal_x + 30, lexp_y + 30))
+        lexp_lines = wrap_text(res["learning_explanation"], self.font_body, modal_w - 60)
+        for li, l_text in enumerate(lexp_lines[:3]):
+            surface.blit(self.font_body.render(l_text, True, COLOR_WHITE), (modal_x + 30, lexp_y + 26 + li * 20))
 
         # Continue Button
-        btn = pygame.Rect(modal_x + modal_w // 2 - 160, modal_y + modal_h - 60, 320, 42)
+        btn = pygame.Rect(modal_x + modal_w // 2 - 160, modal_y + modal_h - 52, 320, 38)
         pygame.draw.rect(surface, (20, 50, 75), btn, border_radius=4)
         pygame.draw.rect(surface, COLOR_CYAN, btn, width=2, border_radius=4)
         lbl = self.font_title.render("TIẾP TỤC [ENTER]", True, COLOR_WHITE)
-        surface.blit(lbl, (btn.centerx - lbl.get_width() // 2, btn.y + 10))
+        surface.blit(lbl, (btn.centerx - lbl.get_width() // 2, btn.y + 8))

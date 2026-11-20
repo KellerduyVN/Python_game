@@ -7,6 +7,7 @@ from game.rpg.constants import (
     COLOR_AMBER, COLOR_CYAN, COLOR_DARK_PANEL, COLOR_GREEN,
     COLOR_MUTED, COLOR_RED, COLOR_WHITE, SCREEN_HEIGHT, SCREEN_WIDTH
 )
+from game.rpg.text_util import wrap_text
 
 
 class UrlScanner:
@@ -58,7 +59,7 @@ class UrlScanner:
                 self.close()
                 return True
             for i in range(len(self.clues)):
-                btn_rect = pygame.Rect(modal_x + 40 + i * 380, modal_y + 320, 360, 90)
+                btn_rect = pygame.Rect(modal_x + 30 + i * 390, modal_y + 320, 370, 100)
                 if btn_rect.collidepoint(mx, my):
                     self.extract_clue(i)
                     return True
@@ -97,22 +98,31 @@ class UrlScanner:
             ("CHỨNG CHỈ SSL:", "CN=nexаtech.vn | Issuer=Self-Signed untrusted CA [RỦI RO CAO]"),
             ("ĐÁNH GIÁ SOC:", "Tấn công giả mạo tên miền kết hợp bắt lén chứng thư số.")
         ]
-        ty = box.y + 20
+        ty = box.y + 16
         for l, v in info:
             l_s = font_body.render(l, True, COLOR_CYAN)
-            v_s = font_body.render(v, True, COLOR_RED if "[RỦI RO" in v or "[PHÁT" in v else COLOR_WHITE)
             surface.blit(l_s, (box.x + 16, ty))
-            surface.blit(v_s, (box.x + 200, ty))
-            ty += 42
+            v_col = COLOR_RED if "[RỦI RO" in v or "[PHÁT" in v else COLOR_WHITE
+            v_lines = wrap_text(v, font_body, box.w - 220)[:2]
+            for vi, v_line in enumerate(v_lines):
+                surface.blit(font_body.render(v_line, True, v_col), (box.x + 205, ty + vi * 20))
+            ty += 46
 
         # Buttons
         for i, clue in enumerate(self.clues):
-            btn_rect = pygame.Rect(modal_x + 30 + i * 390, modal_y + 320, 370, 90)
+            btn_rect = pygame.Rect(modal_x + 30 + i * 390, modal_y + 320, 370, 100)
             is_ext = clue["id"] in self.extracted_clues
             bg_col = (20, 45, 35) if is_ext else (18, 30, 52)
             pygame.draw.rect(surface, bg_col, btn_rect, border_radius=4)
             pygame.draw.rect(surface, COLOR_GREEN if is_ext else COLOR_AMBER, btn_rect, width=2 if is_ext else 1, border_radius=4)
 
-            tag = "✓ ĐÃ LƯU VÀO BẢNG BẰNG CHỨNG" if is_ext else f"BẤM ĐỂ LƯU BẰNG CHỨNG {i+1}"
+            tag = "✓ ĐÃ LƯU BẰNG CHỨNG" if is_ext else f"[{i+1}] BẤM ĐỂ LƯU BẰNG CHỨNG"
             surface.blit(font_body.render(tag, True, COLOR_GREEN if is_ext else COLOR_CYAN), (btn_rect.x + 12, btn_rect.y + 10))
-            surface.blit(font_title.render(clue["display_label"], True, COLOR_WHITE), (btn_rect.x + 12, btn_rect.y + 35))
+
+            lbl_lines = wrap_text(clue["display_label"], font_body, btn_rect.w - 24)[:2]
+            for li, line in enumerate(lbl_lines):
+                surface.blit(font_body.render(line, True, COLOR_WHITE), (btn_rect.x + 12, btn_rect.y + 32 + li * 20))
+
+            sig_color = COLOR_RED if clue["signal"] == "CRITICAL" else COLOR_AMBER
+            sig_surf = font_body.render(f"Mức rủi ro: {clue['signal']}", True, sig_color)
+            surface.blit(sig_surf, (btn_rect.x + 12, btn_rect.bottom - 24))

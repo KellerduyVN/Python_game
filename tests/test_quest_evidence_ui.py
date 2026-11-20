@@ -172,3 +172,51 @@ def test_hud_tracker_auto_wrapping(pygame_fonts):
 
     # Render HUD Tracker without errors
     qm.draw_hud_tracker(surface, f_title, f_body)
+
+
+def test_email_inspector_and_minigames_render_no_overflow(pygame_fonts):
+    f_header, f_title, f_body, _ = pygame_fonts
+    surface = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+
+    from game.rpg.minigames.email_inspector import EmailHeaderInspector
+    from game.rpg.minigames.url_scanner import UrlScanner
+    from game.rpg.minigames.packet_analyzer import PacketAnalyzer
+    from game.rpg.minigames.sandbox import MalwareSandbox
+
+    email_inspector = EmailHeaderInspector()
+    email_inspector.open()
+    email_inspector.draw(surface, f_header, f_title, f_body)
+
+    url_scanner = UrlScanner()
+    url_scanner.open()
+    url_scanner.draw(surface, f_header, f_title, f_body)
+
+    packet_analyzer = PacketAnalyzer()
+    packet_analyzer.open()
+    packet_analyzer.draw(surface, f_header, f_title, f_body)
+
+    sandbox = MalwareSandbox()
+    sandbox.open()
+    sandbox.draw(surface, f_header, f_title, f_body)
+
+
+def test_mission_results_overlay_no_collision_and_wrapping(pygame_fonts):
+    f_header, f_title, f_body, f_small = pygame_fonts
+    surface = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+
+    from game.rpg.scene import RPGScene
+
+    scene = RPGScene(campaign_id="phishing")
+    scene.font_header = f_header
+    scene.font_title = f_title
+    scene.font_body = f_body
+    scene.font_small = f_small
+
+    # Trigger decision and complete mission
+    scene.make_decision(0)
+    assert scene.mission_completed is True
+    assert scene.mission_result is not None
+
+    # Render results overlay
+    scene._draw_mission_results(surface)
+

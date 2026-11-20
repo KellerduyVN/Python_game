@@ -7,6 +7,7 @@ from game.rpg.constants import (
     COLOR_AMBER, COLOR_CYAN, COLOR_DARK_PANEL, COLOR_GREEN,
     COLOR_MUTED, COLOR_RED, COLOR_WHITE, SCREEN_HEIGHT, SCREEN_WIDTH
 )
+from game.rpg.text_util import wrap_text
 
 
 class MalwareSandbox:
@@ -88,12 +89,14 @@ class MalwareSandbox:
             ("KẾT QUẢ VIRUSTOTAL:", "64/72 Engines phát hiện mã độc (Trojan.Ransom.Lockbit)"),
             ("HÀNH VI PHÂN TÍCH:", "Thử truy cập Volume Shadow Copy để vô hiệu hóa khôi phục hệ thống.")
         ]
-        ty = box.y + 16
+        ty = box.y + 14
         for l, v in info:
             l_s = font_body.render(l, True, COLOR_CYAN)
-            v_s = font_body.render(v, True, COLOR_RED if "[ĐUÔI" in v or "Trojan" in v else COLOR_WHITE)
             surface.blit(l_s, (box.x + 16, ty))
-            surface.blit(v_s, (box.x + 190, ty))
+            v_col = COLOR_RED if "[ĐUÔI" in v or "Trojan" in v else COLOR_WHITE
+            v_lines = wrap_text(v, font_body, box.w - 210)[:2]
+            for vi, v_line in enumerate(v_lines):
+                surface.blit(font_body.render(v_line, True, v_col), (box.x + 195, ty + vi * 20))
             ty += 44
 
         # Quarantine Button
@@ -103,4 +106,7 @@ class MalwareSandbox:
         pygame.draw.rect(surface, COLOR_GREEN if self.is_quarantined else COLOR_RED, btn, width=2, border_radius=4)
 
         btn_text = "✓ ĐÃ CÔ LẬP MÃ ĐỘC VÀ LƯU BẰNG CHỨNG" if self.is_quarantined else "🚨 CÔ LẬP FILE NGAY LẬP TỨC (QUARANTINE TO EVIDENCE BOARD)"
-        surface.blit(font_title.render(btn_text, True, COLOR_WHITE), (btn.x + 20, btn.y + 26))
+        btn_lines = wrap_text(btn_text, font_title, btn.w - 40)[:2]
+        btn_start_y = btn.y + (btn.h - len(btn_lines) * 24) // 2
+        for bi, b_line in enumerate(btn_lines):
+            surface.blit(font_title.render(b_line, True, COLOR_WHITE), (btn.x + 20, btn_start_y + bi * 24))

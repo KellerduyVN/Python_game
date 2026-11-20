@@ -7,6 +7,7 @@ from game.rpg.constants import (
     COLOR_AMBER, COLOR_CYAN, COLOR_DARK_PANEL, COLOR_GREEN,
     COLOR_MUTED, COLOR_RED, COLOR_WHITE, SCREEN_HEIGHT, SCREEN_WIDTH
 )
+from game.rpg.text_util import wrap_text
 
 
 class EmailHeaderInspector:
@@ -88,9 +89,9 @@ class EmailHeaderInspector:
                 return True
 
             # Extract buttons
-            btn_start_y = modal_y + 360
+            btn_start_y = modal_y + 390
             for i in range(len(self.clues)):
-                btn_rect = pygame.Rect(modal_x + 40 + i * 300, btn_start_y, 280, 48)
+                btn_rect = pygame.Rect(modal_x + 30 + i * 310, btn_start_y, 290, 115)
                 if btn_rect.collidepoint(mx, my):
                     self.extract_clue(i)
                     return True
@@ -146,8 +147,10 @@ class EmailHeaderInspector:
             surface.blit(l_surf, (box_rect.x + 16, text_y))
 
             val_color = COLOR_RED if "[CẢNH BÁO]" in val or "[ĐỘC HẠI]" in val else (COLOR_AMBER if "[NGHI VẤN]" in val else COLOR_WHITE)
-            v_surf = font_body.render(val, True, val_color)
-            surface.blit(v_surf, (box_rect.x + 190, text_y))
+            v_lines = wrap_text(val, font_body, box_rect.w - 210)[:2]
+            for vi, v_line in enumerate(v_lines):
+                v_surf = font_body.render(v_line, True, val_color)
+                surface.blit(v_surf, (box_rect.x + 190, text_y + vi * 20))
             text_y += 38
 
         # Clue Extraction Section
@@ -156,7 +159,7 @@ class EmailHeaderInspector:
 
         btn_y = modal_y + 390
         for i, clue in enumerate(self.clues):
-            btn_rect = pygame.Rect(modal_x + 30 + i * 310, btn_y, 290, 110)
+            btn_rect = pygame.Rect(modal_x + 30 + i * 310, btn_y, 290, 115)
             is_extracted = (clue["id"] in self.extracted_clues)
 
             bg_color = (20, 45, 35) if is_extracted else (18, 30, 52)
@@ -170,12 +173,14 @@ class EmailHeaderInspector:
             t_surf = font_body.render(tag_text, True, tag_color)
             surface.blit(t_surf, (btn_rect.x + 12, btn_rect.y + 10))
 
-            lbl_surf = font_title.render(clue["display_label"], True, COLOR_WHITE)
-            surface.blit(lbl_surf, (btn_rect.x + 12, btn_rect.y + 34))
+            lbl_lines = wrap_text(clue["display_label"], font_body, btn_rect.w - 24)
+            for li, line in enumerate(lbl_lines[:2]):
+                lbl_surf = font_body.render(line, True, COLOR_WHITE)
+                surface.blit(lbl_surf, (btn_rect.x + 12, btn_rect.y + 34 + li * 20))
 
             sig_color = COLOR_RED if clue["signal"] == "CRITICAL" else COLOR_AMBER
             sig_surf = font_body.render(f"Mức rủi ro: {clue['signal']}", True, sig_color)
-            surface.blit(sig_surf, (btn_rect.x + 12, btn_rect.y + 75))
+            surface.blit(sig_surf, (btn_rect.x + 12, btn_rect.bottom - 24))
 
         # Bottom instruction
         inst_surf = font_body.render("Thu thập tối thiểu 2 bằng chứng để kích hoạt phản ứng khẩn cấp. Nhấn [ESC] để quay lại máy trạm.", True, COLOR_MUTED)

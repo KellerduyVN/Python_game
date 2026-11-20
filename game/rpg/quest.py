@@ -8,46 +8,7 @@ from game.rpg.constants import (
     COLOR_AMBER, COLOR_CYAN, COLOR_DARK_PANEL, COLOR_GREEN,
     COLOR_MUTED, COLOR_RED, COLOR_WHITE, SCREEN_HEIGHT, SCREEN_WIDTH
 )
-
-
-def wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
-    """Break text into lines that strictly fit within max_width using the given pygame font.
-    Handles Vietnamese diacritics, punctuation, and breaks unbroken tokens that exceed max_width.
-    """
-    if max_width <= 20:
-        return [str(text)]
-    lines: list[str] = []
-    for paragraph in str(text).splitlines() or [""]:
-        words = paragraph.split()
-        if not words:
-            lines.append("")
-            continue
-        cur = ""
-        for w in words:
-            # Handle exceptionally long words/tokens that exceed max_width by themselves
-            if font.size(w)[0] > max_width:
-                if cur:
-                    lines.append(cur)
-                    cur = ""
-                sub_w = ""
-                for char in w:
-                    if font.size(sub_w + char)[0] > max_width:
-                        lines.append(sub_w)
-                        sub_w = char
-                    else:
-                        sub_w += char
-                cur = sub_w
-                continue
-
-            candidate = f"{cur} {w}".strip() if cur else w
-            if cur and font.size(candidate)[0] > max_width:
-                lines.append(cur)
-                cur = w
-            else:
-                cur = candidate
-        if cur:
-            lines.append(cur)
-    return lines or [""]
+from game.rpg.text_util import wrap_text
 
 
 @dataclass
@@ -187,13 +148,14 @@ class QuestManager:
         if not quest or quest.is_completed or not quest.active_objective:
             return
 
-        box_w = 380
+        box_w = 420
         box_x, box_y = 20, 20
 
-        # Wrap active objective description
+        # Wrap quest title and active objective description
+        title_lines = wrap_text(f"NHIỆM VỤ: {quest.title}", font_title, box_w - 28)[:2]
         obj_text = f"▶ {quest.active_objective.description}"
-        desc_lines = wrap_text(obj_text, font_body, box_w - 32)[:3]  # Max 3 lines in HUD
-        box_h = max(68, 34 + len(desc_lines) * 20 + 8)
+        desc_lines = wrap_text(obj_text, font_body, box_w - 28)[:3]  # Max 3 lines in HUD
+        box_h = max(68, 12 + len(title_lines) * 22 + len(desc_lines) * 20 + 8)
 
         bg = pygame.Surface((box_w, box_h), pygame.SRCALPHA)
         bg.fill((12, 22, 38, 220))
@@ -201,14 +163,16 @@ class QuestManager:
         pygame.draw.rect(surface, (25, 45, 75), (box_x, box_y, box_w, box_h), width=1, border_radius=4)
         pygame.draw.line(surface, COLOR_AMBER, (box_x, box_y), (box_x, box_y + box_h), 4)
 
-        # Title
-        title_surf = font_title.render(f"NHIỆM VỤ: {quest.title}", True, COLOR_AMBER)
-        surface.blit(title_surf, (box_x + 14, box_y + 8))
+        # Title lines
+        for ti, t_line in enumerate(title_lines):
+            title_surf = font_title.render(t_line, True, COLOR_AMBER)
+            surface.blit(title_surf, (box_x + 14, box_y + 8 + ti * 22))
 
         # Objective lines
+        start_desc_y = box_y + 10 + len(title_lines) * 22
         for li, line in enumerate(desc_lines):
             line_surf = font_body.render(line, True, COLOR_WHITE)
-            surface.blit(line_surf, (box_x + 14, box_y + 32 + li * 20))
+            surface.blit(line_surf, (box_x + 14, start_desc_y + li * 20))
 
     def draw_journal_modal(self, surface: pygame.Surface, font_header: pygame.font.Font,
                            font_title: pygame.font.Font, font_body: pygame.font.Font,
