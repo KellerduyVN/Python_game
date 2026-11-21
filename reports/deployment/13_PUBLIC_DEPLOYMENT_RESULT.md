@@ -162,3 +162,20 @@ Người dùng cần lưu ý các đặc tính kỹ thuật sau đây khi trải
 ## 6. KẾT LUẬN
 
 Hệ thống **CyberGuard: Digital Defense** đã được triển khai công khai thành công 100%, kết nối thông suốt giữa giao diện WebAssembly trên Cloudflare Pages, máy chủ FastAPI trên Render và cơ sở dữ liệu Supabase PostgreSQL. Tất cả các tiêu chí về ngân sách (0 USD), bảo toàn dữ liệu (5,965 bản ghi gốc), an toàn bảo mật và khả năng chơi thực tế đều đã được xác thực toàn diện.
+
+---
+
+## 7. KẾT QUẢ KIỂM TRA TÁI KẾT NỐI (RECONNECTION AUDIT - 21/11/2026 12:15 UTC+7)
+
+Đã thực hiện kiểm tra thực nghiệm độc lập toàn bộ các kênh kết nối giữa Frontend (Cloudflare Pages), Backend (Render) và Database (Supabase PostgreSQL):
+
+| Hạng mục kiểm tra | Endpoint / Thao tác | Trạng thái | Chi tiết kết quả |
+| :--- | :--- | :---: | :--- |
+| **Backend Health** | `GET https://cyberguard-api-r7cl.onrender.com/health` | **PASS (200 OK)** | `{"status":"ok","service":"cyberguard-api","version":"1.0.0"}` |
+| **Database Readiness** | `GET https://cyberguard-api-r7cl.onrender.com/health/ready` | **PASS (200 OK)** | `{"status":"ready","database":"connected","service":"cyberguard-api"}` (Supabase PostgreSQL phản hồi tức thì) |
+| **CORS Policy** | `OPTIONS https://cyberguard-api-r7cl.onrender.com/auth/login` | **PASS (200 OK)** | Chấp nhận Origin `https://cyberguard-5gu.pages.dev`, methods: GET, POST, PATCH, OPTIONS |
+| **Xác thực Đăng nhập** | `POST https://cyberguard-api-r7cl.onrender.com/auth/login` | **PASS (200 OK)** | Đăng nhập tài khoản mẫu thành công, cấp Bearer Token hợp lệ |
+| **Xác thực Phiên & API** | `GET /auth/me` & `GET /campaigns/` | **PASS (200 OK)** | Trả về thông tin người dùng và danh sách 5 chiến dịch bảo mật |
+| **Frontend CDN** | `https://cyberguard-5gu.pages.dev/` | **PASS (200 OK)** | Tải tệp HTML và WebAssembly `game.tar.gz` (4.76 MB) thành công |
+| **Browser -> Render API** | Tự động gọi API từ Client WebAssembly | **PASS (200 OK)** | Trình duyệt thực hiện cuộc gọi `GET https://cyberguard-api-r7cl.onrender.com/health` ngay khi khởi tạo canvas thành công |
+
