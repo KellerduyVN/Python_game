@@ -80,6 +80,15 @@ class RPGScene:
         self.session_id: str = str(uuid.uuid4())
         self.selected_decision_idx: int = 0
 
+        # Mobile / Touchscreen Virtual Controls
+        self.btn_touch_left = pygame.Rect(30, 535, 75, 75)
+        self.btn_touch_right = pygame.Rect(115, 535, 75, 75)
+        self.btn_touch_run = pygame.Rect(200, 550, 75, 45)
+        self.btn_touch_interact = pygame.Rect(SCREEN_WIDTH - 215, 535, 185, 75)
+        self.touch_left: bool = False
+        self.touch_right: bool = False
+        self.touch_run: bool = False
+
         # Setup Fonts
         self._init_fonts()
 
@@ -1073,6 +1082,37 @@ class RPGScene:
                 return True
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             mx, my = event.pos
+            # Touch Controls: Movement D-Pad
+            if hasattr(self, "btn_touch_left") and self.btn_touch_left.collidepoint(mx, my):
+                self.touch_left = True
+                self.touch_right = False
+                return True
+            if hasattr(self, "btn_touch_right") and self.btn_touch_right.collidepoint(mx, my):
+                self.touch_right = True
+                self.touch_left = False
+                return True
+            # Touch Controls: Run Toggle
+            if hasattr(self, "btn_touch_run") and self.btn_touch_run.collidepoint(mx, my):
+                self.touch_run = not self.touch_run
+                return True
+            # Touch Controls: Interact Button [E]
+            if hasattr(self, "btn_touch_interact") and self.btn_touch_interact.collidepoint(mx, my):
+                return self.interaction.trigger_interaction(
+                    on_npc_talk=self.handle_npc_interaction,
+                    on_prop_interact=self.handle_prop_interaction
+                )
+            # Direct tap on NPC in world
+            wx = mx + self.camera.x
+            wy = my + self.camera.y
+            for npc in self.npc_mgr.npcs.values():
+                if npc.rect.collidepoint(wx, wy):
+                    dist = abs(self.player.center_x - npc.center_x)
+                    if dist <= 140.0:
+                        return self.interaction.trigger_interaction(
+                            on_npc_talk=self.handle_npc_interaction,
+                            on_prop_interact=self.handle_prop_interaction
+                        )
+
             # 1. Click on Quest Tracker HUD rect
             if hasattr(self.quest_mgr, "hud_tracker_rect") and self.quest_mgr.hud_tracker_rect.collidepoint(mx, my):
                 self.quest_mgr.is_journal_open = not self.quest_mgr.is_journal_open
@@ -1101,6 +1141,20 @@ class RPGScene:
                 self.on_return_menu()
                 return True
 
+        elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+            self.touch_left = False
+            self.touch_right = False
+
+        elif event.type == pygame.MOUSEMOTION:
+            if hasattr(event, "buttons") and len(event.buttons) > 0 and event.buttons[0] == 1:
+                mx, my = event.pos
+                if hasattr(self, "btn_touch_left") and hasattr(self, "btn_touch_right"):
+                    self.touch_left = bool(self.btn_touch_left.collidepoint(mx, my))
+                    self.touch_right = bool(self.btn_touch_right.collidepoint(mx, my))
+            else:
+                self.touch_left = False
+                self.touch_right = False
+
         return False
 
     def update(self, dt: float):
@@ -1111,7 +1165,10 @@ class RPGScene:
         self.threat.update(dt)
 
         # Player input & motion (Lock when any modal is open)
-        keys = pygame.key.get_pressed()
+        try:
+            keys = pygame.key.get_pressed()
+        except pygame.error:
+            keys = None
         any_modal_open = (
             self.dialogue.is_active or
             self.email_inspector.is_open or
@@ -1126,7 +1183,12 @@ class RPGScene:
             self.evidence_board.is_board_open
         )
         self.player.can_move = not any_modal_open
-        self.player.handle_input(keys)
+        self.player.handle_input(
+            keys,
+            touch_left=getattr(self, "touch_left", False),
+            touch_right=getattr(self, "touch_right", False),
+            touch_run=getattr(self, "touch_run", False)
+        )
         self.player.update(dt, collision_system=self.collision)
 
         # Camera follow
@@ -1175,6 +1237,37 @@ class RPGScene:
             self.quest_mgr.draw_hud_tracker(surface, self.font_title, self.font_body, max_width=420)
             self.threat.draw_threat_meter(surface, self.font_small, x=surface.get_width() - 380, y=20)
             self.events.draw_toast(surface, self.font_title)
+
+            # Virtual Touch Controls (D-Pad & Actions for Mobile / Touchscreens)
+            # 1. Left Button ◀
+            col_l = COLOR_CYAN if self.touch_left else (35, 60, 95)
+            pygame.draw.rect(surface, (12, 22, 38), self.btn_touch_left, border_radius=10)
+            pygame.draw.rect(surface, col_l, self.btn_touch_left, width=2 if self.touch_left else 1, border_radius=10)
+            t_l = self.font_header.render("◀", True, COLOR_CYAN if self.touch_left else COLOR_WHITE)
+            surface.blit(t_l, t_l.get_rect(center=self.btn_touch_left.center))
+
+            # 2. Right Button ▶
+            col_r = COLOR_CYAN if self.touch_right else (35, 60, 95)
+            pygame.draw.rect(surface, (12, 22, 38), self.btn_touch_right, border_radius=10)
+            pygame.draw.rect(surface, col_r, self.btn_touch_right, width=2 if self.touch_right else 1, border_radius=10)
+            t_r = self.font_header.render("▶", True, COLOR_CYAN if self.touch_right else COLOR_WHITE)
+            surface.blit(t_r, t_r.get_rect(center=self.btn_touch_right.center))
+
+            # 3. Run Toggle ⚡
+            col_run = COLOR_AMBER if self.touch_run else (35, 60, 95)
+            pygame.draw.rect(surface, (30, 25, 12) if self.touch_run else (12, 22, 38), self.btn_touch_run, border_radius=8)
+            pygame.draw.rect(surface, col_run, self.btn_touch_run, width=1, border_radius=8)
+            t_run = self.font_small.render("⚡ CHẠY" if self.touch_run else "⚡ ĐI BỘ", True, COLOR_AMBER if self.touch_run else COLOR_MUTED)
+            surface.blit(t_run, t_run.get_rect(center=self.btn_touch_run.center))
+
+            # 4. Interact Button [E]
+            can_interact = bool(self.interaction.active_target)
+            col_act = COLOR_GREEN if can_interact else (35, 60, 95)
+            bg_act = (15, 50, 32) if can_interact else (12, 22, 38)
+            pygame.draw.rect(surface, bg_act, self.btn_touch_interact, border_radius=12)
+            pygame.draw.rect(surface, col_act, self.btn_touch_interact, width=2 if can_interact else 1, border_radius=12)
+            t_act = self.font_title.render("💬 TƯƠNG TÁC [E]", True, COLOR_GREEN if can_interact else COLOR_MUTED)
+            surface.blit(t_act, t_act.get_rect(center=self.btn_touch_interact.center))
 
         # Bottom Controls Hint Bar & Clickable Buttons
         has_decision = self.evidence_board.collected_count >= 2

@@ -169,11 +169,45 @@ class CyberGuard:
             draw_text(self.canvas, shown or placeholder, rect.x+13, rect.y+27, 15, WHITE if value else (83, 104, 124))
 
         # Field click handler
-        def _activate(k=key):
-            if self.active_field != k:
-                self.active_field = k
-                self.field_selected_all = False
+        def _activate(k=key, lbl=label):
+            self.active_field = k
+            self.field_selected_all = False
+            # Check if running on mobile browser (touchscreen)
+            if sys.platform == "emscripten" or os.name == "emscripten":
+                try:
+                    import platform
+                    is_touch = bool(platform.window.eval(
+                        "('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)"
+                    ))
+                    if is_touch:
+                        cur = self.user_fields[k]
+                        prompt_msg = f"Nhập {lbl}:"
+                        val = platform.window.prompt(prompt_msg, cur)
+                        if val is not None:
+                            limit = 128 if k == "password" else 64
+                            self.user_fields[k] = (str(val).strip() if k != "password" else str(val))[:limit]
+                except Exception:
+                    pass
         self.controls.append((rect, _activate))
+
+        # Mobile input trigger button [⌨]
+        kb_x = rect.right - 36 if not (selected and value) else rect.right - 68
+        kb_rect = pygame.Rect(kb_x, rect.y + 12, 28, 32)
+        draw_text(self.canvas, "⌨", kb_rect.centerx, kb_rect.centery, 13, CYAN if selected else MUTED, align="center")
+        def _prompt_mobile(k=key, lbl=label):
+            self.active_field = k
+            self.field_selected_all = False
+            if sys.platform == "emscripten" or os.name == "emscripten":
+                try:
+                    import platform
+                    cur = self.user_fields[k]
+                    val = platform.window.prompt(f"Nhập {lbl}:", cur)
+                    if val is not None:
+                        limit = 128 if k == "password" else 64
+                        self.user_fields[k] = (str(val).strip() if k != "password" else str(val))[:limit]
+                except Exception:
+                    pass
+        self.controls.append((kb_rect, _prompt_mobile))
 
         # Clear button [✕] - appended AFTER rect so reversed(controls) checks it FIRST
         if selected and value:
@@ -657,31 +691,59 @@ class CyberGuard:
     def draw_login(self):
         self.draw_base("02 / WORKSTATION ACCESS", cinematic=True)
         panel(self.canvas, (105, 112, 530, 506), (7, 15, 30), (0, 112, 143), cut=16, active=True)
-        draw_text(self.canvas, "CỔNG XÁC THỰC SOC", 150, 151, 13, CYAN, True, mono=True)
-        draw_text(self.canvas, "XÁC THỰC DANH TÍNH", 150, 188, 29, WHITE, True)
-        paragraph(self.canvas, "Đăng nhập vào mạng nội bộ NexaTech để tiếp tục nhiệm vụ và lưu tiến độ an toàn.", 150, 232, 425, 15, MUTED, line_height=24)
-        draw_text(self.canvas, "TLS 1.3  ·  ARGON2  ·  ROLE-BASED ACCESS", 150, 320, 10, GREEN, True, mono=True)
+        draw_text(self.canvas, "CỔNG XÁC THỰC SOC", 150, 145, 13, CYAN, True, mono=True)
+        draw_text(self.canvas, "XÁC THỰC DANH TÍNH", 150, 178, 28, WHITE, True)
+        paragraph(self.canvas, "Đăng nhập vào mạng nội bộ NexaTech để tiếp tục nhiệm vụ và lưu tiến độ an toàn. Tương thích hoàn chỉnh trên máy tính và điện thoại thông minh.", 150, 222, 425, 14, MUTED, line_height=22)
+        draw_text(self.canvas, "TLS 1.3  ·  ARGON2  ·  ROLE-BASED ACCESS", 150, 310, 10, GREEN, True, mono=True)
+        draw_text(self.canvas, "📱 ĐIỆN THOẠI: BẤM [⚡ VÀO NHANH] HOẶC CHẠM [⌨] ĐỂ NHẬP", 150, 480, 10, CYAN, True, mono=True)
         draw_text(self.canvas, "BẢO VỆ THÔNG TIN ĐĂNG NHẬP CỦA BẠN", 150, 538, 10, MUTED, True, mono=True)
         panel(self.canvas, (685, 112, 490, 506), (11, 21, 40), (53, 82, 101), cut=12, active=False)
-        draw_text(self.canvas, "ĐĂNG KÝ TÀI KHOẢN" if self.register_mode else "ĐĂNG NHẬP", 728, 151, 20, WHITE, True)
-        draw_text(self.canvas, "PLAYER ACCESS // NEXATECH ID", 728, 184, 11, MUTED, True, mono=True)
-        yy = 222
+        draw_text(self.canvas, "ĐĂNG KÝ TÀI KHOẢN" if self.register_mode else "ĐĂNG NHẬP", 728, 142, 20, WHITE, True)
+        draw_text(self.canvas, "PLAYER ACCESS // NEXATECH ID", 728, 172, 11, MUTED, True, mono=True)
+
+        def _quick_demo():
+            self.register_mode = False
+            self.user_fields["email"] = "testuser123@nexatech.vn"
+            self.user_fields["password"] = "Password123456!"
+            self.run_async(self.authenticate())
+
+        def _paste_clipboard():
+            p = get_clipboard_text()
+            if p and self.active_field:
+                limit = 128 if self.active_field == "password" else 64
+                self.user_fields[self.active_field] = str(p)[:limit]
+
         if self.register_mode:
-            self.add_field((728, yy, 404, 57), "display_name", "Mật danh (Username)", "Nhập mật danh")
-            yy += 74
-            self.add_field((728, yy, 404, 57), "email", "Địa chỉ Email", "ten@nexatech.vn")
-            yy += 74
+            yy = 196
+            self.add_field((728, yy, 404, 50), "display_name", "Mật danh (Username)", "Nhập mật danh")
+            yy += 60
+            self.add_field((728, yy, 404, 50), "email", "Địa chỉ Email", "ten@nexatech.vn")
+            yy += 60
+            self.add_field((728, yy, 404, 50), "password", "Mật khẩu · tối thiểu 12 ký tự", "••••••••••••", masked=True)
+            yy += 66
+            self.add_button((728, yy, 404, 44), "TẠO TÀI KHOẢN MỚI",
+                            lambda: self.run_async(self.authenticate()), enabled=not self.busy, accent=CYAN, size=14)
+            yy += 52
+            self.add_button((728, yy, 404, 38), "← QUAY LẠI ĐĂNG NHẬP",
+                            self.toggle_register_mode, size=12)
         else:
-            self.add_field((728, yy, 404, 57), "email", "Tài khoản (Email hoặc Mật danh)", "ten@nexatech.vn hoặc mật danh")
-            yy += 74
-        self.add_field((728, yy, 404, 57), "password", "Mật khẩu · tối thiểu 12 ký tự", "••••••••••••", masked=True)
-        yy += 78
-        self.add_button((728, yy, 404, 49), "TẠO TÀI KHOẢN" if self.register_mode else "KẾT NỐI MÁY TRẠM",
-                        lambda: self.run_async(self.authenticate()), enabled=not self.busy, accent=CYAN, size=15)
-        yy += 59
-        self.add_button((728, yy, 404, 39), "CHUYỂN SANG ĐĂNG NHẬP" if self.register_mode else "TẠO TÀI KHOẢN MỚI",
-                        self.toggle_register_mode, size=12)
-        draw_text(self.canvas, "API  " + self.api.base_url[:50], 728, 570, 10, MUTED, mono=True)
+            yy = 202
+            self.add_field((728, yy, 404, 52), "email", "Tài khoản (Email hoặc Mật danh)", "ten@nexatech.vn hoặc mật danh")
+            yy += 62
+            self.add_field((728, yy, 404, 52), "password", "Mật khẩu · tối thiểu 12 ký tự", "••••••••••••", masked=True)
+            yy += 64
+            self.add_button((728, yy, 404, 44), "KẾT NỐI MÁY TRẠM",
+                            lambda: self.run_async(self.authenticate()), enabled=not self.busy, accent=CYAN, size=14)
+            yy += 50
+            self.add_button((728, yy, 404, 38), "⚡ VÀO NHANH (TÀI KHOẢN MẪU)",
+                            _quick_demo, enabled=not self.busy, accent=GREEN, size=13)
+            yy += 44
+            self.add_button((728, yy, 195, 34), "📋 DÁN CLIPBOARD",
+                            _paste_clipboard, accent=AMBER, size=11)
+            self.add_button((937, yy, 195, 34), "TẠO TÀI KHOẢN MỚI",
+                            self.toggle_register_mode, size=11)
+
+        draw_text(self.canvas, "API  " + self.api.base_url[:50], 728, 574, 10, MUTED, mono=True)
         self.draw_notice()
 
     def draw_menu(self):

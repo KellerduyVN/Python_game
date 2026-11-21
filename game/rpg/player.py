@@ -38,17 +38,21 @@ class Player:
     def center_y(self) -> float:
         return self.y + self.height / 2
 
-    def handle_input(self, keys: pygame.key.ScancodeWrapper | dict[int, bool]):
+    def handle_input(self, keys: pygame.key.ScancodeWrapper | dict[int, bool] | None = None,
+                     touch_left: bool = False, touch_right: bool = False, touch_run: bool = False):
         if not self.can_move:
             self.vx = 0.0
             if self.state not in (STATE_INTERACT, STATE_IDLE):
                 self.state = STATE_IDLE
             return
 
-        left = keys[pygame.K_LEFT] or keys[pygame.K_a]
-        right = keys[pygame.K_RIGHT] or keys[pygame.K_d]
-        shift = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
-        self.is_running = bool(shift)
+        k_left = bool(keys and (keys[pygame.K_LEFT] or keys[pygame.K_a]))
+        k_right = bool(keys and (keys[pygame.K_RIGHT] or keys[pygame.K_d]))
+        k_shift = bool(keys and (keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]))
+
+        left = k_left or touch_left
+        right = k_right or touch_right
+        self.is_running = bool(k_shift or touch_run)
 
         speed = PLAYER_RUN_SPEED if self.is_running else PLAYER_WALK_SPEED
 

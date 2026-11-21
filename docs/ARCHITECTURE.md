@@ -1,4 +1,4 @@
-﻿# Kiến Trúc Hệ Thống CyberGuard
+# Kiến Trúc Hệ Thống CyberGuard
 
 CyberGuard: Digital Defense được thiết kế theo mô hình phân tầng hướng dịch vụ (Service-Oriented Tiered Architecture), tách biệt hoàn toàn giữa tầng hiển thị đồ họa trò chơi (Client/Presentation), tầng trung gian cung cấp dịch vụ và chấm điểm (Backend/Application) và tầng lưu trữ bền vững (Database/Persistence).
 
