@@ -20,7 +20,7 @@ def main():
             break
     if not api_url:
         settings = dotenv_values(ROOT / ".env")
-        api_url = os.getenv("GAME_API_URL") or settings.get("GAME_API_URL") or "http://127.0.0.1:8001"
+        api_url = os.getenv("GAME_API_URL") or settings.get("GAME_API_URL") or "https://cyberguard-api-r7cl.onrender.com"
 
     if deploy and not api_url.startswith("https://"):
         raise SystemExit("A public HTTPS GAME_API_URL is required for a deployable build.")

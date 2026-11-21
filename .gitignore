@@ -3,11 +3,14 @@ __pycache__/
 *.py[cod]
 .env
 .pytest_cache/
-build/
+/build/
 database/*.db
 database/backups/
 *.dump
-game/build/
+game/build/web-cache/
+game/build/*.txt
+!game/build/web/
+!game/build/web/**
 deployment/**/build/
 game/web/
 deployment/static/
